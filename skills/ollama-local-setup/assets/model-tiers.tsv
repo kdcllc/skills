@@ -1,0 +1,52 @@
+# Model tiers for ollama-local-setup. Tab-separated. Lines starting with # are ignored.
+# tier      min_vram_gib  min_ram_gib  role       model              size_gb  note
+# Roles: code (agent-kit frontier+light, Claude Code main), fast (terminal / Haiku slot),
+#        chat (Page Assist / Open WebUI default), reasoning, vision, embed (RAG).
+# The planner picks the highest tier whose min_vram_gib and min_ram_gib are met,
+# then, per role, the first row of that tier. Edit here; scripts read nothing else.
+# Sizes are Ollama library download sizes (Q4 defaults), checked 2026-11-30.
+cpu	0	0	code	qwen3.5:4b	3.3	no usable GPU, low RAM: small dense model
+cpu	0	0	fast	qwen3.5:4b	3.3	same model, no swaps
+cpu	0	0	chat	qwen3.5:4b	3.3	multimodal (text+image)
+cpu	0	0	vision	qwen3.5:4b	3.3	multimodal
+cpu	0	0	embed	nomic-embed-text	0.3	RAG embeddings for Page Assist / Open WebUI
+cpu-large	0	24	code	qwen3.5:9b	6.6	CPU only but enough RAM for 9B
+cpu-large	0	24	fast	qwen3.5:4b	3.3	faster replies on CPU
+cpu-large	0	24	chat	qwen3.5:9b	6.6	multimodal
+cpu-large	0	24	reasoning	gpt-oss:20b	14	MoE, tolerable on CPU with 24+ GiB RAM
+cpu-large	0	24	vision	qwen3.5:9b	6.6	multimodal
+cpu-large	0	24	embed	nomic-embed-text	0.3	RAG embeddings
+v8	6	8	code	qwen3.5:9b	6.6	fits fully in 8 GB VRAM
+v8	6	8	fast	qwen3.5:4b	3.3	terminal tier
+v8	6	8	chat	qwen3.5:9b	6.6	multimodal
+v8	6	8	vision	qwen3.5:9b	6.6	multimodal
+v8	6	8	embed	nomic-embed-text	0.3	RAG embeddings
+v8-moe	6	32	code	qwen3.6:35b	23	MoE 35B-A3B; experts offloaded to RAM
+v8-moe	6	32	fast	qwen3.5:9b	6.6	fully on GPU
+v8-moe	6	32	chat	qwen3.5:9b	6.6	fast on GPU; switch to qwen3.6:35b for harder questions
+v8-moe	6	32	reasoning	gpt-oss:20b	14	MoE thinking model
+v8-moe	6	32	vision	qwen3.5:9b	6.6	multimodal
+v8-moe	6	32	embed	nomic-embed-text	0.3	RAG embeddings
+v12	10	32	code	qwen3.6:35b	23	MoE 35B-A3B; ~20-35 tok/s on 12 GB with expert offload
+v12	10	32	fast	qwen3.5:9b	6.6	fully on GPU
+v12	10	32	chat	qwen3.6:35b	23	same model as code: no reload when switching apps
+v12	10	32	reasoning	gpt-oss:20b	14	MoE thinking model
+v12	10	32	vision	gemma4:26b	17	MoE 26B-A4B, image input
+v12	10	32	embed	nomic-embed-text	0.3	RAG embeddings
+v24	20	32	code	qwen3.6:27b	17	dense 27B fits in 24 GB VRAM; strongest local coder
+v24	20	32	fast	qwen3.5:9b	6.6	terminal tier
+v24	20	32	chat	qwen3.6:35b	23	MoE, fast
+v24	20	32	reasoning	gpt-oss:20b	14	MoE thinking model
+v24	20	32	vision	gemma4:31b	20	dense, image input
+v24	20	32	embed	nomic-embed-text	0.3	RAG embeddings
+v48	40	64	code	qwen3.6:27b	17	room for 128K+ context
+v48	40	64	fast	qwen3.6:35b	23	MoE fully on GPU
+v48	40	64	chat	qwen3.6:35b	23	MoE fully on GPU
+v48	40	64	reasoning	gpt-oss:120b	65	large MoE thinking model
+v48	40	64	vision	gemma4:31b	20	dense, image input
+v48	40	64	embed	nomic-embed-text	0.3	RAG embeddings
+# Alternatives: never picked as a tier (minimums unreachable); listed so --use overrides get sizes.
+alt	9999	9999	alt	glm-4.7-flash	19	MoE ~3B active; strong tool use (tau2-bench); alt_family / second opinion
+alt	9999	9999	alt	qwen3-coder:30b	19	MoE 30B-A3B, older coder generation
+alt	9999	9999	alt	gemma4:12b	7.7	dense, image input, fits 12 GB fully
+alt	9999	9999	alt	qwen3.5:27b	17	dense, previous generation

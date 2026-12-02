@@ -76,9 +76,17 @@ bash tests/agent-composer/run.sh
 bash tests/orchestration-advisor/run.sh
 ```
 
+## Working on ollama-local-setup
+
+`scripts/checks/ollama-local-setup.sh` guards that every script `SKILL.md` names exists and is executable, that every row of `assets/model-tiers.tsv` has seven columns, that every tier except `alt` has code, fast, chat and embed rows, that every `{{PLACEHOLDER}}` in `assets/project-template/*.tmpl` is substituted by `scripts/bootstrap-project.sh`, and that `SKILL.md` keeps its two safety phrases. The guard runs inside `scripts/validate-skills.sh`. `tests/ollama-local-setup/run.sh` is its fixture suite (bash 4 and GNU tools; it stubs nvidia-smi, ollama, systemctl and the other system tools, so it needs no GPU and touches no real service). `.github/workflows/ollama-local-setup.yml` runs it when a push to `master` or a pull request touches `skills/ollama-local-setup/`, `tests/ollama-local-setup/`, the guard, or the workflow. It runs on ubuntu-latest only, because the scripts need bash 4 and GNU find and touch, which the macOS runner's system tools lack. Run it before opening a pull request that touches `skills/ollama-local-setup/`:
+
+```bash
+bash tests/ollama-local-setup/run.sh
+```
+
 ## Domain bundles (Claude Code, Copilot CLI, Codex)
 
-The `kdcllc-skills` plugin in [.claude-plugin/marketplace.json](.claude-plugin/marketplace.json) has no `skills` list, so it loads every folder under `skills/`. Smaller bundles are extra entries that list skills explicitly. Paths must start with `./`, and plugin names must not start with `claude-`, `anthropic-`, or `cc-plugin-`. The existing `kdcllc-azure` bundle looks like this:
+The `kdcllc-skills` plugin in [.claude-plugin/marketplace.json](.claude-plugin/marketplace.json) has no `skills` list, so it loads every folder under `skills/`. Smaller bundles are extra entries that list skills explicitly. Paths must start with `./`, and plugin names must not start with `claude-`, `anthropic-`, or `cc-plugin-`. The `kdcllc-azure` bundle is one example (`kdcllc-local-ai` is another):
 
 ```json
 {

@@ -1,0 +1,24 @@
+# {{PROJECT_NAME}} — project instructions
+
+## Environment
+- You are running on a **local Ollama model** ({{MODEL}}) through Claude Code.
+  Context is limited (~{{CONTEXT}} tokens): read files selectively, prefer grep/glob
+  over reading whole trees, and keep tool outputs short.
+- Hosted WebSearch is not available on local models. Do not attempt it.
+- GPU work is handled by Ollama; do not install CUDA toolkits for it.
+
+## agent-kit model tags
+Models are Ollama tags, not Anthropic IDs. The live source for "verify every ID"
+is `ollama list` (record that in the models-map-live-check answer).
+For `models."claude-code"` in orchestration-kit.answers.json use:
+- frontier: `{{MODEL}}`
+- light: `{{MODEL}}`
+- fast: `{{FAST}}`
+- loop_chain: `{{MODEL}}`
+- frontier_alt_family: `{{MODEL}}` with `arbiter_same_family: true`
+- alt_family: a second installed model that differs from light (for example `{{FAST}}`
+  when it differs); otherwise `{{MODEL}}` and accept emit's "no rotation" warning.
+
+## Working rules
+- Make small, reviewable changes and run the tests after each one.
+- Never commit secrets or `.claude/settings.local.json`.

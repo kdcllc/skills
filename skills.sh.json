@@ -36,6 +36,11 @@
       "title": "Media",
       "description": "YouTube downloads and transcripts, lossless MP3 loudness normalization; Copilot CLI extensions.",
       "skills": ["youtube-download", "mp3-normalize"]
+    },
+    {
+      "title": "Local AI",
+      "description": "Local LLMs on Ollama: hardware detection, model plans for coding agents and chat, server tuning, cleanup and diagnosis.",
+      "skills": ["ollama-local-setup"]
     }
   ]
 }
