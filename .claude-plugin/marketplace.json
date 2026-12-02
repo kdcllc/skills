@@ -42,6 +42,23 @@
       "repository": "https://github.com/kdcllc/skills",
       "license": "MIT",
       "keywords": ["agent-skills", "skills", "azure", "terraform", "rbac"]
+    },
+    {
+      "name": "kdcllc-local-ai",
+      "description": "Local Ollama models for coding agents and chat: hardware detection, model plans, server tuning, cleanup, and diagnosis",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/ollama-local-setup"
+      ],
+      "author": {
+        "name": "kdcllc",
+        "email": "info@kingdavidconsulting.com"
+      },
+      "homepage": "https://github.com/kdcllc/skills",
+      "repository": "https://github.com/kdcllc/skills",
+      "license": "MIT",
+      "keywords": ["agent-skills", "skills", "ollama", "local-llm", "gpu"]
     }
   ]
 }

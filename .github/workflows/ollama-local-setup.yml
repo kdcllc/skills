@@ -1,0 +1,34 @@
+name: ollama-local-setup
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'skills/ollama-local-setup/**'
+      - 'tests/ollama-local-setup/**'
+      - 'scripts/checks/ollama-local-setup.sh'
+      - '.github/workflows/ollama-local-setup.yml'
+  pull_request:
+    paths:
+      - 'skills/ollama-local-setup/**'
+      - 'tests/ollama-local-setup/**'
+      - 'scripts/checks/ollama-local-setup.sh'
+      - '.github/workflows/ollama-local-setup.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  suite:
+    # Ubuntu only: the scripts need bash 4 (declare -A) and GNU find/touch,
+    # which the macOS runner's system tools lack.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: bash version
+        run: bash --version | head -1
+
+      - name: ollama-local-setup test suite
+        run: bash tests/ollama-local-setup/run.sh

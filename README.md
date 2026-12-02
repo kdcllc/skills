@@ -86,6 +86,7 @@ Open **Customize** in the sidebar, choose **From GitHub Repository**, paste `htt
 | [skill-versioning](skills/skill-versioning/) | Skill authoring | Keep each skill in a multi-skill repo on its own version and changelog: record changes under Unreleased, pick the bump, and tag `<name>/vX.Y.Z` releases. | `npx skills add kdcllc/skills --skill skill-versioning` |
 | [youtube-download](skills/youtube-download/) | Media | Download YouTube video or audio, metadata, and English transcripts via yt-dlp; Copilot CLI extension with webview UI. | `npx skills add kdcllc/skills --skill youtube-download` |
 | [mp3-normalize](skills/mp3-normalize/) | Media | Lossless MP3 loudness normalization with mp3gain; Copilot CLI extension with webview UI. | `npx skills add kdcllc/skills --skill mp3-normalize` |
+| [ollama-local-setup](skills/ollama-local-setup/) | Local AI | You want local Ollama models sized to your NVIDIA GPU for coding agents and chat (Page Assist), a model cleanup, or a fix for a broken Ollama setup | `npx skills add kdcllc/skills --skill ollama-local-setup` |
 
 The four Azure Terraform skills link to each other, so install them together:
 
@@ -94,6 +95,8 @@ npx skills add kdcllc/skills --skill terraform-azure terraform-azure-modules ter
 ```
 
 In Claude Code or Copilot CLI, `/plugin install kdcllc-azure@kdcllc` installs these four plus `azure-rbac-least-privilege`. Operator guides ship inside the skill: [using-the-pack.md](skills/terraform-azure/references/using-the-pack.md) and [deep-dive.md](skills/terraform-azure/references/deep-dive.md).
+
+In Claude Code or Copilot CLI, `/plugin install kdcllc-local-ai@kdcllc` installs `ollama-local-setup`.
 
 `agent-kit` (the AI Orchestration Kit, formerly the private `setup` skill) has its own [README](skills/agent-kit/README.md) and a developer guide under [docs/agent-kit/guide/](docs/agent-kit/guide/README.md). Upgrading from `setup`? Follow the 1.0.0 upgrade notes in its [CHANGELOG](skills/agent-kit/CHANGELOG.md).
 
@@ -129,6 +132,7 @@ docs/agent-kit/                    # agent-kit developer guide (research briefs:
 tests/agent-kit/                   # agent-kit test suites; run-all.sh runs everything
 tests/agent-composer/              # agent-composer fixture suite (run.sh; python3, plus PyYAML for most cases)
 tests/orchestration-advisor/       # orchestration-advisor script and guard suite (run.sh; bash only)
+tests/ollama-local-setup/          # ollama-local-setup script and guard suite (run.sh; bash 4 and GNU tools)
 tests/release/                     # suite for the release scripts (tagging, version check and status states; run.sh; bash and git only)
 _memory/                           # agent-kit memory store for this repo (immutable records)
 ```

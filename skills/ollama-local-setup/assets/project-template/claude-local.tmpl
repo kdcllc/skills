@@ -1,0 +1,15 @@
+#!/bin/sh
+# Run Claude Code (CLI) against local Ollama. 'scripts/claude-local code' opens
+# VS Code with the same environment (fallback if the extension shows a login screen).
+export ANTHROPIC_BASE_URL={{OLLAMA_URL}}
+export ANTHROPIC_AUTH_TOKEN=ollama
+export ANTHROPIC_API_KEY=""
+export ANTHROPIC_MODEL="{{MODEL}}"
+export ANTHROPIC_DEFAULT_OPUS_MODEL="{{MODEL}}"
+export ANTHROPIC_DEFAULT_FABLE_MODEL="{{MODEL}}"
+export ANTHROPIC_DEFAULT_SONNET_MODEL="{{MODEL}}"
+export ANTHROPIC_DEFAULT_HAIKU_MODEL="{{FAST}}"
+export CLAUDE_CODE_SUBAGENT_MODEL="{{MODEL}}"
+export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+if [ "${1:-}" = "code" ]; then shift; exec code "${@:-.}"; fi
+exec claude --model "{{MODEL}}" "$@"
