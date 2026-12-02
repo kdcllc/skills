@@ -58,8 +58,8 @@ printf '%s' "$RESP" | grep -q '"tool_use"' && ok "tool call via /v1/messages wor
 render() {
   local src="$TPL/$1" dest="$2" mode="${3:-644}" tmp
   tmp="$(mktemp)"
-  sed -e "s|{{PROJECT_NAME}}|$NAME|g" -e "s|{{MODEL}}|$MODEL|g" -e "s|{{FAST}}|$FAST|g" \
-      -e "s|{{CONTEXT}}|$CONTEXT|g" -e "s|{{OLLAMA_URL}}|$OLLAMA_URL|g" "$src" > "$tmp"
+  sed -e "s|{{PROJECT_NAME}}|$(sed_repl "$NAME")|g" -e "s|{{MODEL}}|$(sed_repl "$MODEL")|g" -e "s|{{FAST}}|$(sed_repl "$FAST")|g" \
+      -e "s|{{CONTEXT}}|$(sed_repl "$CONTEXT")|g" -e "s|{{OLLAMA_URL}}|$(sed_repl "$OLLAMA_URL")|g" "$src" > "$tmp"
   mkdir -p "$(dirname "$dest")"
   if [ -e "$dest" ] && [ "$FORCE" -ne 1 ]; then
     cmp -s "$tmp" "$dest" && ok "unchanged: $dest" || warn "exists, kept (use --force): $dest"

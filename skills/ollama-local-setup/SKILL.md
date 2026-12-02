@@ -34,9 +34,9 @@ All live in `scripts/` (run with `bash`). `lib.sh` is shared and not run directl
 | --- | --- | --- |
 | `detect-hardware.sh [--human]` | no | GPU vendor/name/VRAM/compute capability/driver, RAM, hybrid graphics, Ollama version, runner health, models folder, free disk |
 | `plan-models.sh [--profile all\|code\|chat] [--with-vision] [--no-reasoning] [--use ROLE=TAG] [--vram N --ram N] [--kv]` | no | Picks the tier and one model per role, server settings, download size, disk check |
-| `configure-ollama.sh [--install\|--update] [--page-assist] [--context N] [--force] [--dry-run]` | yes, sudo | Installs/repairs Ollama, writes the drop-in `50-ollama-local-setup.conf`, restarts only when no pull is running (unless `--force`), verifies CUDA |
-| `install-models.sh [plan options] [--dry-run]` | yes | Pulls missing models, reuses equivalent tags with `ollama cp`, clears stale `-partial` files, retries, checks `tools` capability |
-| `audit-models.sh [plan options] [--keep TAG] [--apply [--yes]]` | only with `--apply` | Keep / optional / untag / remove table for installed models, and the `ollama rm` command |
+| `configure-ollama.sh [--install\|--update] [--page-assist] [--context N] [--force] [--dry-run]` | yes, sudo | Installs/repairs Ollama, writes the drop-in `50-ollama-local-setup.conf`, restarts only when no pull is running (unless `--force`), verifies CUDA; stops with "could not plan…" when the plan fails (run `plan-models.sh` to see why) |
+| `install-models.sh [plan options] [--dry-run]` | yes | Pulls missing models, reuses equivalent tags with `ollama cp`, clears stale `-partial` files, retries, checks `tools` capability; exits non-zero when `ollama cp` cannot re-tag a model ("could not tag …") |
+| `audit-models.sh [plan options] [--keep TAG] [--apply [--yes]]` | only with `--apply` | Keep / optional / untag / remove table for installed models, and the `ollama rm` command; stops with "could not plan…" when the plan fails (run `plan-models.sh` to see why) |
 | `doctor.sh [--model TAG]` | no | Ordered diagnosis with one fix per problem |
 | `bootstrap-project.sh <dir> [--model T --fast T] [--no-agent-kit]` | yes | New project for the Claude Code VS Code extension on Ollama, rendered from [assets/project-template/](assets/project-template/), with agent-kit staged |
 

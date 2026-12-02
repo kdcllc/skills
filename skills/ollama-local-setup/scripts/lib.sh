@@ -13,6 +13,13 @@ err()  { printf '  %s✘%s %s\n' "$C_ERR" "$C_OFF" "$*" >&2; }
 die()  { err "$*"; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
+# sed_repl STRING -> STRING escaped for the REPLACEMENT of sed "s|...|HERE|g": backslash, & and the | delimiter; newlines are dropped.
+sed_repl() {
+  local s="$1"
+  s="${s//$'\n'/}"; s="${s//\\/\\\\}"; s="${s//&/\\&}"; s="${s//|/\\|}"
+  printf '%s' "$s"
+}
+
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TIERS_FILE="${TIERS_FILE:-$SKILL_DIR/assets/model-tiers.tsv}"
 OLLAMA_URL="${OLLAMA_URL:-http://127.0.0.1:11434}"

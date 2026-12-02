@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Fixture suite for skills/ollama-local-setup. Bash only: stubs nvidia-smi, ollama, systemctl,
-# journalctl, curl, lspci, prime-select, pgrep and sudo, so it runs on any CI box without a GPU.
+# Fixture suite for skills/ollama-local-setup. Needs bash 4 and GNU tools (touch -d, sed -i); stubs
+# nvidia-smi, ollama, systemctl, journalctl, curl, lspci, prime-select, pgrep and sudo, so it needs no GPU.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 S="${SCRIPTS_DIR:-$ROOT/skills/ollama-local-setup/scripts}"   # SCRIPTS_DIR: run the suite against another copy (regression proofs)
@@ -171,5 +171,9 @@ t "guard: tsv columns" 'gcopy tsv; printf "v12\t1\t1\tcode\tx:1b\t1\n" >> "$GT/t
 t "guard: tier roles" 'gcopy roles; f="$GT/roles/skills/ollama-local-setup/assets/model-tiers.tsv"; awk -F"\t" "!(\$1==\"v12\" && \$4==\"embed\")" "$f" > "$f.new" && mv "$f.new" "$f"; gfails roles "tier v12 has no embed row"'
 t "guard: placeholders" 'gcopy ph; echo "{{BOGUS}}" >> "$GT/ph/skills/ollama-local-setup/assets/project-template/README.md.tmpl"; gfails ph "placeholder {{BOGUS}}"'
 t "guard: phrases" 'gcopy phr; sed -i "s/Never restart or reinstall Ollama while a pull is running/Restarting is fine/" "$GT/phr/skills/ollama-local-setup/SKILL.md"; gfails phr "is missing the phrase"'
+
+# --- B29: sed replacement escaping in bootstrap render() (bootstrap-project.sh is never executed)
+t "lib: sed_repl escapes backslash, & and | for a sed replacement" '[ "$(bash -c ". \"\$1/lib.sh\"; printf \"%s\\n\" \"{{X}}\" | sed \"s|{{X}}|\$(sed_repl \"a&b|c\\\\d\")|g\"" _ "$S")" = '"'"'a&b|c\d'"'"' ]'
+t "bootstrap: render() passes all five values through sed_repl" '[ "$(grep -o "|\$(sed_repl " "$S/bootstrap-project.sh" | wc -l)" -eq 5 ]'
 
 echo; echo "passed $PASS, failed $FAIL"; [ "$FAIL" -eq 0 ]

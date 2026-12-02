@@ -4,7 +4,7 @@
 #        chat (Page Assist / Open WebUI default), reasoning, vision, embed (RAG).
 # The planner picks the highest tier whose min_vram_gib and min_ram_gib are met,
 # then, per role, the first row of that tier. Edit here; scripts read nothing else.
-# Sizes are Ollama library download sizes (Q4 defaults), checked 2026-11-30.
+# Sizes are Ollama library download sizes for the default tag each row names (the tag the scripts pull), checked 2026-11-30.
 cpu	0	0	code	qwen3.5:4b	3.3	no usable GPU, low RAM: small dense model
 cpu	0	0	fast	qwen3.5:4b	3.3	same model, no swaps
 cpu	0	0	chat	qwen3.5:4b	3.3	multimodal (text+image)
