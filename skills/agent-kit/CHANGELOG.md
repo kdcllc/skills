@@ -6,6 +6,17 @@ The kit version is `metadata.version` in [SKILL.md](SKILL.md); the emitter write
 
 ## [Unreleased]
 
+## [2.4.2] - 2026-12-09
+
+### Changed
+
+- **Prompt cleanup for current models** — removed changelog-style wording from the auto-loop skill ("exactly as today", "now fails SAFE instead of…", "instead of dying in minutes", "default remains opt-in as today"), from the align-docs small-change fold and from the goal-criteria Phase 3 note, so each states the current rule. The align-docs guardrails and the feature skill's re-evaluation rule keep every constraint at normal volume (no all-caps labels). The evidence-collector report drops its 25-line cap; details still go to `smoke.md` and `index.md`.
+- **SKILL.md** — the description now says what the kit installs and when to use it (674 characters, down from 1,000; it still names all seven subagents); the heading reads `Agent Kit` instead of the retired `Setup` name; the note about this repository's own self-install script is removed (maintainers have it in the repo's `AGENTS.md`).
+
+### Fixed
+
+- **align-docs scope** — the documentation surface map no longer puts the emitted `.claude/` (or other harness) agents and skills in scope. Kit-owned files listed in the manifest are excluded, because the next emit overwrites them and the autonomous loop treats them as protected paths; the project's own skill and agent files stay in scope.
+
 ## [2.4.1] - 2026-11-11
 
 ### Changed
