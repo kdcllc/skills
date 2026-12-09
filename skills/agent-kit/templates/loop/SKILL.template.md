@@ -38,8 +38,8 @@ silently, if it is not. Relative paths used throughout this skill (`_memory/loop
 anything untracked is simply absent in the worktree, which is exactly what the preflight
 and the tracked-instance requirement exist to guarantee. When `LOOP_WORKTREE` is unset,
 the install default is `{{LOOP_WORKTREE_DEFAULT}}` (chosen at install); at `0`, cwd is
-the main tree, exactly as today. The
-protected-path and commit rules above are unchanged in both modes. The design default is
+the main tree. The
+protected-path and commit rules above apply in both modes. The design default is
 2 slots — not more — because subagent fan-out multiplies per-slot load, all slots share
 one account's rate-limit budget, and a provider-global breaker cooldown stalls every
 slot at once.
@@ -98,9 +98,9 @@ in the same iteration (no "slept pass", no loop restructure).
 CB1 carve-out + honest ceiling: a rate-limited pass never increments CB1's
 `no_progress` counter — the breaker owns recovery for it instead, so the loop
 survives its own cooldowns. But chain exhaustion plus continued rate limits still
-ends the run via the ordinary failure paths: a fully rate-limited run now occupies
+ends the run via the ordinary failure paths: a fully rate-limited run occupies
 up to `MAX_ITER × 600s` (~100 minutes at the defaults of 10 iterations × 600s) before
-exiting, instead of dying in minutes.
+exiting.
 
 `LOOP_MODEL_FLAG` is per-CLI (`--model` for `claude`; default empty means the
 breaker still tracks state but never passes a model flag). Model IDs reach the CLI
@@ -108,15 +108,15 @@ command line via unquoted expansion alongside the rest of `$LOOP_CLI`, so they m
 contain no spaces or glob characters (unquoted expansion word-splits, and an unmatched
 glob MAY expand).
 
-Corrupted/unparseable state now fails SAFE instead of silently erasing protection.
-Three outcomes: a state file that is **absent** still seeds a fresh CLOSED state,
-unchanged; one that is **present but torn** (a concurrent writer caught mid-flight —
+Corrupted or unparseable state fails safe.
+Three outcomes: a state file that is **absent** seeds a fresh CLOSED state;
+one that is **present but torn** (a concurrent writer caught mid-flight —
 fails only the schema's terminator check) is re-read up to 3 times with a short
 backoff before being treated as still-invalid; a file that is **still invalid**
 after that — hand-corrupted, truncated, or missing a key — seeds **OPEN** with a
 fresh 600s cooldown (never CLOSED) plus a stderr warning, preserving whatever
-chain/model/counter fields still parse. Consequence, stated honestly: a
-hand-corrupted state file now costs one full cooldown before iteration 1 under
+chain/model/counter fields still parse. A
+hand-corrupted state file costs one full cooldown before iteration 1 under
 mechanism B — delete `_memory/loop/breaker-state.json` to clear it.
 
 Recovery keeps the model that proved itself: HALF-OPEN's 2nd consecutive success
@@ -224,7 +224,7 @@ backlog frontmatter and run configuration only (same naming as `goal.md`'s `phas
   enabled — a human or an opt-in final step runs `ship-pr` once to draft and create
   the PR/MR on the project's forge, or hand over. Control this with loop-level
   `pull_request` in run configuration (`pull_request: false` skips the ship step
-  with a logged skip, never silent); default remains opt-in as today.
+  with a logged skip, never silent); the default is opt-in.
 - **`ladder`** (per story, fixed `auto`): loop-created goals always set `ladder: auto`
   in `goal.md`'s `phases:` block so cycle-3 exhaustion, or an earlier repeated structural
   fix (early ladder entry), runs the continuation ladder unattended; the driver's attempt

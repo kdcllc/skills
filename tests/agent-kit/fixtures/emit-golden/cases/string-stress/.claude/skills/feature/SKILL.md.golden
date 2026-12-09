@@ -14,7 +14,7 @@ to `implementer`/`test-writer`; verification to `evaluator`. Read
 - You never write or edit product code yourself.
 - Every subagent gets a complete context package.
 - No phase advances without evaluator PASS / PASS (with notes) / APPROVED.
-- Fixes and revisions are ALWAYS re-evaluated. No exception.
+- Fixes and revisions are always re-evaluated.
 - Max 3 evaluation cycles per phase/task; Phase 4 fix cycles and cycle-3 exhaustion follow `reference/fix-cycles.md`. Other phases escalate.
 - Every spawn passes model explicitly; log records requested vs reported.
   `inherit` only when a tier is unpinned.

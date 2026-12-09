@@ -1,6 +1,6 @@
 {
   "kit": "agent-kit",
-  "kitVersion": "2.4.1",
+  "kitVersion": "2.4.2",
   "installedAt": "2026-09-03",
   "harnesses": [
     "copilot"
@@ -21,15 +21,15 @@
   "files": {
     ".github/agents/diagnostician.agent.md": "cb634ff1f60948d8858a30f5c2d16cb9b9d003177f45b97cad01d5e233176749",
     ".github/agents/evaluator.agent.md": "3dc13b81f98db01f050f5141d99447951b61a647b9c879efe441e77baaf81ef1",
-    ".github/agents/evidence-collector.agent.md": "4b8b1c95feb5c7114480a776fb29c4cea255b9185ad965e1337be95cee9e095e",
-    ".github/agents/feature.agent.md": "bbfc17a3571bf213cd1c96eecec3c57ec125dedc520c30475850468c4af7c181",
+    ".github/agents/evidence-collector.agent.md": "04e8ab81128b068f6f4f5dbde7a59e923b971bedc22907874cf3a72e2fc0743d",
+    ".github/agents/feature.agent.md": "84b48e4c0a916dba0c2157482ccdd087b2e90218f98dbaba2a81313791ad2416",
     ".github/agents/implementer.agent.md": "7540b25ca7b7efaa5a078a209c2d1545244ba0d6112c32f5c72c8a5ac9d7b7f6",
     ".github/agents/qa-evaluator.agent.md": "2ceeeefe3f9a2dc5313d974499d75932eb7450a78c8731c13c98017d8364abef",
     ".github/agents/terminal.agent.md": "8f91c6d0f29bd0cffd286f2818094bec32af8e05cb3f48bb423dbdb8580066f9",
     ".github/agents/test-writer.agent.md": "781e67a748aed98b2872f8769adf984f00d29f94901771ae0c1ff200511ad6a5",
-    ".github/skills/align-docs/SKILL.md": "b6faaa8be9207b9f0ce9ceb4c76aa6a4eba2dc78c3b7924ad4233e5e469b4651",
-    ".github/skills/auto-loop/SKILL.md": "dfba462af764a40db74c01f9a52c144d51fce66459053222a618c5cfb721d961",
-    ".github/skills/feature/SKILL.md": "96932ee94f08ba779b2e8b2a24e00aaa3d6f186b51b84ef33b592403961e3cad",
+    ".github/skills/align-docs/SKILL.md": "a4407748a9ec5cde5e50f845328dd328c750c9b32fdcfccd74b5d996ccbf6d04",
+    ".github/skills/auto-loop/SKILL.md": "52cc5ab6ed0e60016b1a3f153d0aacd89cacc107e844ffdcdec0db437ff4d2a1",
+    ".github/skills/feature/SKILL.md": "8ce373acc04fdb3071ead8bf73a6cd09b37a144ca18838f066200eff1ffcee37",
     ".github/skills/feature/reference/continuation-ladder.md": "1042b7a22cddfb2d5489cf358aaba8b8c97c703bb626890cdd5c1817e5f4ac5f",
     ".github/skills/feature/reference/corrective-tasks.md": "c91dd483b9f09f5ab04c8abc7cfdee05c961393b8c426b39418c0251a319b673",
     ".github/skills/feature/reference/degraded-mode.md": "29ce58486c6e9f56e203f459fc3585ab41138e559fbe356286bcf42b5412517d",
@@ -44,7 +44,7 @@
     ".github/skills/feature/templates/goal.md": "6705d87988ca2419aa4eb1ae9c38153fdaceaa83c59f7b22218182ebc6da954e",
     ".github/skills/feature/templates/progress.md": "7f49660889c9a5a7e817499c8ddf449b98fcbd7385e5ea63d16e437b2dc02668",
     ".github/skills/feature/templates/task.md": "ddcb2bb92a001be20bfd2d6fecc5d7276d0f62910b4a9f56dcfd6f36e1c0a124",
-    ".github/skills/goal-criteria/SKILL.md": "923f6dd9543c55a798af9847c0d85cf472bebce470edccda2e5e09dcd485108c",
+    ".github/skills/goal-criteria/SKILL.md": "568f20fd827d746b96a1199b8ce9581a4d544ad9dcd2d82f65d3a85bc50a2dc1",
     ".github/skills/memory-capture/SKILL.md": "992997a0e912efdc44bb699fbad3a1a11ae5559b576676ff74228b9a2b558d25",
     ".github/skills/qa-criteria/SKILL.md": "378cca9ded6cb915e61c6e852d1b86ffd78f3ab12579381b46abce098b49a7d2",
     ".github/skills/research/SKILL.md": "42d12bd61f782703f3a0baa4d783cbcdb1f78f97fecd6db78f11f860ee38f407",

@@ -1,6 +1,6 @@
 {
   "kit": "agent-kit",
-  "kitVersion": "2.4.1",
+  "kitVersion": "2.4.2",
   "installedAt": "2026-09-03",
   "harnesses": [
     "codex"
@@ -23,7 +23,7 @@
     ".codex/agents/diagnostician.toml": "e0e4d37c81f763b18f09b0440c01714f80ed7f82c8bf7104e406cccb4c720e96",
     ".codex/agents/evaluator.md": "2134bb29c286757284faf44c5c60571c0d4511ebc49601929da16e38867cd66b",
     ".codex/agents/evaluator.toml": "e0e4d37c81f763b18f09b0440c01714f80ed7f82c8bf7104e406cccb4c720e96",
-    ".codex/agents/evidence-collector.md": "ea049198ab8063a7b5fcdb7046e6a5efe68353dbbc3b3eb0441f9fdd8e92ca18",
+    ".codex/agents/evidence-collector.md": "e620e5a01af35210fbf727a687aac07bce7b138e98df8a3b0f89dd4ba4973160",
     ".codex/agents/evidence-collector.toml": "4092fe6c250c290e8ca3b43ef5998904f0965247e5aff3d837d486395d06241b",
     ".codex/agents/implementer.md": "6a6cf081ff862cab9111fbdbed2cc0fe4c1b4729ab9b5f006eba82f1479a024e",
     ".codex/agents/implementer.toml": "4092fe6c250c290e8ca3b43ef5998904f0965247e5aff3d837d486395d06241b",
