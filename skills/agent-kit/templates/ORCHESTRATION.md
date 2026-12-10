@@ -778,6 +778,18 @@ work_est_tokens totals are "see latest entry" — the script never rewrites a li
 `io_est_tokens` and `work_est_tokens` measure dispatch volume only — they do not count
 cache reads or main-session growth. At every phase boundary, append a `note` in this
 format: `Phase N complete: spawns=K · running io=X · running work=Y · main session=<harness-reported %|unknown>`.
+<!-- IF hook_telemetry -->
+With hook telemetry on, every phase note also ends with ` · at=<UTC ts>`, where the ts comes
+from `date -u +%Y-%m-%dT%H:%M:%SZ` when the note is written. Before writing a note, run
+`_kit/hook-log.sh summary --since <ts>` with the previous phase note's `at=` value (for the
+first phase note: the `at=` of a `Goal created · at=<UTC ts>` note you write when the goal
+folder is created in Phase 2, whose ts is the `date -u` value you captured at the start of
+Phase 1, so Phase 1 alignment and the Phase 2 prune and recall fall inside the first window).
+Append its `total` usage line as ` · real in=<N> cw=<N> cr=<N> out=<N> hit=<P>%` (or `hit=-`
+with no percent sign), copied as the summary prints it. When the summary prints no usage
+section (Cursor, no jq, unreadable or Windows drive-letter transcripts), append ` · real unknown`.
+`main` counts completed turns only, so a long turn's usage lands in the phase where that turn ends.
+<!-- ENDIF hook_telemetry -->
 At Phase 4 task or ready-group boundaries, when the harness shows the main session past
 ~60% of its context window, recommend compaction or a fresh session to the user (never
 compact automatically) and log that recommendation in a `note`.
@@ -831,7 +843,9 @@ respawns are new entries with new NNs, never in-place edits.
 With hook telemetry on, the Claude Code and Cursor stop hooks append one metadata line per
 subagent or agent stop to `_memory/work/hooks/events.jsonl` (gitignored), and
 `_kit/hook-log.sh summary` prints the counts and the error and aborted runs (Windows outside
-Git Bash: `_kit\hook-log.cmd`). It is telemetry only: never a gate, never cited in a verdict,
+Git Bash: `_kit\hook-log.cmd`). Claude Code event lines also carry token usage read from the
+event's transcript (no path or text logged), and the summary ends with a usage section by agent
+type. It is telemetry only: never a gate, never cited in a verdict,
 and not a replacement for the orchestration log. On a fresh clone `_kit/` is missing until
 `emit.sh --upgrade` runs, so no events are logged. The Claude Code hook command is guarded
 (`test -f … || true`) and stays silent; the Cursor command is guarded the same way

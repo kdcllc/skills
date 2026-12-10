@@ -805,6 +805,27 @@ c8_variant() { # research loop mode(true|false) — one research × loop variant
   return 0
 }
 
+c8_usage_note_on() {
+  local f
+  fresh_emit "$BASE_ALL" true absent || return 1
+  for f in $ORCH_FILES; do
+    ck "orch usage note: summary --since once ($f)" test "$(count_text "$FE_ROOT/$f" 'summary --since')" -eq 1 || return 1
+    ck "orch usage note: real unknown once ($f)" test "$(count_text "$FE_ROOT/$f" 'real unknown')" -eq 1 || return 1
+    ck "orch usage note: real in= line once ($f)" test "$(count_text "$FE_ROOT/$f" ' · real in=<N> cw=<N> cr=<N> out=<N> hit=<P>%')" -eq 1 || return 1
+  done
+  return 0
+}
+
+c8_usage_note_off() { # absent|false
+  local f
+  fresh_emit "$BASE_ALL" "$1" absent || return 1
+  for f in $ORCH_FILES; do
+    ck "orch flag off: no summary --since ($f)" test "$(count_text "$FE_ROOT/$f" 'summary --since')" -eq 0 || return 1
+    ck "orch flag off: no real unknown ($f)" test "$(count_text "$FE_ROOT/$f" 'real unknown')" -eq 0 || return 1
+  done
+  return 0
+}
+
 c8_orch_variants() {
   local r l mode pid rc=0 pids=""
   for mode in true false; do
@@ -941,7 +962,7 @@ c10_emitted_hook_e2e() {
   ck 'one log line' test "$(nlines "$log")" -eq 1 || return 1
 
   key="$(printf '%s' "$P_CURSOR_SUB" | { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi; } | cut -c1-16)"
-  want='{"ts":"2026-10-29T12:00:00Z","harness":"cursor","event":"subagentStop","session":"conv-e2e","generation":"gen-e2e","agent_id":null,"agent_type":"explore","status":"completed","error":null,"duration_ms":1234,"message_count":5,"tool_call_count":7,"loop_count":0,"model":"test-model","modified_files":2,"key":"'"$key"'"}'
+  want='{"ts":"2026-10-29T12:00:00Z","harness":"cursor","event":"subagentStop","session":"conv-e2e","generation":"gen-e2e","agent_id":null,"agent_type":"explore","status":"completed","error":null,"duration_ms":1234,"message_count":5,"tool_call_count":7,"loop_count":0,"model":"test-model","modified_files":2,"key":"'"$key"'","usage_input":null,"usage_cache_write":null,"usage_cache_read":null,"usage_output":null,"usage_messages":null}'
   ck 'log line bytes' eq_text "$log" "$want" || return 1
   ck 'metadata only (task)' not grep -qF 'TASK-MARKER-7f3a' "$log" || return 1
   ck 'metadata only (email)' not grep -qF 'MAIL-MARKER-7f3a' "$log" || return 1
@@ -1214,6 +1235,9 @@ par_block run_check 8a c8_orch_on 'ORCHESTRATION, flag on: tree line once, summa
 par_block run_check 8b c8_orch_off 'ORCHESTRATION, flag absent: neither tree line nor note, no IF marker left' absent
 par_block run_check 8c c8_orch_off 'ORCHESTRATION, flag false: neither tree line nor note, no IF marker left' false
 par_block run_check 8d c8_orch_variants 'ORCHESTRATION across the four research x loop variants, flag on and off'
+par_block run_check 8h c8_usage_note_on 'ORCHESTRATION, flag on: the phase-note usage instruction holds summary --since and real unknown exactly once each'
+par_block run_check 8i c8_usage_note_off 'ORCHESTRATION, flag absent: no summary --since, no real unknown' absent
+par_block run_check 8j c8_usage_note_off 'ORCHESTRATION, flag false: no summary --since, no real unknown' false
 par_block run_check 8e c8_readme_on '_memory/README.md, flag on: hooks/ line once, no IF marker left'
 par_block run_check 8f c8_readme_off '_memory/README.md, flag absent: no hooks/ line, no IF marker left' absent
 par_block run_check 8g c8_readme_off '_memory/README.md, flag false: no hooks/ line, no IF marker left' false

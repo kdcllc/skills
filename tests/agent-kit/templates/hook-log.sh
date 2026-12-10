@@ -161,19 +161,19 @@ expect_skip() {
 # --- fixture payloads ---------------------------------------------------------------------------
 
 P_CLAUDE_SUB='{"session_id":"sess-1","prompt_id":"prm-1","transcript_path":"/t/a.jsonl","cwd":"/work","permission_mode":"default","hook_event_name":"SubagentStop","stop_hook_active":false,"agent_id":"ag-1","agent_type":"implementer","agent_transcript_path":"/t/ag.jsonl","last_assistant_message":"done","background_tasks":[],"session_crons":[]}'
-W_CLAUDE_SUB='{"ts":"2026-10-29T12:00:00Z","harness":"claude","event":"SubagentStop","session":"sess-1","generation":"prm-1","agent_id":"ag-1","agent_type":"implementer","status":null,"error":null,"duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":null,"model":null,"modified_files":null,"key":"@KEY@"}'
+W_CLAUDE_SUB='{"ts":"2026-10-29T12:00:00Z","harness":"claude","event":"SubagentStop","session":"sess-1","generation":"prm-1","agent_id":"ag-1","agent_type":"implementer","status":null,"error":null,"duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":null,"model":null,"modified_files":null,"key":"@KEY@","usage_input":null,"usage_cache_write":null,"usage_cache_read":null,"usage_output":null,"usage_messages":null}'
 
 P_CLAUDE_STOP='{"session_id":"sess-2","prompt_id":"prm-2","transcript_path":"/t/b.jsonl","cwd":"/work","permission_mode":"default","hook_event_name":"Stop","stop_hook_active":false}'
-W_CLAUDE_STOP='{"ts":"2026-10-29T12:00:00Z","harness":"claude","event":"Stop","session":"sess-2","generation":"prm-2","agent_id":null,"agent_type":null,"status":null,"error":null,"duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":null,"model":null,"modified_files":null,"key":"@KEY@"}'
+W_CLAUDE_STOP='{"ts":"2026-10-29T12:00:00Z","harness":"claude","event":"Stop","session":"sess-2","generation":"prm-2","agent_id":null,"agent_type":null,"status":null,"error":null,"duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":null,"model":null,"modified_files":null,"key":"@KEY@","usage_input":null,"usage_cache_write":null,"usage_cache_read":null,"usage_output":null,"usage_messages":null}'
 
 P_CLAUDE_SF='{"session_id":"sess-3","prompt_id":"prm-3","transcript_path":"/t/e.jsonl","cwd":"/work","permission_mode":"default","hook_event_name":"StopFailure","error":"rate_limit","error_details":"429 secret-detail","last_assistant_message":"API Error: secret-msg"}'
-W_CLAUDE_SF='{"ts":"2026-10-29T12:00:00Z","harness":"claude","event":"StopFailure","session":"sess-3","generation":"prm-3","agent_id":null,"agent_type":null,"status":"error","error":"rate_limit","duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":null,"model":null,"modified_files":null,"key":"@KEY@"}'
+W_CLAUDE_SF='{"ts":"2026-10-29T12:00:00Z","harness":"claude","event":"StopFailure","session":"sess-3","generation":"prm-3","agent_id":null,"agent_type":null,"status":"error","error":"rate_limit","duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":null,"model":null,"modified_files":null,"key":"@KEY@","usage_input":null,"usage_cache_write":null,"usage_cache_read":null,"usage_output":null,"usage_messages":null}'
 
 P_CURSOR_SUB='{"conversation_id":"conv-1","generation_id":"gen-1","model":"test-model","hook_event_name":"subagentStop","cursor_version":"1.0.0","workspace_roots":["/w"],"user_email":"u@example.com","transcript_path":"/t/c.jsonl","subagent_type":"explore","status":"completed","task":"do the thing","description":"desc","summary":"sum","duration_ms":1234,"message_count":5,"tool_call_count":7,"loop_count":0,"modified_files":["a.txt","b.txt"],"agent_transcript_path":"/t/ca.jsonl"}'
-W_CURSOR_SUB='{"ts":"2026-10-29T12:00:00Z","harness":"cursor","event":"subagentStop","session":"conv-1","generation":"gen-1","agent_id":null,"agent_type":"explore","status":"completed","error":null,"duration_ms":1234,"message_count":5,"tool_call_count":7,"loop_count":0,"model":"test-model","modified_files":2,"key":"@KEY@"}'
+W_CURSOR_SUB='{"ts":"2026-10-29T12:00:00Z","harness":"cursor","event":"subagentStop","session":"conv-1","generation":"gen-1","agent_id":null,"agent_type":"explore","status":"completed","error":null,"duration_ms":1234,"message_count":5,"tool_call_count":7,"loop_count":0,"model":"test-model","modified_files":2,"key":"@KEY@","usage_input":null,"usage_cache_write":null,"usage_cache_read":null,"usage_output":null,"usage_messages":null}'
 
 P_CURSOR_STOP='{"conversation_id":"conv-2","generation_id":"gen-2","model":"test-model","hook_event_name":"stop","cursor_version":"1.0.0","workspace_roots":["/w"],"user_email":"u@example.com","transcript_path":"/t/d.jsonl","status":"aborted","loop_count":1}'
-W_CURSOR_STOP='{"ts":"2026-10-29T12:00:00Z","harness":"cursor","event":"stop","session":"conv-2","generation":"gen-2","agent_id":null,"agent_type":null,"status":"aborted","error":null,"duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":1,"model":"test-model","modified_files":null,"key":"@KEY@"}'
+W_CURSOR_STOP='{"ts":"2026-10-29T12:00:00Z","harness":"cursor","event":"stop","session":"conv-2","generation":"gen-2","agent_id":null,"agent_type":null,"status":"aborted","error":null,"duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":1,"model":"test-model","modified_files":null,"key":"@KEY@","usage_input":null,"usage_cache_write":null,"usage_cache_read":null,"usage_output":null,"usage_messages":null}'
 
 cursor_stop() { # <conv> <gen> → a distinct, valid cursor stop payload
   printf '{"conversation_id":"%s","generation_id":"%s","model":"test-model","hook_event_name":"stop","cursor_version":"1.0.0","workspace_roots":["/w"],"user_email":"u@example.com","transcript_path":"/t/d.jsonl","status":"aborted","loop_count":1}' "$1" "$2"
@@ -211,7 +211,7 @@ fi
 
 # known answer for the key: SHA-256 of {"hook_event_name":"stop"} starts with 313c615162dda827
 expect_logged 'key: known SHA-256 prefix of the raw bytes' cursor '{"hook_event_name":"stop"}' \
-  '{"ts":"2026-10-29T12:00:00Z","harness":"cursor","event":"stop","session":null,"generation":null,"agent_id":null,"agent_type":null,"status":null,"error":null,"duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":null,"model":null,"modified_files":null,"key":"313c615162dda827"}'
+  '{"ts":"2026-10-29T12:00:00Z","harness":"cursor","event":"stop","session":null,"generation":null,"agent_id":null,"agent_type":null,"status":null,"error":null,"duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":null,"model":null,"modified_files":null,"key":"313c615162dda827","usage_input":null,"usage_cache_write":null,"usage_cache_read":null,"usage_output":null,"usage_messages":null}'
 
 # trailing newline is part of the raw bytes: the same JSON plus "\n" has a different key
 new_root
@@ -267,7 +267,7 @@ done
 pretty="$(printf '{\r\n  "conversation_id": "conv-2",\r\n  "generation_id": "gen-2",\r\n  "model": "test-model",\r\n  "hook_event_name": "stop",\r\n  "workspace_roots": [\r\n    "/w"\r\n  ],\r\n  "status": "aborted",\r\n  "loop_count": 1\r\n}\r\n')"
 new_root
 run_hook cursor "$ROOT" "$pretty"
-want='{"ts":"2026-10-29T12:00:00Z","harness":"cursor","event":"stop","session":"conv-2","generation":"gen-2","agent_id":null,"agent_type":null,"status":"aborted","error":null,"duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":1,"model":"test-model","modified_files":null,"key":"'"$(exp_key "$pretty")"'"}'
+want='{"ts":"2026-10-29T12:00:00Z","harness":"cursor","event":"stop","session":"conv-2","generation":"gen-2","agent_id":null,"agent_type":null,"status":"aborted","error":null,"duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":1,"model":"test-model","modified_files":null,"key":"'"$(exp_key "$pretty")"'","usage_input":null,"usage_cache_write":null,"usage_cache_read":null,"usage_output":null,"usage_messages":null}'
 if contract_ok cursor && file_is "$(logf "$ROOT")" "$want"; then
   report PASS 'valid: pretty-printed multi-line CRLF payload → same fields'
 else
@@ -1106,7 +1106,6 @@ else
   report FAIL 'root: summary without --root' "out=[$OUT]"
 fi
 
-# --- 10. usage -------------------------------------------------------------------------------------------
 usage_case() { # <name> <want-rc> <args...>
   local name="$1" want="$2" rc
   shift 2
@@ -1118,6 +1117,467 @@ usage_case() { # <name> <want-rc> <args...>
     report FAIL "usage: $name" "rc=$rc (want $want) out=[$(cat "$FX/uo.txt")] err=[$(cat "$FX/ue.txt")]"
   fi
 }
+
+# --- 9b. transcript usage in the hook (R1-R5, R8) -----------------------------------------------------------
+# Every case runs with HOME set to a fresh temp dir and CLAUDE_CONFIG_DIR set empty (or to a temp dir where
+# the case tests it); no case reads the real user's transcripts. Fixture transcripts live under that HOME.
+UT_PATHS="$FX/ut-paths.txt"
+UT_LOGS="$FX/ut-logs.txt"
+: > "$UT_PATHS"
+: > "$UT_LOGS"
+UT_MARK='PLANTED_MARKER_q7x2'
+UT_NULLS='null,null,null,null,null'
+
+ut_home() { # → UH (fresh HOME), UCC (empty config dir), UT (transcript dir under the default root)
+  UH="$(mktemp -d "$FIXTURE_TMPDIR/home.XXXXXX")" || exit 1
+  assert_fixture_root "$UH" || exit 1
+  UCC=''
+  UT="$UH/.claude/projects/proj"
+  mkdir -p "$UT"
+}
+
+ut_note() { printf '%s\n' "$1" >> "$UT_PATHS"; }
+
+# ut_main <file>: two ids (m1 streamed twice with different numbers), a non-JSON line, a user line with usage.
+ut_main() {
+  cat > "$1" <<UTEOF
+{"type":"assistant","message":{"id":"m1","content":"$UT_MARK","usage":{"input_tokens":10,"cache_creation_input_tokens":20,"cache_read_input_tokens":30,"output_tokens":4}}}
+{"type":"assistant","message":{"id":"m1","content":"$UT_MARK","usage":{"input_tokens":99,"cache_creation_input_tokens":99,"cache_read_input_tokens":99,"output_tokens":99}}}
+{"type":"assistant","message":{"id":"m2","usage":{"input_tokens":1,"cache_creation_input_tokens":2,"cache_read_input_tokens":3,"output_tokens":5}}}
+this line is not JSON at all $UT_MARK
+{"type":"user","message":{"id":"u1","usage":{"input_tokens":1000,"cache_creation_input_tokens":1000,"cache_read_input_tokens":1000,"output_tokens":1000}}}
+UTEOF
+  ut_note "$1"
+}
+UT_MAIN_WANT='11,22,33,9,2'
+
+# ut_odd <file>: non-integer / missing usage values count 0; id-less and non-string-id lines are ignored.
+ut_odd() {
+  cat > "$1" <<UTEOF
+{"type":"assistant","message":{"id":"o1","usage":{"input_tokens":"7","cache_creation_input_tokens":1.5,"cache_read_input_tokens":-2,"output_tokens":8}}}
+{"type":"assistant","message":{"id":"o2"}}
+{"type":"assistant","message":{"id":"o3","usage":null}}
+{"type":"assistant","message":{"usage":{"input_tokens":500,"cache_creation_input_tokens":500,"cache_read_input_tokens":500,"output_tokens":500}}}
+{"type":"assistant","message":{"id":5,"usage":{"input_tokens":500,"cache_creation_input_tokens":500,"cache_read_input_tokens":500,"output_tokens":500}}}
+UTEOF
+  ut_note "$1"
+}
+UT_ODD_WANT='0,0,0,8,3'
+
+ut_stop() { printf '{"session_id":"su","prompt_id":"pu","hook_event_name":"Stop","transcript_path":"%s"}' "$1"; }
+ut_sub() { # <transcript_path> <agent_transcript_path>
+  printf '{"session_id":"su","prompt_id":"pu","hook_event_name":"SubagentStop","agent_id":"ag","agent_type":"implementer","transcript_path":"%s","agent_transcript_path":"%s"}' "$1" "$2"
+}
+
+ut_vals() { # <root> → the five usage values of the last log line as a,b,c,d,e
+  sed -n 's/.*"usage_input":\([^,]*\),"usage_cache_write":\([^,]*\),"usage_cache_read":\([^,]*\),"usage_output":\([^,]*\),"usage_messages":\([^,}]*\)}$/\1,\2,\3,\4,\5/p' "$(logf "$1")" | tail -n 1
+}
+
+# ut_run <harness> <payload> [NAME=value ...]: run the hook in a new root with this case's HOME / config dir.
+ut_run() {
+  local h="$1" p="$2"
+  shift 2
+  new_root
+  EXTRA_ENV="HOME=$UH CLAUDE_CONFIG_DIR=$UCC $*"
+  run_hook "$h" "$ROOT" "$p"
+  cat "$(logf "$ROOT")" >> "$UT_LOGS" 2>/dev/null
+}
+
+# ut_check <name> <harness> <payload> <want a,b,c,d,e> [NAME=value ...]: one line, the exact values, contract intact.
+ut_check() {
+  local name="$1" h="$2" p="$3" want="$4" got
+  shift 4
+  ut_run "$h" "$p" "$@"
+  got="$(ut_vals "$ROOT")"
+  if ! contract_ok "$h"; then
+    report FAIL "$name" "contract: rc=$RC err=[$ERR] out=[$(cat "$FX/out.bin")]"
+  elif [ "$(nlines "$(logf "$ROOT")")" != 1 ]; then
+    report FAIL "$name" "lines=$(nlines "$(logf "$ROOT")")"
+  elif [ "$got" != "$want" ]; then
+    report FAIL "$name" "usage=[$got] want=[$want]"
+  else
+    report PASS "$name"
+  fi
+}
+
+# --- exact totals (R2)
+ut_home; ut_main "$UT/t.jsonl"
+ut_check 'usage: Stop totals dedupe repeated ids, skip a non-JSON line and a user line (exact five values)' claude "$(ut_stop "$UT/t.jsonl")" "$UT_MAIN_WANT"
+ut_home; ut_odd "$UT/t.jsonl"
+ut_check 'usage: non-integer / negative / missing / null usage counts 0 and id-less or non-string-id lines are ignored' claude "$(ut_stop "$UT/t.jsonl")" "$UT_ODD_WANT"
+ut_home; : > "$UT/t.jsonl"; ut_note "$UT/t.jsonl"
+ut_check 'usage: an empty transcript gives five zeros (read, not null)' claude "$(ut_stop "$UT/t.jsonl")" '0,0,0,0,0'
+
+ut_home; ut_main "$UT/main.jsonl"; ut_odd "$UT/agent.jsonl"
+ut_check 'usage: SubagentStop reads agent_transcript_path, not transcript_path (agent totals)' claude "$(ut_sub "$UT/main.jsonl" "$UT/agent.jsonl")" "$UT_ODD_WANT"
+ut_home; ut_main "$UT/main.jsonl"
+ut_check 'usage: SubagentStop without agent_transcript_path gives five nulls (no fallback to transcript_path)' claude \
+  "{\"session_id\":\"su\",\"prompt_id\":\"pu\",\"hook_event_name\":\"SubagentStop\",\"agent_id\":\"ag\",\"agent_type\":\"implementer\",\"transcript_path\":\"$UT/main.jsonl\"}" "$UT_NULLS"
+ut_home; ut_main "$UT/main.jsonl"
+ut_check 'usage: Stop with only agent_transcript_path gives five nulls' claude \
+  "{\"session_id\":\"su\",\"prompt_id\":\"pu\",\"hook_event_name\":\"Stop\",\"agent_transcript_path\":\"$UT/main.jsonl\"}" "$UT_NULLS"
+ut_home; ut_main "$UT/main.jsonl"
+ut_check 'usage: a non-string transcript_path gives five nulls' claude \
+  '{"session_id":"su","prompt_id":"pu","hook_event_name":"Stop","transcript_path":5}' "$UT_NULLS"
+
+# --- CLAUDE_CONFIG_DIR (R3)
+ut_home; ut_main "$UT/t.jsonl"
+ut_check 'config dir: an empty CLAUDE_CONFIG_DIR falls back to the default root under HOME (values read)' claude "$(ut_stop "$UT/t.jsonl")" "$UT_MAIN_WANT"
+ut_home; UCC="$UH/cc"; mkdir -p "$UCC/projects/q"; ut_main "$UCC/projects/q/t.jsonl"
+ut_check 'config dir: a transcript under $CLAUDE_CONFIG_DIR/projects is read' claude "$(ut_stop "$UCC/projects/q/t.jsonl")" "$UT_MAIN_WANT"
+ut_home; UCC="$UH/cc"; mkdir -p "$UCC/projects/q"; ut_main "$UCC/projects/q/t.jsonl"
+UCC_SAVE="$UCC"; UCC="$UCC_SAVE/"
+ut_check 'config dir: a trailing slash on CLAUDE_CONFIG_DIR still reads the transcript' claude "$(ut_stop "$UCC_SAVE/projects/q/t.jsonl")" "$UT_MAIN_WANT"
+ut_home; ut_main "$UT/t.jsonl"; mkdir -p "$UH/elsewhere/projects"; UCC="$UH/elsewhere"
+ut_check 'config dir: the same path with CLAUDE_CONFIG_DIR pointing elsewhere gives five nulls' claude "$(ut_stop "$UT/t.jsonl")" "$UT_NULLS"
+ut_home; mkdir -p "$UH/cc/projects/q"; ut_main "$UH/cc/projects/q/t.jsonl"
+ut_check 'config dir: a $CLAUDE_CONFIG_DIR transcript with the default root in effect gives five nulls' claude "$(ut_stop "$UH/cc/projects/q/t.jsonl")" "$UT_NULLS"
+
+# --- null paths (R4); each has the five nulls, exit 0 and the claude contract
+ut_home; ut_main "$UT/real.jsonl"; ln -s "$UT/real.jsonl" "$UT/link.jsonl"; ut_note "$UT/link.jsonl"
+ut_check 'null path: the transcript file is a symlink' claude "$(ut_stop "$UT/link.jsonl")" "$UT_NULLS"
+ut_check 'null path control: the symlink target read directly gives the values' claude "$(ut_stop "$UT/real.jsonl")" "$UT_MAIN_WANT"
+ut_home; mkdir -p "$UT/realdir"; ut_main "$UT/realdir/t.jsonl"; ln -s "$UT/realdir" "$UT/linkdir"; ut_note "$UT/linkdir/t.jsonl"
+ut_check 'null path: a directory between the transcript root and the file is a symlink' claude "$(ut_stop "$UT/linkdir/t.jsonl")" "$UT_NULLS"
+ut_check 'null path control: the same file through the real directory gives the values' claude "$(ut_stop "$UT/realdir/t.jsonl")" "$UT_MAIN_WANT"
+ut_home; mkdir -p "$UH/elsewhere"; ut_main "$UH/elsewhere/t.jsonl"; ln -s "$UH/elsewhere" "$UH/.claude/projects/rootlink"; ut_note "$UH/.claude/projects/rootlink/t.jsonl"
+ut_check 'null path: a symlinked first directory under the root is refused' claude "$(ut_stop "$UH/.claude/projects/rootlink/t.jsonl")" "$UT_NULLS"
+ut_home; mkdir -p "$UH/other"; ut_main "$UH/other/t.jsonl"
+ut_check 'null path: a path outside the transcript root' claude "$(ut_stop "$UH/other/t.jsonl")" "$UT_NULLS"
+ut_home; mkdir -p "$UH/.claude/projects-x"; ut_main "$UH/.claude/projects-x/t.jsonl"
+ut_check 'null path: a sibling directory sharing the root name prefix (projects-x) is not under the root' claude "$(ut_stop "$UH/.claude/projects-x/t.jsonl")" "$UT_NULLS"
+ut_home; ut_main "$UT/t.jsonl"
+ut_check 'null path: a relative path' claude "$(ut_stop "proj/t.jsonl")" "$UT_NULLS"
+ut_check 'null path: a Windows backslash drive-letter path (C:\\Users\\x\\p.jsonl)' claude \
+  '{"session_id":"su","prompt_id":"pu","hook_event_name":"Stop","transcript_path":"C:\\Users\\x\\p.jsonl"}' "$UT_NULLS"
+ut_check 'null path: a Windows forward-slash drive-letter path (C:/Users/x/p.jsonl)' claude \
+  '{"session_id":"su","prompt_id":"pu","hook_event_name":"Stop","transcript_path":"C:/Users/x/p.jsonl"}' "$UT_NULLS"
+ut_home; ut_main "$UT/t.jsonl"
+ut_check 'null path: a .. component, even when the file exists' claude "$(ut_stop "$UT/../proj/t.jsonl")" "$UT_NULLS"
+ut_home; ut_main "$UT/t.txt"
+ut_check 'null path: a suffix other than .jsonl' claude "$(ut_stop "$UT/t.txt")" "$UT_NULLS"
+ut_home; mkdir -p "$UT/dir.jsonl"
+ut_check 'null path: a directory named *.jsonl is not a regular file' claude "$(ut_stop "$UT/dir.jsonl")" "$UT_NULLS"
+ut_home
+ut_check 'null path: a missing file' claude "$(ut_stop "$UT/missing.jsonl")" "$UT_NULLS"
+
+ut_home; ut_main "$UT/t.jsonl"
+ut_check 'size cap: a file over AGENT_KIT_HOOK_LOG_TRANSCRIPT_MAX_BYTES gives five nulls' claude "$(ut_stop "$UT/t.jsonl")" "$UT_NULLS" AGENT_KIT_HOOK_LOG_TRANSCRIPT_MAX_BYTES=10
+ut_check 'size cap control: a cap above the file size reads it' claude "$(ut_stop "$UT/t.jsonl")" "$UT_MAIN_WANT" AGENT_KIT_HOOK_LOG_TRANSCRIPT_MAX_BYTES=1000000
+ut_check 'size cap: a non-numeric cap falls back to the default (file read)' claude "$(ut_stop "$UT/t.jsonl")" "$UT_MAIN_WANT" AGENT_KIT_HOOK_LOG_TRANSCRIPT_MAX_BYTES=abc
+ut_check 'size cap: a file of exactly the cap size is read' claude "$(ut_stop "$UT/t.jsonl")" "$UT_MAIN_WANT" "AGENT_KIT_HOOK_LOG_TRANSCRIPT_MAX_BYTES=$(wc -c < "$UT/t.jsonl" | sed 's/ //g')"
+
+ut_home; ut_main "$UT/t.jsonl"
+ut_check 'null path: StopFailure with a valid transcript path' claude \
+  "{\"session_id\":\"su\",\"prompt_id\":\"pu\",\"hook_event_name\":\"StopFailure\",\"error\":\"rate_limit\",\"transcript_path\":\"$UT/t.jsonl\"}" "$UT_NULLS"
+ut_check 'null path: Cursor subagentStop with a valid transcript path (usage null, {} contract)' cursor \
+  "{\"conversation_id\":\"cv\",\"generation_id\":\"gn\",\"hook_event_name\":\"subagentStop\",\"cursor_version\":\"1.0.0\",\"subagent_type\":\"explore\",\"transcript_path\":\"$UT/t.jsonl\",\"agent_transcript_path\":\"$UT/t.jsonl\"}" "$UT_NULLS"
+ut_check 'null path: Cursor stop with a valid transcript path (usage null, {} contract)' cursor \
+  "{\"conversation_id\":\"cv\",\"generation_id\":\"gn2\",\"hook_event_name\":\"stop\",\"cursor_version\":\"1.0.0\",\"transcript_path\":\"$UT/t.jsonl\"}" "$UT_NULLS"
+
+# --- jq absent / failing / lying (R4)
+UT_REALJQ="$(command -v jq 2>/dev/null)" || UT_REALJQ=""
+if [ -z "$UT_REALJQ" ]; then
+  report SKIP 'jq cases: absent, failing and lying jq' 'jq not installed'
+else
+  ut_bin() { # <dir> <jq-mode: none|real|fail|short|long|junk> → a PATH dir with the documented tools (+ a jq per mode)
+    local d="$1" mode="$2" t tp
+    mkdir -p "$d"
+    for t in sed grep awk mv mkdir rmdir find wc date cksum cat sort; do
+      tp="$(command -v "$t" 2>/dev/null)" && ln -sf "$tp" "$d/$t"
+    done
+    case "$mode" in
+      none) ;;
+      real) ln -sf "$UT_REALJQ" "$d/jq" ;;
+      fail) printf '#!/bin/sh\nexit 1\n' > "$d/jq" ;;
+      short) printf '#!/bin/sh\ncase " $* " in *" --arg "*) exec "%s" "$@" ;; esac\nprintf "1,2,3"\n' "$UT_REALJQ" > "$d/jq" ;;
+      long) printf '#!/bin/sh\ncase " $* " in *" --arg "*) exec "%s" "$@" ;; esac\nprintf "1,2,3,4,5,6"\n' "$UT_REALJQ" > "$d/jq" ;;
+      junk) printf '#!/bin/sh\ncase " $* " in *" --arg "*) exec "%s" "$@" ;; esac\nprintf "1,2,x,4,5"\n' "$UT_REALJQ" > "$d/jq" ;;
+    esac
+    [ -f "$d/jq" ] && chmod +x "$d/jq"
+    return 0
+  }
+  ut_home; ut_main "$UT/t.jsonl"
+  for m in none real fail short long junk; do ut_bin "$FX/utbin-$m" "$m"; done
+  ut_check 'jq control: a limited PATH with the real jq reads the values' claude "$(ut_stop "$UT/t.jsonl")" "$UT_MAIN_WANT" "PATH=$FX/utbin-real"
+  ut_check 'jq absent: a PATH without jq gives five nulls, the line is still written' claude "$(ut_stop "$UT/t.jsonl")" "$UT_NULLS" "PATH=$FX/utbin-none"
+  ut_check 'jq failing: a stub jq that exits 1 gives five nulls' claude "$(ut_stop "$UT/t.jsonl")" "$UT_NULLS" "PATH=$FX/utbin-fail"
+  ut_check 'jq lying: a stub printing too few fields gives five nulls' claude "$(ut_stop "$UT/t.jsonl")" "$UT_NULLS" "PATH=$FX/utbin-short"
+  ut_check 'jq lying: a stub printing too many fields gives five nulls' claude "$(ut_stop "$UT/t.jsonl")" "$UT_NULLS" "PATH=$FX/utbin-long"
+  ut_check 'jq lying: a stub printing a non-numeric field gives five nulls' claude "$(ut_stop "$UT/t.jsonl")" "$UT_NULLS" "PATH=$FX/utbin-junk"
+fi
+
+# --- privacy (R5)
+if [ -s "$UT_LOGS" ] && [ -s "$UT_PATHS" ]; then
+  ut_leak=0
+  grep -qF "$UT_MARK" "$UT_LOGS" && ut_leak=1
+  grep -qF "$FIXTURE_TMPDIR" "$UT_LOGS" && ut_leak=1
+  while IFS= read -r ut_p; do
+    grep -qF "$ut_p" "$UT_LOGS" && ut_leak=1
+  done < "$UT_PATHS"
+  grep -q 'jsonl' "$UT_LOGS" && ut_leak=1
+  if [ "$ut_leak" -eq 0 ]; then
+    report PASS "privacy: after $(wc -l < "$UT_LOGS" | sed 's/ //g') usage log lines, no fixture path, no .jsonl and no planted message text appears in any log"
+  else
+    report FAIL 'privacy: a fixture path or planted marker reached the log' "$(grep -F -e "$UT_MARK" -e "$FIXTURE_TMPDIR" "$UT_LOGS" | head -n 1)"
+  fi
+else
+  report FAIL 'privacy: the usage cases wrote no log or noted no fixture path'
+fi
+
+# --- 9c. summary usage section (R6, R7) -----------------------------------------------------------------------
+# Section 9c runs with a fresh temp HOME and an empty CLAUDE_CONFIG_DIR (restored after the last case).
+UT9C_HOME="$HOME"
+UT9C_CCSET=0; [ "${CLAUDE_CONFIG_DIR+x}" = x ] && UT9C_CCSET=1
+UT9C_CC="${CLAUDE_CONFIG_DIR:-}"
+HOME="$(mktemp -d "$FIXTURE_TMPDIR/home.XXXXXX")" || exit 1
+assert_fixture_root "$HOME" || exit 1
+export HOME
+export CLAUDE_CONFIG_DIR=''
+# Hand-written log lines (usage values are the running totals the hook would have logged). The summary never
+# reads a transcript or HOME, so no HOME is involved here.
+ut_k=0
+ut_ln() { # <ts> <event> <session> <agent_id-json> <agent_type-json> <in> <cw> <cr> <out> <msgs>
+  ut_k=$((ut_k + 1))
+  printf '{"ts":"%s","harness":"claude","event":"%s","session":"%s","generation":null,"agent_id":%s,"agent_type":%s,"status":null,"error":null,"duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":null,"model":null,"modified_files":null,"key":"uk%d","usage_input":%s,"usage_cache_write":%s,"usage_cache_read":%s,"usage_output":%s,"usage_messages":%s}\n' \
+    "$1" "$2" "$3" "$4" "$5" "$ut_k" "$6" "$7" "$8" "$9" "${10}"
+}
+ut_ln_null() { ut_ln "$1" "$2" "$3" "$4" "$5" null null null null null; }
+ut_sec() { printf '%s\n' "$OUT" | sed -n '/^usage:$/,$p'; }
+ut_pre() { printf '%s\n' "$OUT" | sed '/^usage:$/,$d'; }
+ut_expect_sec() { # <name> <want-section>   (uses RC / OUT from the last sum_run)
+  local got
+  got="$(ut_sec)"
+  if [ "$RC" -eq 0 ] && [ -z "$ERR" ] && [ "$got" = "$2" ]; then
+    report PASS "$1"
+  else
+    report FAIL "$1" "rc=$RC err=[$ERR] section=[$got]"
+  fi
+}
+
+# Scenario B: six pairs across events.1.jsonl (older) and events.jsonl (newer), lines deliberately interleaved.
+new_root
+mkdir -p "$ROOT/$LOGREL"
+{
+  ut_ln 2026-10-29T10:00:00Z Stop s1 null null 1 2 3 4 1
+  ut_ln 2026-10-29T10:10:00Z Stop s1 null null 5 6 7 8 2
+  ut_ln 2026-10-29T10:01:00Z SubagentStop s1 '"a1"' '"implementer"' 10 0 30 1 1
+  ut_ln 2026-10-29T10:02:00Z SubagentStop s1 '"a2"' '"evaluator"' 20 0 0 1 1
+  ut_ln 2026-10-29T10:03:00Z SubagentStop s1 '"a5"' '"reset"' 0 9 0 3 1
+  ut_ln 2026-10-29T10:00:00Z SubagentStop s1 '"a4"' '"Zed"' 5 5 5 5 1
+} > "$(log1f "$ROOT")"
+{
+  ut_ln 2026-10-29T10:20:00Z SubagentStop s1 '"a2"' '"evaluator"' 50 10 0 3 2
+  ut_ln 2026-10-29T10:30:00Z SubagentStop s1 '"a3"' '"implementer"' 2 2 2 2 1
+  ut_ln 2026-10-29T10:40:00Z SubagentStop s1 '"a4"' '"Zed"' 5 5 5 5 2
+  ut_ln 2026-10-29T10:50:00Z SubagentStop s1 '"a5"' '"reset"' 5 4 5 2 2
+} > "$(logf "$ROOT")"
+UT_B_ROOT="$ROOT"
+sum_run "$ROOT"
+ut_expect_sec 'summary usage: whole log (events.1.jsonl + events.jsonl) → latest per pair, by agent type in byte order, main, total, hit one decimal' 'usage:
+  Zed in=5 cw=5 cr=5 out=5 hit=33.3%
+  evaluator in=50 cw=10 cr=0 out=3 hit=0.0%
+  implementer in=12 cw=2 cr=32 out=3 hit=69.6%
+  main in=5 cw=6 cr=7 out=8 hit=38.9%
+  reset in=5 cw=4 cr=5 out=2 hit=35.7%
+  total in=77 cw=27 cr=49 out=21 hit=32.0%'
+UT_B_WHOLE="$OUT"
+if printf '%s\n' "$OUT" | head -n 1 | grep -q '^hook-log: 10 events ('; then
+  report PASS 'summary usage: the event count covers both rotated files (10 events)'
+else
+  report FAIL 'summary usage: the event count covers both rotated files' "head=[$(printf '%s\n' "$OUT" | head -n 1)]"
+fi
+if ! printf '%s\n' "$OUT" | grep -q '^hint:'; then
+  report PASS 'summary usage: claude lines present → no hint after the usage section'
+else
+  report FAIL 'summary usage: claude lines present → no hint' "out=[$OUT]"
+fi
+
+sum_run "$ROOT" --since 2026-10-29T10:05:00Z
+ut_expect_sec 'summary --since: deltas per pair (baseline = last line below the bound); a pair whose only line predates it and an all-zero type are omitted; total still prints; negative delta clamped per component' 'usage:
+  evaluator in=30 cw=10 cr=0 out=2 hit=0.0%
+  implementer in=2 cw=2 cr=2 out=2 hit=33.3%
+  main in=4 cw=4 cr=4 out=4 hit=33.3%
+  reset in=5 cw=0 cr=5 out=0 hit=50.0%
+  total in=41 cw=16 cr=11 out=8 hit=16.2%'
+UT_B_SINCE="$OUT"
+if [ "$(ut_pre)" = "$(printf '%s\n' "$UT_B_WHOLE" | sed '/^usage:$/,$d')" ]; then
+  report PASS 'summary --since bounds only the usage section (every other section is the whole log, unchanged)'
+else
+  report FAIL 'summary --since bounds only the usage section' "pre=[$(ut_pre)]"
+fi
+sum_run "$ROOT" --since 2026-10-29T10:05:00Z
+OUT1="$OUT"
+OUT2="$("$BASH" "$HOOK" summary --since 2026-10-29T10:05:00Z --root "$ROOT" 2>/dev/null)"
+if [ "$OUT1" = "$OUT2" ] && [ "$OUT1" = "$UT_B_SINCE" ]; then
+  report PASS 'summary: --since and --root work in either order (identical bytes)'
+else
+  report FAIL 'summary: --since and --root work in either order' "a=[$OUT1] b=[$OUT2]"
+fi
+sum_run "$ROOT" --since 2026-10-29T00:00:00Z
+if [ "$OUT" = "$UT_B_WHOLE" ]; then
+  report PASS 'summary --since: a bound before every line equals the whole-log output (no baseline anywhere)'
+else
+  report FAIL 'summary --since: a bound before every line equals the whole log' "sec=[$(ut_sec)]"
+fi
+sum_run "$ROOT" --since 2026-10-29T23:00:00Z
+ut_expect_sec 'summary --since: a bound after every line → no agent line, the total line still prints with zeros and hit=-' 'usage:
+  total in=0 cw=0 cr=0 out=0 hit=-'
+
+# invalid --since and option misuse: exit 2
+usage_case '--since with a date only' 2 summary --root "$UT_B_ROOT" --since 2026-01-01
+usage_case '--since with a non-timestamp' 2 summary --root "$UT_B_ROOT" --since x
+usage_case '--since without a value' 2 summary --root "$UT_B_ROOT" --since
+usage_case '--since without the trailing Z' 2 summary --root "$UT_B_ROOT" --since 2026-10-29T10:05:00
+usage_case '--since before --root (control: exit 0)' 0 summary --since 2026-10-29T10:05:00Z --root "$UT_B_ROOT"
+usage_case 'hook claude --since is a usage error' 2 hook claude --since 2026-10-29T10:05:00Z --root "$UT_B_ROOT"
+usage_case 'hook cursor --since is a usage error' 2 hook cursor --root "$UT_B_ROOT" --since 2026-10-29T10:05:00Z
+new_root
+printf '%s' "$P_CURSOR_STOP" | "$BASH" "$HOOK" hook cursor --since 2026-10-29T10:05:00Z --root "$ROOT" >/dev/null 2>&1
+if [ ! -e "$ROOT/_memory" ]; then
+  report PASS 'usage: hook mode given --since writes nothing'
+else
+  report FAIL 'usage: hook mode given --since writes nothing'
+fi
+
+# --since boundary is strict (ts == bound is not below it), and two sessions of main both count
+new_root
+mkdir -p "$ROOT/$LOGREL"
+{
+  ut_ln 2026-10-29T10:00:00Z Stop sp null null 1 1 1 1 1
+  ut_ln 2026-10-29T10:05:00Z Stop sp null null 4 4 4 4 2
+  ut_ln 2026-10-29T10:05:00Z Stop sq null null 8 0 2 0 1
+} > "$(logf "$ROOT")"
+sum_run "$ROOT" --since 2026-10-29T10:05:00Z
+ut_expect_sec 'summary --since: a line whose ts equals the bound is not below it (full value with no baseline); two main sessions add' 'usage:
+  main in=11 cw=3 cr=5 out=3 hit=26.3%
+  total in=11 cw=3 cr=5 out=3 hit=26.3%'
+
+# latest = the last non-null line in read order; label from the latest line's agent_type
+new_root
+mkdir -p "$ROOT/$LOGREL"
+{
+  ut_ln 2026-10-29T10:00:00Z Stop s2 null null 3 3 3 3 1
+  ut_ln 2026-10-29T10:10:00Z Stop s2 null null 9 9 9 9 2
+  ut_ln_null 2026-10-29T10:20:00Z Stop s2 null null
+  ut_ln 2026-10-29T10:00:00Z SubagentStop s3 '"g1"' '"old"' 1 0 0 0 1
+  ut_ln 2026-10-29T10:10:00Z SubagentStop s3 '"g1"' '"new"' 2 0 0 0 2
+} > "$(logf "$ROOT")"
+sum_run "$ROOT"
+ut_expect_sec 'summary usage: a later null-usage line never replaces the latest non-null one; the label is the latest line'"'"'s agent_type' 'usage:
+  main in=9 cw=9 cr=9 out=9 hit=33.3%
+  new in=2 cw=0 cr=0 out=0 hit=0.0%
+  total in=11 cw=9 cr=9 out=9 hit=31.0%'
+if ! printf '%s\n' "$OUT" | grep -q '  old in='; then
+  report PASS 'summary usage: the earlier agent_type label (old) is not listed'
+else
+  report FAIL 'summary usage: the earlier agent_type label is not listed' "out=[$OUT]"
+fi
+sum_run "$ROOT" --since 2026-10-29T10:15:00Z
+ut_expect_sec 'summary --since: a pair whose latest non-null line predates the bound contributes 0 even though a later null line exists' 'usage:
+  total in=0 cw=0 cr=0 out=0 hit=-'
+
+# hit=- without a percent sign, output tokens alone
+new_root
+mkdir -p "$ROOT/$LOGREL"
+ut_ln 2026-10-29T10:00:00Z Stop s null null 0 0 0 5 1 > "$(logf "$ROOT")"
+sum_run "$ROOT"
+ut_expect_sec 'summary usage: in+cw+cr = 0 prints hit=- with no percent sign (agent and total lines)' 'usage:
+  main in=0 cw=0 cr=0 out=5 hit=-
+  total in=0 cw=0 cr=0 out=5 hit=-'
+ut_ln 2026-10-29T10:00:00Z Stop s null null 0 0 0 0 0 > "$(logf "$ROOT")"
+sum_run "$ROOT"
+ut_expect_sec 'summary usage: an all-zero main line is omitted, the total line prints' 'usage:
+  total in=0 cw=0 cr=0 out=0 hit=-'
+
+# all-null usage lines: no usage section, output byte-identical to a summary without the feature
+new_root
+mkdir -p "$ROOT/$LOGREL"
+{
+  ut_ln_null 2026-10-29T10:00:00Z Stop s1 null null
+  ut_ln_null 2026-10-29T10:01:00Z SubagentStop s1 '"a1"' '"implementer"'
+} > "$(logf "$ROOT")"
+sum_run "$ROOT"
+real="$(cd "$ROOT" && pwd -P)"
+want="hook-log: 2 events ($real/$LOGREL/events.jsonl)
+by event
+  1 Stop
+  1 SubagentStop
+by harness/agent_type
+  1 claude/-
+  1 claude/implementer
+by status
+  2 -
+by model
+  2 -
+errors and aborts
+  none"
+if [ "$RC" -eq 0 ] && [ "$OUT" = "$want" ]; then
+  report PASS 'summary usage: a log whose lines all carry null usage prints no usage section (exact pre-feature bytes)'
+else
+  report FAIL 'summary usage: all-null usage prints no usage section' "rc=$RC out=[$OUT]"
+fi
+sum_run "$ROOT" --since 2026-10-29T10:00:30Z
+if [ "$OUT" = "$want" ]; then
+  report PASS 'summary --since: all-null usage lines still print no usage section'
+else
+  report FAIL 'summary --since: all-null usage lines print no usage section' "out=[$OUT]"
+fi
+
+# usage section sits after errors-and-aborts and before the hint
+new_root
+mkdir -p "$ROOT/$LOGREL"
+printf '%s\n' '{"ts":"2026-10-29T10:00:00Z","harness":"cursor","event":"stop","session":"c","generation":null,"agent_id":null,"agent_type":null,"status":"aborted","error":null,"duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":null,"model":null,"modified_files":null,"key":"uh1","usage_input":6,"usage_cache_write":0,"usage_cache_read":6,"usage_output":2,"usage_messages":1}' > "$(logf "$ROOT")"
+sum_run "$ROOT"
+real="$(cd "$ROOT" && pwd -P)"
+want="hook-log: 1 events ($real/$LOGREL/events.jsonl)
+by event
+  1 stop
+by harness/agent_type
+  1 cursor/-
+by status
+  1 aborted
+by model
+  1 -
+errors and aborts
+  2026-10-29T10:00:00Z cursor stop - aborted -
+usage:
+  main in=6 cw=0 cr=6 out=2 hit=50.0%
+  total in=6 cw=0 cr=6 out=2 hit=50.0%
+$HINT"
+if [ "$RC" -eq 0 ] && [ "$OUT" = "$want" ]; then
+  report PASS 'summary usage: exact full output with the usage section after errors and aborts and before the hint line'
+else
+  report FAIL 'summary usage: usage section before the hint line' "rc=$RC out=[$OUT]"
+fi
+
+# a malformed usage line (non-integer field) is ignored by the usage computation, not fatal
+new_root
+mkdir -p "$ROOT/$LOGREL"
+{
+  ut_ln 2026-10-29T10:00:00Z Stop s null null 1 1 1 1 1
+  ut_ln 2026-10-29T10:01:00Z Stop s null null abc 9 9 9 9
+} > "$(logf "$ROOT")"
+sum_run "$ROOT"
+ut_expect_sec 'summary usage: a line with a non-integer usage field is ignored for usage (the earlier line stays latest)' 'usage:
+  main in=1 cw=1 cr=1 out=1 hit=33.3%
+  total in=1 cw=1 cr=1 out=1 hit=33.3%'
+
+# end to end: hook-written lines (transcripts under a temp HOME) feed the summary usage section
+ut_home; ut_main "$UT/main.jsonl"; ut_odd "$UT/agent.jsonl"
+new_root
+EXTRA_ENV="HOME=$UH CLAUDE_CONFIG_DIR="; run_hook claude "$ROOT" "$(ut_stop "$UT/main.jsonl")"
+EXTRA_ENV="HOME=$UH CLAUDE_CONFIG_DIR="; run_hook claude "$ROOT" "$(ut_sub "$UT/main.jsonl" "$UT/agent.jsonl")"
+sum_run "$ROOT"
+ut_expect_sec 'summary usage: end to end from hook-written lines (main from Stop, implementer from SubagentStop)' 'usage:
+  implementer in=0 cw=0 cr=0 out=8 hit=-
+  main in=11 cw=22 cr=33 out=9 hit=50.0%
+  total in=11 cw=22 cr=33 out=17 hit=50.0%'
+
+HOME="$UT9C_HOME"; export HOME
+if [ "$UT9C_CCSET" = 1 ]; then export CLAUDE_CONFIG_DIR="$UT9C_CC"; else unset CLAUDE_CONFIG_DIR; fi
+
+# --- 10. usage -------------------------------------------------------------------------------------------
 usage_case 'no arguments' 2
 usage_case 'unknown subcommand' 2 bogus
 usage_case 'hook without a harness' 2 hook
@@ -1290,6 +1750,42 @@ mutant_check cdp-sum-default HOOK 'summary: CDPATH=. never changes the default r
 mutant_check cdp-sum-root HOOK 'summary: CDPATH=. never changes a relative --root' probe_cdpath_summary_root_rel "$CDP_SED"
 mutant_check cdp-kit-guard KG_HOOK 'kit-guard: CDPATH=. never changes the script root or a relative --root' probe_cdpath_kit_guard "$CDP_SED"
 
+# usage accounting mutation proofs: each probe passes on the real tool and fails on the mutated copy
+probe_usage_dedupe() {
+  ut_home; ut_main "$UT/t.jsonl"
+  ut_run claude "$(ut_stop "$UT/t.jsonl")"
+  [ "$(ut_vals "$ROOT")" = "$UT_MAIN_WANT" ]
+}
+probe_usage_symlink() {
+  ut_home; ut_main "$UT/real.jsonl"; ln -s "$UT/real.jsonl" "$UT/link.jsonl"
+  mkdir -p "$UT/realdir"; ut_main "$UT/realdir/t.jsonl"; ln -s "$UT/realdir" "$UT/linkdir"
+  ut_run claude "$(ut_stop "$UT/link.jsonl")"
+  [ "$(ut_vals "$ROOT")" = "$UT_NULLS" ] || return 1
+  ut_run claude "$(ut_stop "$UT/linkdir/t.jsonl")"
+  [ "$(ut_vals "$ROOT")" = "$UT_NULLS" ] || return 1
+  ut_run claude "$(ut_stop "$UT/real.jsonl")"
+  [ "$(ut_vals "$ROOT")" = "$UT_MAIN_WANT" ]
+}
+probe_usage_subagent_path() {
+  ut_home; ut_main "$UT/main.jsonl"; ut_odd "$UT/agent.jsonl"
+  ut_run claude "$(ut_sub "$UT/main.jsonl" "$UT/agent.jsonl")"
+  [ "$(ut_vals "$ROOT")" = "$UT_ODD_WANT" ]
+}
+probe_usage_clamp() {
+  "$BASH" "$HOOK" summary --root "$UT_B_ROOT" --since 2026-10-29T10:05:00Z 2>/dev/null \
+    | grep -qxF '  reset in=5 cw=0 cr=5 out=0 hit=50.0%'
+}
+if [ -n "$UT_REALJQ" ]; then
+  mutant_check usage-dedupe HOOK 'usage: repeated message ids are counted once' probe_usage_dedupe \
+    's/if \.seen\[\$l\.message\.id\] then \./if false then ./'
+  mutant_check usage-symlink HOOK 'usage: a symlinked file or directory in the transcript path gives nulls' probe_usage_symlink \
+    's/\[ -L "\$cur" \] && return 1/:/'
+  mutant_check usage-agent-path HOOK 'usage: SubagentStop reads agent_transcript_path' probe_usage_subagent_path \
+    "s/pkey='agent_transcript_path'/pkey='transcript_path'/"
+fi
+mutant_check usage-clamp HOOK 'summary --since: a negative per-component delta counts as 0' probe_usage_clamp \
+  's/; if (d\[k\] < 0) d\[k\] = 0//'
+
 # --- 12. static guards on the tool file -------------------------------------------------------------------
 if [ -x "$HOOK" ]; then
   report PASS 'static: the tool file is executable'
@@ -1315,7 +1811,23 @@ static_absent() { # <name> <grep-flags> <pattern>
 }
 static_absent 'no declare -A (Bash 3.2)' -nF 'declare -A'
 static_absent 'no ${var,,} case modification (Bash 3.2)' -nE '\$\{[a-zA-Z_]+,,'
-static_absent 'no jq' -n 'jq'
+# jq is allowed only inside usage_totals (behind command -v jq); comment lines are exempt
+jq_outside="$(awk '
+  /^usage_totals\(\) \{/ { infn = 1; sawfn = 1; next }
+  infn && /^\}/ { infn = 0; next }
+  /^[[:space:]]*#/ { next }
+  /jq/ && !infn { print NR ": " $0 }
+' "$HOOK")"
+jq_guard_ok=1
+[ -z "$jq_outside" ] || jq_guard_ok=0
+if grep -q '^usage_totals() {' "$HOOK"; then
+  sed -n '/^usage_totals() {/,/^}/p' "$HOOK" | grep -q 'command -v jq' || jq_guard_ok=0
+fi
+if [ "$jq_guard_ok" = 1 ]; then
+  report PASS 'static: jq only inside usage_totals, behind command -v'
+else
+  report FAIL 'static: jq only inside usage_totals, behind command -v' "$(printf '%s' "$jq_outside" | head -n 3)"
+fi
 static_absent 'no {{ (emit resolves the file as a template)' -nF '{{'
 static_absent 'no HTML comment opener' -nF '<!--'
 static_absent 'never steers: no followup_message' -nF 'followup_message'

@@ -70,4 +70,5 @@ see `bin/README.md`); a file that has the telemetry hooks but no `StopFailure` e
 warning with the entry to add
 (`warning: .claude/settings.json has the hook-telemetry hooks but no StopFailure hook — left untouched; add to its "hooks" object: "StopFailure":[…]`).
 Each stop appends one metadata line to
-`_memory/work/hooks/events.jsonl` (gitignored); on a Cursor caller the hook skips.
+`_memory/work/hooks/events.jsonl` (gitignored), carrying five token-usage fields read from the
+event's transcript (the path is never logged; `null` without `jq`); on a Cursor caller the hook skips.

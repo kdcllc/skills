@@ -3,7 +3,7 @@ name: agent-kit
 description: "Install the orchestrator/worker/evaluator multi-agent system into the current project for Claude Code, Cursor, GitHub Copilot (VS Code), and/or OpenAI Codex: seven subagents (evaluator, qa-evaluator, implementer, test-writer, evidence-collector, terminal, diagnostician) with tiered model pins, orchestrator and criteria skills, an optional autonomous feature loop, and a project-specific ORCHESTRATION.md, plus skills.sh suggestions from the repo's signals. Use when adding, upgrading or re-targeting multi-agent orchestration in a repository. On an empty or near-empty directory it first asks whether to scaffold a project tree and creates nothing until the user confirms."
 license: MIT
 metadata:
-  version: "2.4.2"
+  version: "2.5.0"
 ---
 
 # Agent Kit (Orchestration Kit Compiler)
@@ -286,7 +286,7 @@ Ask (multiple-choice where possible) only what you could not infer:
 9. **Log subagent and session stops?** (default no.) `flags.hook_telemetry: true` emits
    `_kit/hook-log.sh`, Claude Code (`Stop`, `SubagentStop`, `StopFailure`) and Cursor
    (`stop`, `subagentStop`) hooks when `.claude/settings.json` / `.cursor/hooks.json` are
-   absent (else emit prints a merge snippet), and metadata-only lines in
+   absent (else emit prints a merge snippet), and metadata-only lines (plus token usage) in
    `_memory/work/hooks/events.jsonl`. Copilot and Codex get none. Record `flags.hook_telemetry`.
 10. **Delivery forge (Phase 7)** — present the detected forge and the chosen remote.
     Confirm or override with any of `github` / `azuredevops` / `gitlab` / `none`

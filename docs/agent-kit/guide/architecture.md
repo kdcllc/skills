@@ -162,7 +162,7 @@ Write authority is **contract-driven**. Task files declare a YAML `writes:` fenc
 | **Loop driver / integrator** | Driver: `_memory/loop/backlog.md`, outbox, integration commits; integrator step **3b**: `_memory/records/` or `quarantine/` via `_kit/memory.* add` |
 | **`log-spawn.sh`** | Appends to `_memory/work/goals/<goal>/orchestration-log.md` only |
 | **`memory.sh`** | Creates files under `_memory/records/` or `_memory/quarantine/` via `add`; never edits existing record bodies; `prune --apply` deletes direct child folders of `_memory/work/goals/` and `_memory/work/research/` that pass the `prune` decision rules (record ids durable); a goal folder whose `progress.md` status is not `done` is kept (`keep:progress:<status>`) |
-| **`hook-log.sh`** (`flags.hook_telemetry`) | Appends to `_memory/work/hooks/events.jsonl` only (rotates once to `events.1.jsonl`); `summary` never writes |
+| **`hook-log.sh`** (`flags.hook_telemetry`) | Writes only to `_memory/work/hooks/events.jsonl` (rotates once to `events.1.jsonl`); on Claude Code it also reads, never writes, the session transcript under the harness config directory (`projects/`) to total token usage; `summary` never writes |
 
 ```mermaid
 flowchart TD

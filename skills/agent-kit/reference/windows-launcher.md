@@ -88,6 +88,12 @@ agent-kit: Git Bash not found - install Git for Windows from https://git-scm.com
 - Loop-enabled emits also copy `templates/tools/bash-launcher.cmd` to `_loop/loop.cmd` beside
   `_loop/loop.sh` (same byte-preserving rules as the other launchers).
 
+## Hook telemetry on Windows: usage fields
+
+Under Git Bash on Windows the hook-log usage fields are `null`: Claude Code gives drive-letter
+transcript paths (`C:\...`), which the usage read rejects (it accepts only paths starting
+with `/`). The rest of the log line is written as usual.
+
 ## Loop on Windows: known limitations
 
 The Windows CI leg (`windows-latest`, Git Bash) confirms both behaviors; the maintainer check

@@ -82,6 +82,6 @@ With `flags.kit_guard` also on, the one created file holds both,
 untouched and warns with the merge snippet
 (`warning: .cursor/hooks.json exists without the hook-telemetry hooks — left untouched; add to its "hooks" object: …`,
 see `bin/README.md`). Each stop appends one metadata line to
-`_memory/work/hooks/events.jsonl` (gitignored). Cursor also loads Claude Code hooks from
+`_memory/work/hooks/events.jsonl` (gitignored); Cursor lines carry the five usage fields as `null`. Cursor also loads Claude Code hooks from
 `.claude/settings.json`, so on a dual install the Claude Code hook skips a Cursor caller
 and Cursor logs only through its native hook.

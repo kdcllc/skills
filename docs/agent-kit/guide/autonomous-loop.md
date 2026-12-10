@@ -167,7 +167,7 @@ Unparseable output yields `usage: unavailable (no envelope)`. Set **`LOOP_USAGE_
 
 **`jq`:** decoding the CLI's `result` string requires `jq` on PATH. When `jq` is missing, the driver prints `usage: unavailable (jq not on PATH)` once at startup and forces `none` for that run — the loop never breaks. Per-harness flag details and verification dates are in [`harness-matrix.md`](../../../skills/agent-kit/reference/harness-matrix.md) § Token usage exposure.
 
-These proxy fields in the orchestration log (`io_est_tokens`, `work_est_tokens`) are **not** billed usage — only this `usage:` line and the loop driver's run ledger (`_memory/loop/ledger.jsonl`, § Run ledger and summary below), which stores the same decoded counts, are real.
+These proxy fields in the orchestration log (`io_est_tokens`, `work_est_tokens`) are **not** billed usage — only this `usage:` line and the loop driver's run ledger (`_memory/loop/ledger.jsonl`, § Run ledger and summary below), which stores the same decoded counts, are real for the loop. On installs with `flags.hook_telemetry`, Claude Code sessions also record real token usage in the hook log (recording it needs `jq`; `_kit/hook-log.sh summary` reports it). Stop hooks fire in headless runs unless `--bare` is used, so `--bare` loop sessions log none.
 
 ### `ladder` (goal `phases:` block)
 
