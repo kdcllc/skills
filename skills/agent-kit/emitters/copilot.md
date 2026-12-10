@@ -59,3 +59,6 @@ harness `claude` only when `$CLAUDE_PROJECT_DIR` is set under Copilot 🔎 (unco
 `reference/harness-matrix.md`, 2026-10-27 addendum, fact 9). If it is unset, the guarded
 command's `test -f` fails and nothing is logged. 🔎 That assumes Copilot runs the hook command in a POSIX
 shell (`test`, `&&`, `||`); its hook shell, notably on Windows, is unverified.
+Where Copilot runs the Claude Code hooks (harness-matrix addendum facts 8 and 9), usage is read
+only from a transcript under Claude Code's projects root and is otherwise `null` (the Copilot
+transcript format is unverified).
