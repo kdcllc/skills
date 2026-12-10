@@ -1162,6 +1162,243 @@ case_19_setup_fail_count() {
   report PASS "case 19: setup-failure helper"
 }
 
+# ---- loop limit notice and capped outcome (I1-I3) ----
+
+_lg_write_cap_stub() {
+  local path="$1"
+  assert_fixture_root "$(dirname "$path")" || return 1
+  cat > "$path" <<'STUB'
+#!/usr/bin/env bash
+set -u
+trap 'exit 130' INT
+[[ -n "${LG_STUB_ARGV:-}" ]] && printf '%s\n' "$*" >> "$LG_STUB_ARGV"
+U='"usage":{"input_tokens":10,"output_tokens":5,"cache_read_input_tokens":0,"cache_creation_input_tokens":0}'
+CAP='"subtype":"error_max_budget_usd"'
+case "$LG_CAP_MODE" in
+  pass)
+    echo x > progress.txt; git add progress.txt; git commit -qm p
+    printf '{"type":"result","subtype":"success","result":"ITERATION: STORY-101 passed (attempt 1/3)","total_cost_usd":0.01,%s}\n' "$U"; exit 0 ;;
+  capped) printf '{"type":"result",%s,"total_cost_usd":0.5,%s}\n' "$CAP" "$U"; exit 1 ;;
+  capped_spaced) printf '{"type":"result", "subtype" : "error_max_budget_usd","total_cost_usd":0.5,%s}\n' "$U"; exit 1 ;;
+  capped_stream)
+    printf '{"type":"system","subtype":"init"}\n{"type":"result",%s,"total_cost_usd":0.5,%s}\n' "$CAP" "$U"; exit 1 ;;
+  capped_rate)
+    echo 'rate limit exceeded'
+    printf '{"type":"result",%s,"total_cost_usd":0.5,%s}\n' "$CAP" "$U"; exit 1 ;;
+  capped_notes)
+    printf 'slot notes from the stopped attempt\n' > "${LG_CAP_OUTBOX_NOTE:-/dev/null}" 2>/dev/null
+    printf '{"type":"result",%s,"total_cost_usd":0.5,%s}\n' "$CAP" "$U"; exit 1 ;;
+  maxturns) printf '{"type":"result","subtype":"error_max_turns","total_cost_usd":0.25,%s}\n' "$U"; exit 1 ;;
+  plain_fail)
+    echo x > progress.txt; git add progress.txt; git commit -qm p
+    printf '{"type":"result","subtype":"success","result":"ITERATION: STORY-101 failed (attempt 1/3)","total_cost_usd":0.01,%s}\n' "$U"; exit 0 ;;
+  raw_capped) printf '{"type":"result",%s,"total_cost_usd":0.5,%s}\n' "$CAP" "$U"; exit 1 ;;
+  capped_timeout)
+    trap 'printf "{\"type\":\"result\",\"subtype\":\"error_max_budget_usd\",\"total_cost_usd\":0.5,%s}\n" "$U"; exit 130' INT
+    sleep 300 & printf '%s\n' "$!" >> "${LG_STUB_PIDFILE:-/dev/null}"; wait "$!"; exit 0 ;;
+  plain_timeout)
+    sleep 300 & printf '%s\n' "$!" >> "${LG_STUB_PIDFILE:-/dev/null}"; wait "$!"; exit 130 ;;
+  *) echo "unknown cap mode" >&2; exit 2 ;;
+esac
+STUB
+  chmod +x "$path"
+}
+
+# _lg_cap_run <name> <fmt> <mode> [env...] -- sets lg_dir, lg_argv; ledger in $lg_dir
+_lg_cap_run() {
+  local name="$1" fmt="$2" mode="$3"
+  shift 3
+  lg_dir="$FIXTURE_TMPDIR/$name"
+  lg_argv="$FIXTURE_TMPDIR/$name-argv"
+  lg_make_sandbox "$lg_dir" ".claude" 0 1 "${LG_CAP_N:-1}" || return 1
+  _lg_write_cap_stub "$lg_dir/_loop/stub.sh" || return 1
+  : > "$lg_argv"
+  _lg_run_loop "$lg_dir" "${LG_CAP_N:-1}" LOOP_USAGE_FORMAT="$fmt" LG_STUB_ARGV="$lg_argv" LG_CAP_MODE="$mode" \
+    LOOP_CLI="$lg_dir/_loop/stub.sh" "$@"
+}
+
+_lg_last_outcome() { jq -r '.outcome' <<< "$(tail -1 "$1/_memory/loop/ledger.jsonl")"; }
+
+# Echo the notice line (last argv-log line) when the log ends with blank line + notice.
+_lg_notice_line() {
+  local log="$1" last prev
+  last="$(tail -n 1 "$log")"
+  prev="$(tail -n 2 "$log" | head -n 1)"
+  [[ -z "$prev" ]] || return 1
+  printf '%s' "$last"
+}
+
+_lg_notice_tail_re='\. Keep .+/attempt\.md current as you work, so a stop leaves an accurate record\.$'
+
+# _lg_notice_case <label> <expected-limits-text> <env...>: the dispatched prompt ends with blank line + the I1 sentence.
+_lg_notice_case() {
+  local label="$1" limits="$2" line re
+  shift 2
+  (( LG_HAVE_JQ )) || { report SKIP "$label" "jq"; return; }
+  (( LG_HAVE_TIMEOUT )) || { report SKIP "$label" "timeout/gtimeout"; return; }
+  _lg_cap_run "${label//[^a-z0-9]/_}" claude pass "$@" || { report FAIL "$label" "setup"; return; }
+  line="$(_lg_notice_line "$lg_argv")" || { report FAIL "$label" "no blank line before the notice"; return; }
+  re="^This iteration stops at${limits}${_lg_notice_tail_re}"
+  [[ "$line" =~ $re ]] || { report FAIL "$label" "notice text: $line"; return; }
+  report PASS "$label"
+}
+
+case_20_notice_timeout_only() {
+  _lg_notice_case "case 20: notice timeout only" ' a wall-clock limit of 60s' LOOP_ITER_TIMEOUT=60
+  [[ "$(_lg_notice_line "$lg_argv")" == *"spend limit"* ]] && report FAIL "case 20: notice timeout only (no spend text)" "names spend limit"
+  return 0
+}
+
+case_21_notice_budget_only() {
+  _lg_notice_case "case 21: notice budget only" ' a spend limit of USD 0\.50' LOOP_ITER_BUDGET_USD=0.50
+  [[ "$(_lg_notice_line "$lg_argv")" == *"wall-clock"* ]] && report FAIL "case 21: notice budget only (no wall-clock text)" "names wall clock"
+  return 0
+}
+
+case_22_notice_both() {
+  _lg_notice_case "case 22: notice both limits" ' a wall-clock limit of 60s and a spend limit of USD 0\.50' \
+    LOOP_ITER_TIMEOUT=60 LOOP_ITER_BUDGET_USD=0.50
+}
+
+case_23_notice_neither() {
+  (( LG_HAVE_JQ )) || { report SKIP "case 23: notice neither" "jq"; return; }
+  _lg_cap_run c23n claude pass || { report FAIL "case 23: notice neither" "setup"; return; }
+  grep -qF 'STORY-101' "$lg_argv" || { report FAIL "case 23: notice neither" "prompt not dispatched"; return; }
+  grep -qF 'This iteration stops at' "$lg_argv" && { report FAIL "case 23: notice neither" "notice present without limits"; return; }
+  report PASS "case 23: notice neither"
+}
+
+case_24_notice_codex_cursor() {
+  (( LG_HAVE_JQ )) || { report SKIP "case 24: notice codex/cursor" "jq"; return; }
+  local fmt
+  for fmt in codex cursor; do
+    _lg_cap_run "c24-$fmt" "$fmt" pass LOOP_ITER_BUDGET_USD=0.50 || { report FAIL "case 24: notice codex/cursor" "setup $fmt"; return; }
+    grep -qF 'STORY-101' "$lg_argv" || { report FAIL "case 24: notice codex/cursor" "$fmt prompt not dispatched"; return; }
+    grep -qF 'This iteration stops at' "$lg_argv" && { report FAIL "case 24: notice codex/cursor" "$fmt has notice"; return; }
+    grep -qF -- '--max-budget-usd' "$lg_argv" && { report FAIL "case 24: notice codex/cursor" "$fmt spliced flag"; return; }
+  done
+  report PASS "case 24: notice codex/cursor"
+}
+
+case_25_capped_ledger_summary() {
+  (( LG_HAVE_JQ )) || { report SKIP "case 25: capped ledger+summary+stderr" "jq"; return; }
+  _lg_cap_run c25 claude capped LOOP_ITER_BUDGET_USD=0.50 || { report FAIL "case 25: capped ledger+summary+stderr" "setup"; return; }
+  [[ "$(_lg_last_outcome "$lg_dir")" == "capped" ]] || { report FAIL "case 25: capped ledger+summary+stderr" "outcome=$(_lg_last_outcome "$lg_dir")"; return; }
+  grep -qxF 'capped: 1' "$lg_err" || { report FAIL "case 25: capped ledger+summary+stderr" "summary line"; return; }
+  grep -qE '!!! slot [0-9]+: iteration stopped at LOOP_ITER_BUDGET_USD — capped' "$lg_err" \
+    || { report FAIL "case 25: capped ledger+summary+stderr" "stderr line"; return; }
+  grep -qE '^(failed|abnormal): [1-9]' "$lg_err" && { report FAIL "case 25: capped ledger+summary+stderr" "also counted as failed/abnormal"; return; }
+  report PASS "case 25: capped ledger+summary+stderr"
+}
+
+case_26_capped_spaced_subtype() {
+  (( LG_HAVE_JQ )) || { report SKIP "case 26: capped spaced subtype" "jq"; return; }
+  _lg_cap_run c26 claude capped_spaced LOOP_ITER_BUDGET_USD=0.50 || { report FAIL "case 26: capped spaced subtype" "setup"; return; }
+  [[ "$(_lg_last_outcome "$lg_dir")" == "capped" ]] || { report FAIL "case 26: capped spaced subtype" "outcome=$(_lg_last_outcome "$lg_dir")"; return; }
+  report PASS "case 26: capped spaced subtype"
+}
+
+case_27_capped_stream() {
+  (( LG_HAVE_JQ )) || { report SKIP "case 27: capped claude-stream" "jq"; return; }
+  _lg_cap_run c27 claude-stream capped_stream LOOP_ITER_BUDGET_USD=0.50 || { report FAIL "case 27: capped claude-stream" "setup"; return; }
+  [[ "$(_lg_last_outcome "$lg_dir")" == "capped" ]] || { report FAIL "case 27: capped claude-stream" "outcome=$(_lg_last_outcome "$lg_dir")"; return; }
+  report PASS "case 27: capped claude-stream"
+}
+
+case_28_plain_failure_not_capped() {
+  (( LG_HAVE_JQ )) || { report SKIP "case 28: plain failure not capped" "jq"; return; }
+  _lg_cap_run c28 claude plain_fail LOOP_ITER_BUDGET_USD=0.50 || { report FAIL "case 28: plain failure not capped" "setup"; return; }
+  [[ "$(_lg_last_outcome "$lg_dir")" == "failed" ]] || { report FAIL "case 28: plain failure not capped" "outcome=$(_lg_last_outcome "$lg_dir")"; return; }
+  grep -qF 'capped' "$lg_err" && { report FAIL "case 28: plain failure not capped" "stderr mentions capped"; return; }
+  report PASS "case 28: plain failure not capped"
+}
+
+case_29_codex_cursor_not_capped() {
+  (( LG_HAVE_JQ )) || { report SKIP "case 29: codex/cursor not capped" "jq"; return; }
+  local fmt
+  for fmt in codex cursor; do
+    _lg_cap_run "c29-$fmt" "$fmt" raw_capped || { report FAIL "case 29: codex/cursor not capped" "setup $fmt"; return; }
+    [[ "$(_lg_last_outcome "$lg_dir")" != "capped" ]] || { report FAIL "case 29: codex/cursor not capped" "$fmt marked capped"; return; }
+    grep -qF 'capped' "$lg_err" && { report FAIL "case 29: codex/cursor not capped" "$fmt stderr capped"; return; }
+  done
+  report PASS "case 29: codex/cursor not capped"
+}
+
+case_30_max_turns_not_capped() {
+  (( LG_HAVE_JQ )) || { report SKIP "case 30: error_max_turns not capped" "jq"; return; }
+  _lg_cap_run c30 claude maxturns LOOP_ITER_BUDGET_USD=0.50 || { report FAIL "case 30: error_max_turns not capped" "setup"; return; }
+  [[ "$(_lg_last_outcome "$lg_dir")" != "capped" ]] || { report FAIL "case 30: error_max_turns not capped" "marked capped"; return; }
+  grep -qE '!!! slot [0-9]+: result subtype error_max_turns' "$lg_err" || { report FAIL "case 30: error_max_turns not capped" "stderr subtype line"; return; }
+  grep -qF 'LOOP_ITER_BUDGET_USD — capped' "$lg_err" && { report FAIL "case 30: error_max_turns not capped" "capped line"; return; }
+  grep -qF 'tokens: 15 cost_usd=0.25' "$lg_err" || { report FAIL "case 30: error_max_turns not capped" "usage not counted: $(grep '^tokens:' "$lg_err")"; return; }
+  report PASS "case 30: error_max_turns not capped"
+}
+
+case_31_error_envelope_usage_line() {
+  (( LG_HAVE_JQ )) || { report SKIP "case 31: error envelope usage line" "jq"; return; }
+  local ledger
+  _lg_cap_run c31 claude capped LOOP_ITER_BUDGET_USD=0.50 || { report FAIL "case 31: error envelope usage line" "setup"; return; }
+  grep -E '^usage:' "$lg_out" | grep -qF '0.5' || { report FAIL "case 31: error envelope usage line" "usage line: $(grep '^usage:' "$lg_out")"; return; }
+  grep -E '^usage:' "$lg_out" | grep -qF 'unavailable' && { report FAIL "case 31: error envelope usage line" "usage unavailable"; return; }
+  grep -qF 'tokens: 15 cost_usd=0.5' "$lg_err" || { report FAIL "case 31: error envelope usage line" "run summary: $(grep '^tokens:' "$lg_err")"; return; }
+  ledger="$(tail -1 "$lg_dir/_memory/loop/ledger.jsonl")"
+  jq -e '.["gen_ai.usage.input_tokens"]==10 and .["gen_ai.usage.output_tokens"]==5 and .cost_usd==0.5' <<< "$ledger" >/dev/null \
+    || { report FAIL "case 31: error envelope usage line" "ledger usage: $ledger"; return; }
+  report PASS "case 31: error envelope usage line"
+}
+
+case_32_error_envelope_run_budget() {
+  (( LG_HAVE_JQ )) || { report SKIP "case 32: error envelope run budget" "jq"; return; }
+  # 15 tokens from a result-less envelope exceed a 10-token cap: the second story is never dispatched.
+  LG_CAP_N=2 _lg_cap_run c32 claude capped LOOP_ITER_BUDGET_USD=0.50 LOOP_RUN_BUDGET_TOKENS=10 \
+    || { report FAIL "case 32: error envelope run budget" "setup"; return; }
+  grep -qF '!!! run budget reached' "$lg_err" || { report FAIL "case 32: error envelope run budget" "budget not reached"; return; }
+  [[ "$lg_rc" -eq 1 && "$(wc -l < "$lg_dir/_memory/loop/ledger.jsonl" | tr -d ' ')" -eq 1 ]] \
+    || { report FAIL "case 32: error envelope run budget" "rc=$lg_rc second story dispatched"; return; }
+  report PASS "case 32: error envelope run budget"
+}
+
+case_33_timeout_beats_capped() {
+  (( LG_HAVE_JQ )) || { report SKIP "case 33: timeout beats capped" "jq"; return; }
+  (( LG_HAVE_TIMEOUT )) || { report SKIP "case 33: timeout beats capped" "timeout/gtimeout"; return; }
+  _lg_cap_run c33 claude capped_timeout LOOP_ITER_TIMEOUT=2 LOOP_ITER_BUDGET_USD=0.50 || { report FAIL "case 33: timeout beats capped" "setup"; return; }
+  [[ "$(_lg_last_outcome "$lg_dir")" == "timeout" ]] || { report FAIL "case 33: timeout beats capped" "outcome=$(_lg_last_outcome "$lg_dir")"; return; }
+  grep -qF 'iteration exceeded LOOP_ITER_TIMEOUT=2s' "$lg_err" || { report FAIL "case 33: timeout beats capped" "timeout msg"; return; }
+  grep -qF 'LOOP_ITER_BUDGET_USD — capped' "$lg_err" && { report FAIL "case 33: timeout beats capped" "capped line printed on timeout"; return; }
+  report PASS "case 33: timeout beats capped"
+}
+
+case_34_capped_breaker_like_timeout() {
+  (( LG_HAVE_JQ )) || { report SKIP "case 34: capped breaker like timeout" "jq"; return; }
+  (( LG_HAVE_TIMEOUT )) || { report SKIP "case 34: capped breaker like timeout" "timeout/gtimeout"; return; }
+  local cap_state to_state
+  # A capped reap that also printed a rate-limit phrase must leave the breaker as a timeout reap does.
+  _lg_cap_run c34a claude capped_rate LOOP_ITER_BUDGET_USD=0.50 || { report FAIL "case 34: capped breaker like timeout" "setup"; return; }
+  [[ "$(_lg_last_outcome "$lg_dir")" == "capped" ]] || { report FAIL "case 34: capped breaker like timeout" "outcome=$(_lg_last_outcome "$lg_dir")"; return; }
+  cap_state="$(cat "$lg_dir/_memory/loop/breaker-state.json" 2>/dev/null)"
+  grep -qF 'rate-limited pass' "$lg_out" && { report FAIL "case 34: capped breaker like timeout" "treated as rate-limited"; return; }
+  _lg_cap_run c34b claude plain_timeout LOOP_ITER_TIMEOUT=2 || { report FAIL "case 34: capped breaker like timeout" "setup"; return; }
+  to_state="$(cat "$lg_dir/_memory/loop/breaker-state.json" 2>/dev/null)"
+  [[ "$cap_state" == "$to_state" ]] || { report FAIL "case 34: capped breaker like timeout" "state differs: [$cap_state] vs [$to_state]"; return; }
+  report PASS "case 34: capped breaker like timeout"
+}
+
+case_35_capped_dossier_like_timeout() {
+  (( LG_HAVE_JQ )) || { report SKIP "case 35: capped dossier like timeout" "jq"; return; }
+  (( LG_HAVE_TIMEOUT )) || { report SKIP "case 35: capped dossier like timeout" "timeout/gtimeout"; return; }
+  local cap_dir
+  _lg_cap_run c35a claude capped LOOP_ITER_BUDGET_USD=0.50 || { report FAIL "case 35: capped dossier like timeout" "setup"; return; }
+  cap_dir="$lg_dir"
+  grep -qE '^### Attempt [0-9]+ — capped$' "$cap_dir/_memory/loop/attempts/STORY-101.md" 2>/dev/null \
+    || { report FAIL "case 35: capped dossier like timeout" "capped dossier entry missing"; return; }
+  _lg_cap_run c35b claude plain_timeout LOOP_ITER_TIMEOUT=2 || { report FAIL "case 35: capped dossier like timeout" "setup"; return; }
+  grep -qE '^### Attempt [0-9]+ — timeout$' "$lg_dir/_memory/loop/attempts/STORY-101.md" 2>/dev/null \
+    || { report FAIL "case 35: capped dossier like timeout" "timeout dossier entry missing"; return; }
+  grep -qE '^- failure signature: capped-' "$cap_dir/_memory/loop/attempts/STORY-101.md" \
+    || { report FAIL "case 35: capped dossier like timeout" "capped failure signature"; return; }
+  report PASS "case 35: capped dossier like timeout"
+}
+
 case_1_ledger
 case_2_cb0
 case_3_killed
@@ -1181,5 +1418,21 @@ case_16_emit
 case_17_retired_ps1_templates
 case_18_nonff
 case_19_setup_fail_count
+case_20_notice_timeout_only
+case_21_notice_budget_only
+case_22_notice_both
+case_23_notice_neither
+case_24_notice_codex_cursor
+case_25_capped_ledger_summary
+case_26_capped_spaced_subtype
+case_27_capped_stream
+case_28_plain_failure_not_capped
+case_29_codex_cursor_not_capped
+case_30_max_turns_not_capped
+case_31_error_envelope_usage_line
+case_32_error_envelope_run_budget
+case_33_timeout_beats_capped
+case_34_capped_breaker_like_timeout
+case_35_capped_dossier_like_timeout
 finish_suite
 exit $?
