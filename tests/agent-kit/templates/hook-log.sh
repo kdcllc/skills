@@ -1315,7 +1315,23 @@ static_absent() { # <name> <grep-flags> <pattern>
 }
 static_absent 'no declare -A (Bash 3.2)' -nF 'declare -A'
 static_absent 'no ${var,,} case modification (Bash 3.2)' -nE '\$\{[a-zA-Z_]+,,'
-static_absent 'no jq' -n 'jq'
+# jq is allowed only inside usage_totals (behind command -v jq); comment lines are exempt
+jq_outside="$(awk '
+  /^usage_totals\(\) \{/ { infn = 1; sawfn = 1; next }
+  infn && /^\}/ { infn = 0; next }
+  /^[[:space:]]*#/ { next }
+  /jq/ && !infn { print NR ": " $0 }
+' "$HOOK")"
+jq_guard_ok=1
+[ -z "$jq_outside" ] || jq_guard_ok=0
+if grep -q '^usage_totals() {' "$HOOK"; then
+  sed -n '/^usage_totals() {/,/^}/p' "$HOOK" | grep -q 'command -v jq' || jq_guard_ok=0
+fi
+if [ "$jq_guard_ok" = 1 ]; then
+  report PASS 'static: jq only inside usage_totals, behind command -v'
+else
+  report FAIL 'static: jq only inside usage_totals, behind command -v' "$(printf '%s' "$jq_outside" | head -n 3)"
+fi
 static_absent 'no {{ (emit resolves the file as a template)' -nF '{{'
 static_absent 'no HTML comment opener' -nF '<!--'
 static_absent 'never steers: no followup_message' -nF 'followup_message'

@@ -7,13 +7,35 @@
 #     stop / subagentStop) and append one JSON line of metadata to
 #     <root>/_memory/work/hooks/events.jsonl.
 #
-#   hook-log.sh summary [--root DIR]
+#   hook-log.sh summary [--root DIR] [--since TS]
 #     Read events.1.jsonl then events.jsonl (missing files are fine) and print the event count,
 #     counts by event, by harness/agent_type, by status and by model (one `  <count> <value>` line
 #     each, sorted by value, null shown as `-`), and an `errors and aborts` section listing
 #     `ts harness event agent_type status error` for every line whose status is error or aborted
 #     (or `  none`; `error` is `-` when it is null or the line predates the field). When no line has
 #     harness claude, a last `hint:` line says to check the Claude Code Stop hooks. Never writes.
+#     Options come in either order. TS is UTC YYYY-MM-DDTHH:MM:SSZ; anything else, or --since
+#     without a value, is a usage error (exit 2). Absent: no lower bound (the whole log). `hook`
+#     mode given --since is a usage error (exit 2).
+#     Usage section: printed only when at least one line read carries non-null usage; otherwise
+#     nothing is added and the output is byte-identical to a summary without it. When printed it
+#     follows the errors-and-aborts section and precedes the `hint:` line (if any): a heading line
+#     `usage:`, then one line per agent type, sorted by agent type (byte order), in the form
+#       `  <agent_type> in=<N> cw=<N> cr=<N> out=<N> hit=<P>%`
+#     then `  total in=<N> cw=<N> cr=<N> out=<N> hit=<P>%`. An agent type whose components are
+#     all 0 is omitted; the total line is always printed with the section (zeros and `hit=-` when
+#     everything is 0). `main` names lines whose agent_type is null (the main session's Stop).
+#     hit = cr * 100 / (in + cw + cr), one decimal (awk %.1f), printed `hit=<P>%`; when
+#     in + cw + cr is 0 it is exactly `hit=-` (no percent sign).
+#     Computation: lines are read events.1.jsonl then events.jsonl; lines with null usage are
+#     ignored. For each (session, agent_id) pair (agent_id null for main), latest = the last line
+#     in read order with non-null usage. Without --since the pair's value is the latest line's
+#     totals. With --since TS it is latest minus the last line in read order with non-null usage
+#     whose ts is below TS (string comparison; 0 when none); a pair whose latest line has ts below
+#     TS contributes 0. Each pair is labeled with the agent_type of its latest line (null: main).
+#     Known limit: if rotation dropped a pair's baseline line, its --since delta equals its full
+#     running total. Attribution limit: main counts completed turns only; Claude Code writes Stop
+#     when a turn ends, so an in-progress turn's usage appears in the window where that turn ends.
 #
 #   hook-log.sh --help
 #     Print this usage and exit 0.
@@ -52,24 +74,58 @@
 #   modified_files   element count of the cursor modified_files array
 #   key           first 16 hex of the SHA-256 of the raw stdin bytes (sha256sum or shasum -a 256);
 #                 `c` + the cksum CRC when neither exists
+#   usage_input         non-negative integer or null (see Usage fields below)
+#   usage_cache_write   non-negative integer or null
+#   usage_cache_read    non-negative integer or null
+#   usage_output        non-negative integer or null
+#   usage_messages      non-negative integer or null
 # Only top-level keys are read. A key inside a string value or inside a nested object or array is
 # never read.
+#
+# Usage fields: running totals, for the one transcript the event names, of
+# message.usage.input_tokens (usage_input), message.usage.cache_creation_input_tokens
+# (usage_cache_write), message.usage.cache_read_input_tokens (usage_cache_read) and
+# message.usage.output_tokens (usage_output), over transcript lines whose top-level type is
+# assistant and that carry a string message.id. Each id is counted once (first occurrence; repeated
+# lines with the same id are streaming copies); a missing or non-integer usage value counts 0.
+# usage_messages is the number of distinct ids counted.
+# Transcript read: agent_transcript_path for a Claude Code SubagentStop (no fallback to
+# transcript_path); transcript_path for a Claude Code Stop; never for StopFailure or any Cursor
+# event (all five fields are null there).
+# Read rules; when any fails, all five fields are null and the line is still written:
+#   - jq is on PATH;
+#   - the path starts with / (a Windows drive-letter path such as C:\... or C:/... therefore always
+#     gives nulls: a known limitation), ends in .jsonl and has no .. component;
+#   - it is a regular file and not a symbolic link, and no directory from the transcript root down
+#     to it is a symbolic link (the shell's -L test; no external tool);
+#   - it lies under the transcript root <config>/projects/, where <config> is $CLAUDE_CONFIG_DIR
+#     when set and non-empty, else the default config directory under $HOME (the dot-directory
+#     named claude);
+#   - its size is at most AGENT_KIT_HOOK_LOG_TRANSCRIPT_MAX_BYTES (default 104857600; non-numeric =
+#     default).
+# A transcript line that is not valid JSON is skipped, not fatal. If jq itself fails, all five
+# fields are null.
 # Never logged: task, description, summary, last_assistant_message, error_details, transcript paths,
 # cwd, workspace_roots, user_email, permission_mode, background_tasks and session_crons — metadata
-# only, no text or paths.
+# only, no text or paths. The transcript path and transcript text are never written; only the five
+# integers derived from the transcript are.
 #
 # Environment: AGENT_KIT_HOOK_LOG (0 = off; anything else = on) · AGENT_KIT_HOOK_LOG_MAX_BYTES
-# (rotation cap, default 5242880; non-numeric = default) · HOOK_LOG_NOW (fixed ts, for tests).
+# (rotation cap, default 5242880; non-numeric = default) · AGENT_KIT_HOOK_LOG_TRANSCRIPT_MAX_BYTES
+# (transcript size cap, default 104857600; non-numeric = default) · HOOK_LOG_NOW (fixed ts, for
+# tests).
 #
 # Exit codes: 0 ok (hook always exits 0 once its arguments parse, even on an unreadable root) ·
 # 2 usage error (any mode) or unreadable root (summary).
 #
-# Bash 3.2+, LC_ALL=C. No runtime JSON dependency; writes only under <root>/_memory/work/hooks/.
+# Bash 3.2+, LC_ALL=C. The metadata fields need no runtime JSON dependency; the usage fields need
+# jq, which is invoked only inside the function usage_totals after a command -v check, and are null
+# without it. Writes only under <root>/_memory/work/hooks/.
 set -u
 export LC_ALL=C
 
 usage() {
-  printf '%s\n' 'usage: hook-log.sh hook <claude|cursor> [--root DIR] | hook-log.sh summary [--root DIR] | hook-log.sh --help'
+  printf '%s\n' 'usage: hook-log.sh hook <claude|cursor> [--root DIR] | hook-log.sh summary [--root DIR] [--since TS] | hook-log.sh --help'
 }
 
 die() { # <code> <message>
