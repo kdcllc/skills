@@ -6,7 +6,7 @@ The kit version is `metadata.version` in [SKILL.md](SKILL.md); the emitter write
 
 ## [Unreleased]
 
-## [2.5.0] - 2026-12-09
+## [2.5.0] - 2026-12-10
 
 ### Added
 
