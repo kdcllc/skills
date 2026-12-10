@@ -6,6 +6,8 @@ The kit version is `metadata.version` in [SKILL.md](SKILL.md); the emitter write
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-09
+
 ### Added
 
 - **Token usage in the hook log** — Claude Code `Stop` and `SubagentStop` lines in `_memory/work/hooks/events.jsonl` now carry five usage fields (`usage_input`, `usage_cache_write`, `usage_cache_read`, `usage_output`, `usage_messages`), read from the event's transcript (path and text are never logged). `_kit/hook-log.sh summary` gains an optional `--since TS` and ends with a `usage:` section by agent type with a cache hit rate; the orchestrator appends ` · at=<UTC ts>` and ` · real in=… cw=… cr=… out=… hit=…` to each phase note when hook telemetry is on. Needs `jq`: without it, or for an unreadable or Windows drive-letter transcript path, the fields are `null` and the section is omitted (` · real unknown`). Cursor, Copilot and Codex are unaffected (Cursor lines carry `null` usage).
