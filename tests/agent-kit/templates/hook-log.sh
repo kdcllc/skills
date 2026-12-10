@@ -161,19 +161,19 @@ expect_skip() {
 # --- fixture payloads ---------------------------------------------------------------------------
 
 P_CLAUDE_SUB='{"session_id":"sess-1","prompt_id":"prm-1","transcript_path":"/t/a.jsonl","cwd":"/work","permission_mode":"default","hook_event_name":"SubagentStop","stop_hook_active":false,"agent_id":"ag-1","agent_type":"implementer","agent_transcript_path":"/t/ag.jsonl","last_assistant_message":"done","background_tasks":[],"session_crons":[]}'
-W_CLAUDE_SUB='{"ts":"2026-10-29T12:00:00Z","harness":"claude","event":"SubagentStop","session":"sess-1","generation":"prm-1","agent_id":"ag-1","agent_type":"implementer","status":null,"error":null,"duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":null,"model":null,"modified_files":null,"key":"@KEY@"}'
+W_CLAUDE_SUB='{"ts":"2026-10-29T12:00:00Z","harness":"claude","event":"SubagentStop","session":"sess-1","generation":"prm-1","agent_id":"ag-1","agent_type":"implementer","status":null,"error":null,"duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":null,"model":null,"modified_files":null,"key":"@KEY@","usage_input":null,"usage_cache_write":null,"usage_cache_read":null,"usage_output":null,"usage_messages":null}'
 
 P_CLAUDE_STOP='{"session_id":"sess-2","prompt_id":"prm-2","transcript_path":"/t/b.jsonl","cwd":"/work","permission_mode":"default","hook_event_name":"Stop","stop_hook_active":false}'
-W_CLAUDE_STOP='{"ts":"2026-10-29T12:00:00Z","harness":"claude","event":"Stop","session":"sess-2","generation":"prm-2","agent_id":null,"agent_type":null,"status":null,"error":null,"duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":null,"model":null,"modified_files":null,"key":"@KEY@"}'
+W_CLAUDE_STOP='{"ts":"2026-10-29T12:00:00Z","harness":"claude","event":"Stop","session":"sess-2","generation":"prm-2","agent_id":null,"agent_type":null,"status":null,"error":null,"duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":null,"model":null,"modified_files":null,"key":"@KEY@","usage_input":null,"usage_cache_write":null,"usage_cache_read":null,"usage_output":null,"usage_messages":null}'
 
 P_CLAUDE_SF='{"session_id":"sess-3","prompt_id":"prm-3","transcript_path":"/t/e.jsonl","cwd":"/work","permission_mode":"default","hook_event_name":"StopFailure","error":"rate_limit","error_details":"429 secret-detail","last_assistant_message":"API Error: secret-msg"}'
-W_CLAUDE_SF='{"ts":"2026-10-29T12:00:00Z","harness":"claude","event":"StopFailure","session":"sess-3","generation":"prm-3","agent_id":null,"agent_type":null,"status":"error","error":"rate_limit","duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":null,"model":null,"modified_files":null,"key":"@KEY@"}'
+W_CLAUDE_SF='{"ts":"2026-10-29T12:00:00Z","harness":"claude","event":"StopFailure","session":"sess-3","generation":"prm-3","agent_id":null,"agent_type":null,"status":"error","error":"rate_limit","duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":null,"model":null,"modified_files":null,"key":"@KEY@","usage_input":null,"usage_cache_write":null,"usage_cache_read":null,"usage_output":null,"usage_messages":null}'
 
 P_CURSOR_SUB='{"conversation_id":"conv-1","generation_id":"gen-1","model":"test-model","hook_event_name":"subagentStop","cursor_version":"1.0.0","workspace_roots":["/w"],"user_email":"u@example.com","transcript_path":"/t/c.jsonl","subagent_type":"explore","status":"completed","task":"do the thing","description":"desc","summary":"sum","duration_ms":1234,"message_count":5,"tool_call_count":7,"loop_count":0,"modified_files":["a.txt","b.txt"],"agent_transcript_path":"/t/ca.jsonl"}'
-W_CURSOR_SUB='{"ts":"2026-10-29T12:00:00Z","harness":"cursor","event":"subagentStop","session":"conv-1","generation":"gen-1","agent_id":null,"agent_type":"explore","status":"completed","error":null,"duration_ms":1234,"message_count":5,"tool_call_count":7,"loop_count":0,"model":"test-model","modified_files":2,"key":"@KEY@"}'
+W_CURSOR_SUB='{"ts":"2026-10-29T12:00:00Z","harness":"cursor","event":"subagentStop","session":"conv-1","generation":"gen-1","agent_id":null,"agent_type":"explore","status":"completed","error":null,"duration_ms":1234,"message_count":5,"tool_call_count":7,"loop_count":0,"model":"test-model","modified_files":2,"key":"@KEY@","usage_input":null,"usage_cache_write":null,"usage_cache_read":null,"usage_output":null,"usage_messages":null}'
 
 P_CURSOR_STOP='{"conversation_id":"conv-2","generation_id":"gen-2","model":"test-model","hook_event_name":"stop","cursor_version":"1.0.0","workspace_roots":["/w"],"user_email":"u@example.com","transcript_path":"/t/d.jsonl","status":"aborted","loop_count":1}'
-W_CURSOR_STOP='{"ts":"2026-10-29T12:00:00Z","harness":"cursor","event":"stop","session":"conv-2","generation":"gen-2","agent_id":null,"agent_type":null,"status":"aborted","error":null,"duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":1,"model":"test-model","modified_files":null,"key":"@KEY@"}'
+W_CURSOR_STOP='{"ts":"2026-10-29T12:00:00Z","harness":"cursor","event":"stop","session":"conv-2","generation":"gen-2","agent_id":null,"agent_type":null,"status":"aborted","error":null,"duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":1,"model":"test-model","modified_files":null,"key":"@KEY@","usage_input":null,"usage_cache_write":null,"usage_cache_read":null,"usage_output":null,"usage_messages":null}'
 
 cursor_stop() { # <conv> <gen> → a distinct, valid cursor stop payload
   printf '{"conversation_id":"%s","generation_id":"%s","model":"test-model","hook_event_name":"stop","cursor_version":"1.0.0","workspace_roots":["/w"],"user_email":"u@example.com","transcript_path":"/t/d.jsonl","status":"aborted","loop_count":1}' "$1" "$2"
@@ -211,7 +211,7 @@ fi
 
 # known answer for the key: SHA-256 of {"hook_event_name":"stop"} starts with 313c615162dda827
 expect_logged 'key: known SHA-256 prefix of the raw bytes' cursor '{"hook_event_name":"stop"}' \
-  '{"ts":"2026-10-29T12:00:00Z","harness":"cursor","event":"stop","session":null,"generation":null,"agent_id":null,"agent_type":null,"status":null,"error":null,"duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":null,"model":null,"modified_files":null,"key":"313c615162dda827"}'
+  '{"ts":"2026-10-29T12:00:00Z","harness":"cursor","event":"stop","session":null,"generation":null,"agent_id":null,"agent_type":null,"status":null,"error":null,"duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":null,"model":null,"modified_files":null,"key":"313c615162dda827","usage_input":null,"usage_cache_write":null,"usage_cache_read":null,"usage_output":null,"usage_messages":null}'
 
 # trailing newline is part of the raw bytes: the same JSON plus "\n" has a different key
 new_root
@@ -267,7 +267,7 @@ done
 pretty="$(printf '{\r\n  "conversation_id": "conv-2",\r\n  "generation_id": "gen-2",\r\n  "model": "test-model",\r\n  "hook_event_name": "stop",\r\n  "workspace_roots": [\r\n    "/w"\r\n  ],\r\n  "status": "aborted",\r\n  "loop_count": 1\r\n}\r\n')"
 new_root
 run_hook cursor "$ROOT" "$pretty"
-want='{"ts":"2026-10-29T12:00:00Z","harness":"cursor","event":"stop","session":"conv-2","generation":"gen-2","agent_id":null,"agent_type":null,"status":"aborted","error":null,"duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":1,"model":"test-model","modified_files":null,"key":"'"$(exp_key "$pretty")"'"}'
+want='{"ts":"2026-10-29T12:00:00Z","harness":"cursor","event":"stop","session":"conv-2","generation":"gen-2","agent_id":null,"agent_type":null,"status":"aborted","error":null,"duration_ms":null,"message_count":null,"tool_call_count":null,"loop_count":1,"model":"test-model","modified_files":null,"key":"'"$(exp_key "$pretty")"'","usage_input":null,"usage_cache_write":null,"usage_cache_read":null,"usage_output":null,"usage_messages":null}'
 if contract_ok cursor && file_is "$(logf "$ROOT")" "$want"; then
   report PASS 'valid: pretty-printed multi-line CRLF payload → same fields'
 else

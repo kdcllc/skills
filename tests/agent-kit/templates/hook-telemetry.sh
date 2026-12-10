@@ -941,7 +941,7 @@ c10_emitted_hook_e2e() {
   ck 'one log line' test "$(nlines "$log")" -eq 1 || return 1
 
   key="$(printf '%s' "$P_CURSOR_SUB" | { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi; } | cut -c1-16)"
-  want='{"ts":"2026-10-29T12:00:00Z","harness":"cursor","event":"subagentStop","session":"conv-e2e","generation":"gen-e2e","agent_id":null,"agent_type":"explore","status":"completed","error":null,"duration_ms":1234,"message_count":5,"tool_call_count":7,"loop_count":0,"model":"test-model","modified_files":2,"key":"'"$key"'"}'
+  want='{"ts":"2026-10-29T12:00:00Z","harness":"cursor","event":"subagentStop","session":"conv-e2e","generation":"gen-e2e","agent_id":null,"agent_type":"explore","status":"completed","error":null,"duration_ms":1234,"message_count":5,"tool_call_count":7,"loop_count":0,"model":"test-model","modified_files":2,"key":"'"$key"'","usage_input":null,"usage_cache_write":null,"usage_cache_read":null,"usage_output":null,"usage_messages":null}'
   ck 'log line bytes' eq_text "$log" "$want" || return 1
   ck 'metadata only (task)' not grep -qF 'TASK-MARKER-7f3a' "$log" || return 1
   ck 'metadata only (email)' not grep -qF 'MAIL-MARKER-7f3a' "$log" || return 1
