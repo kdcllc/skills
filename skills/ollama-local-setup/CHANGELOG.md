@@ -4,6 +4,12 @@ All notable changes to the `ollama-local-setup` skill. Format: [Keep a Changelog
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-11
+
+### Fixed
+
+- Documented the `CLAUDE_CODE_AUTO_MODE_SERVER=0` workaround for Claude Code on local models printing "auto mode unavailable" messages inside a running turn when the auto-mode safety classifier times out: a Known issues section in `SKILL.md` and a troubleshooting entry with `.claude/settings.local.json` and VS Code `claudeCode.environmentVariables` snippets ([#25](https://github.com/kdcllc/skills/issues/25)).
+
 ## [0.1.0] - 2026-12-01
 
 ### Added

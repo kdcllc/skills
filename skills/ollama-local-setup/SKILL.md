@@ -4,7 +4,7 @@ description: "Detect the machine's NVIDIA GPU (or lack of one), RAM and disk, th
 license: MIT
 compatibility: "Linux with systemd (Ubuntu 22.04+, WSL2 with systemd). bash, curl, git. NVIDIA proprietary driver for GPU tiers. sudo for configure. macOS and AMD GPUs are detected and planned as CPU, not tuned."
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
   argument-hint: "optional: profile (all|code|chat), a project folder to bootstrap, or a symptom to diagnose"
 ---
 
@@ -19,6 +19,7 @@ Turns "what do I have?" into a working local model stack: one plan for coding ag
 - Pointing the Claude Code VS Code extension, the CLI, or agent-kit at local Ollama models.
 - "Which models should I remove?" for an existing Ollama install.
 - Ollama failures: `Error: EOF` on pull, models running on CPU, `llama-server binary not found`, 403 from an extension, truncated answers from a 4096-token context.
+- Claude Code on local models interrupting its own turns with "auto mode unavailable" messages (see [Known issues](#known-issues)).
 
 ## When not to use
 
@@ -68,6 +69,10 @@ When the user arrives with a symptom instead of a setup request, start at `docto
 - Do not recommend `:cloud` models or Ollama web search as local; they send prompts off the machine. Mention it when the user asks for stronger judgement models.
 - Treat the speeds and model choices in [references/model-tiers.md](references/model-tiers.md) as starting points: measure on the user's machine.
 - Keep the user's existing models unless they approve removal. An installed tag that is an alias of a planned tag (for example `qwen3.5:latest` for `qwen3.5:9b`) is reused with `ollama cp`, never downloaded again.
+
+## Known issues
+
+- **Claude Code prints "auto mode unavailable" in the middle of a turn.** With `ANTHROPIC_BASE_URL` pointing at Ollama, Claude Code's auto-mode safety classifier runs on the local model, and on a slow GPU it times out. Claude Code then injects the message inside the running turn, which breaks the agent's flow instead of reporting the problem once. Fix: set `CLAUDE_CODE_AUTO_MODE_SERVER=0` in the project's Claude Code environment, which turns the auto-mode server off. Put it in `.claude/settings.local.json` under `env` (read by the CLI and the extension) and, for the VS Code extension, in `.vscode/settings.json` under `claudeCode.environmentVariables`. Snippets for both are in [references/troubleshooting.md](references/troubleshooting.md#claude-code-auto-mode-unavailable-mid-turn).
 
 ## Quality checklist
 
