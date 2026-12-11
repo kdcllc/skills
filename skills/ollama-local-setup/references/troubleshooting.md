@@ -17,9 +17,40 @@ Run `bash scripts/doctor.sh` first. It checks in this order because problems cas
 | `nvidia-smi` fails but `lspci` shows NVIDIA | no proprietary driver | `sudo ubuntu-drivers install` and reboot |
 | Page Assist: 403 when sending | extension origin rejected (CORS fix off, or non-localhost URL) | `bash scripts/configure-ollama.sh --page-assist` |
 | Claude Code: 404 `model not found: claude-…` | an alias or background task not mapped to an Ollama tag | set every `ANTHROPIC_DEFAULT_*_MODEL`; test with `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` |
+| Claude Code: "auto mode unavailable" messages appear inside a running turn | auto-mode safety classifier runs on the local model and times out on a slow GPU | set `CLAUDE_CODE_AUTO_MODE_SERVER=0` in the project env; see [below](#claude-code-auto-mode-unavailable-mid-turn) |
 | VS Code extension shows the Anthropic login | extension build ignoring settings env | restart VS Code; else `scripts/claude-local code` |
 | Two `ollama serve` processes | a manual `ollama serve` beside the service | stop the manual one (`pgrep -a ollama`) |
 | CUDA toolkit (`nvcc`) older than the driver | irrelevant to Ollama | Ollama ships its own CUDA runtime; only the driver matters |
+
+## Claude Code: "auto mode unavailable" mid-turn
+
+**Symptom.** While Claude Code works on a local model, messages saying auto mode is unavailable show up inside the running turn, not as a separate notice, and the agent loses its thread.
+
+**Cause.** In auto mode Claude Code checks actions with a safety classifier. When `ANTHROPIC_BASE_URL` points at Ollama, that check runs on the local model too, and on a slow or small GPU it times out.
+
+**Fix.** Set `CLAUDE_CODE_AUTO_MODE_SERVER=0` to turn the auto-mode server off, then restart the Claude Code session (reload the VS Code window for the extension).
+
+Project `.claude/settings.local.json` (CLI and extension), added to the existing `env` block:
+
+```json
+{
+  "env": {
+    "CLAUDE_CODE_AUTO_MODE_SERVER": "0"
+  }
+}
+```
+
+VS Code `.vscode/settings.json` (extension), added to the existing `claudeCode.environmentVariables` list:
+
+```json
+{
+  "claudeCode.environmentVariables": [
+    { "name": "CLAUDE_CODE_AUTO_MODE_SERVER", "value": "0" }
+  ]
+}
+```
+
+For a one-off terminal session, `CLAUDE_CODE_AUTO_MODE_SERVER=0 claude` (or export it before `scripts/claude-local`) does the same.
 
 ## macOS and Windows
 
