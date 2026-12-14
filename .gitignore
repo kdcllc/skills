@@ -31,3 +31,7 @@ _memory/loop/
 _memory/loop/breaker-state.json
 _memory/loop/ledger.jsonl
 _memory/loop/attempts/
+
+# --- GitHub Pages site (scripts/site/build.sh) ---
+/site/
+/.venv-docs/
