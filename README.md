@@ -5,6 +5,8 @@
 
 A single home for the [Agent Skills](https://agentskills.io) published by [King David Consulting LLC](https://kingdavidconsulting.com). Every skill lives in `skills/<name>/` and follows the open `SKILL.md` format, so the same folder installs into Claude Code, Cursor, GitHub Copilot, Codex, Windsurf, Gemini CLI, and any other agent that supports skills.
 
+The [documentation site](https://kdcllc.github.io/skills/) has a page for every skill, with diagrams of how each one works.
+
 ## Quick start
 
 1. Pick a skill from the [Skills](#skills) table below.
@@ -124,17 +126,23 @@ skills.sh.json                     # skill groupings on the skills.sh repo page
 templates/                         # SKILL.md and CHANGELOG.md starters used by scripts/new-skill.sh
 scripts/new-skill.sh               # scaffold a new skill
 scripts/validate-skills.sh         # repo, frontmatter, and version checks (also run in CI)
-scripts/checks/                    # skill-specific content guards, run by validate-skills.sh
+scripts/checks/                    # skill-specific content guards, plus the docs-site guard (site.sh), run by validate-skills.sh
 scripts/release-skill.sh           # manual fallback: tag a release the pull request already recorded (bumps too if it did not)
 scripts/tag-released-skills.sh     # tag every recorded skill version that has no tag; run by the tag-on-merge workflow
 scripts/check-skill-versions.sh    # check a pull request carries the version and dated changelog heading of every skill it changes (run in CI on pull requests)
 scripts/agent-kit/                 # agent-kit dogfood installer (self-install.sh)
-docs/agent-kit/                    # agent-kit developer guide (research briefs: _memory/research/) (not shipped)
+scripts/site/                      # docs site tooling: build.sh, check-mermaid.sh, hooks.py
+docs/index.md                      # docs site home page
+docs/skills/                       # docs site pages, one per skill
+mkdocs.yml                         # docs site config (MkDocs)
+requirements-docs.txt              # pinned docs site build dependencies
+docs/agent-kit/                    # agent-kit developer guide, also published on the site (research briefs: _memory/research/) (not shipped)
 tests/agent-kit/                   # agent-kit test suites; run-all.sh runs everything
 tests/agent-composer/              # agent-composer fixture suite (run.sh; python3, plus PyYAML for most cases)
 tests/orchestration-advisor/       # orchestration-advisor script and guard suite (run.sh; bash only)
 tests/ollama-local-setup/          # ollama-local-setup script and guard suite (run.sh; bash 4 and GNU tools)
 tests/release/                     # suite for the release scripts (tagging, version check and status states; run.sh; bash and git only)
+tests/site/                        # docs site tooling suite (run.sh; bash, git, and python3)
 _memory/                           # agent-kit memory store for this repo (immutable records)
 ```
 
@@ -147,6 +155,8 @@ claude plugin validate .
 ```
 
 `validate-skills.sh` also runs every guard in `scripts/checks/`. CI runs the same checks plus the reference [`skills-ref`](https://github.com/agentskills/agentskills/tree/main/skills-ref) validator on every push and pull request. On pull requests CI also runs `scripts/check-skill-versions.sh` against the base branch.
+
+To build the documentation site locally, run `bash scripts/site/build.sh`.
 
 ## Contributing
 

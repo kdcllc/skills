@@ -15,14 +15,15 @@ Read [AGENTS.md](AGENTS.md) first. It has the layout and frontmatter rules that 
 2. Write the `description` (what it does and when to use it, at most 1024 characters) and the instructions, and replace the TODOs in the skill's `README.md` (what it does, example prompts, requirements). Keep its `## Install` section; the validator requires it. Keep `SKILL.md` under 500 lines; move long material into `references/`, executable helpers into `scripts/`, and templates or static files into `assets/`.
 3. Paste the printed row into the Skills table in [README.md](README.md).
 4. Optionally add the skill to a domain bundle (see below) and to a grouping in [skills.sh.json](skills.sh.json).
-5. Validate:
+5. Add the skill's docs site page `docs/skills/<name>.md`, a nav entry under Skills in [mkdocs.yml](mkdocs.yml), and a catalog row in [docs/index.md](docs/index.md). Without them `scripts/validate-skills.sh` fails. See [Docs site](#docs-site) for the page shape.
+6. Validate:
 
    ```bash
    bash scripts/validate-skills.sh
    npx skills add . --list
    ```
 
-6. After it merges to `master`, the tag-on-merge workflow tags the first release, because version `0.1.0` is already recorded and has no tag (see [Releases](#releases)). `bash scripts/release-skill.sh my-new-skill 0.1.0` is only the fallback when the workflow did not run or failed.
+7. After it merges to `master`, the tag-on-merge workflow tags the first release, because version `0.1.0` is already recorded and has no tag (see [Releases](#releases)). `bash scripts/release-skill.sh my-new-skill 0.1.0` is only the fallback when the workflow did not run or failed.
 
 ## Migrate a skill from an existing repo
 
@@ -39,7 +40,7 @@ Read [AGENTS.md](AGENTS.md) first. It has the layout and frontmatter rules that 
 4. Set `metadata.version` (start at `1.0.0` for a skill that was already in use) and create `skills/<name>/CHANGELOG.md` with an empty `## [Unreleased]` section and a matching `## [1.0.0]` entry that links to the old repo's history. Copy the format from [templates/CHANGELOG.md.tmpl](templates/CHANGELOG.md.tmpl).
 5. Fix any paths in the instructions or scripts that assumed the old repo layout (for example a repo-root `scripts/` folder). Rename non-standard subfolders to `scripts/`, `references/`, or `assets/` and update the links.
 6. If the old repo had its own content checks (required files, pinned versions, phrases that must not disappear), port them to `scripts/checks/<name>.sh`. Each check takes the repo root as its first argument, exits non-zero on failure, and is run automatically by `scripts/validate-skills.sh`. Scope its greps to the skill's own folders.
-7. Add a row to the Skills table in [README.md](README.md), and add the skill to a domain bundle and a `skills.sh.json` grouping if it belongs to one.
+7. Add a row to the Skills table in [README.md](README.md), and add the skill to a domain bundle and a `skills.sh.json` grouping if it belongs to one. Add its docs site page, nav entry, and catalog row as in step 5 of [Add a new skill](#add-a-new-skill); without them the validator fails.
 8. Run the validator and `npx skills add . --list`.
 9. After it merges, the tag-on-merge workflow tags the first release, because the version is already recorded and has no tag. `bash scripts/release-skill.sh <name> 1.0.0` is only the fallback when the workflow did not run or failed.
 10. In the old repo, replace the README with a pointer to the new location, for example `npx skills add kdcllc/skills --skill <name>`, then archive the repo on GitHub.
@@ -119,6 +120,46 @@ Users then run `/plugin install kdcllc-azure@kdcllc`. Add a new Azure skill to t
 ```
 
 Skills not listed in any grouping appear at the bottom (`"notGrouped": "bottom"`). skills.sh picks up changes the next time someone installs from the repo. There is no submission step; the repo appears on the leaderboard once people install from it.
+
+## Docs site
+
+The docs site is built with MkDocs (`mkdocs==1.6.1`) and `mkdocs-material==9.8.2`, pinned in [requirements-docs.txt](requirements-docs.txt) and configured in [mkdocs.yml](mkdocs.yml). Its address is <https://kdcllc.github.io/skills/>. [docs/index.md](docs/index.md) is the home page: an install section and a `## Skills` catalog grouped like `skills.sh.json`. Each skill has one page, `docs/skills/<name>.md`. The `agent-kit` page is `docs/skills/agent-kit/index.md`, with four more `agent-kit` pages in that folder. The existing `docs/agent-kit/` guide is published too, as the nav section "agent-kit guide".
+
+[.github/workflows/pages.yml](.github/workflows/pages.yml) builds the site on pull requests and pushes to `master` that touch `docs/**`, `skills/*/README.md`, `mkdocs.yml`, `requirements-docs.txt`, `scripts/site/**`, or the workflow. It deploys to GitHub Pages only from `master`, or from a manual run. A repo admin must do one setup step once: Settings → Pages → Source: GitHub Actions.
+
+Each skill page has a summary, exactly one `## How it works` heading, at least one `mermaid` diagram (`flowchart`, `sequenceDiagram`, or `stateDiagram-v2`; no `%%{init`), and a numbered walkthrough. It ends with the line `<!-- include-readme: <name> -->`. The hook `scripts/site/hooks.py` replaces that line at build time with the skill's README, without its H1 and with links rewritten.
+
+Build the site locally. The script creates or reuses a `.venv-docs` virtualenv from `requirements-docs.txt` and runs `mkdocs build --strict` into `site/`. `site/` and `.venv-docs/` are gitignored:
+
+```bash
+bash scripts/site/build.sh
+bash scripts/site/build.sh --serve        # local preview server
+bash scripts/site/build.sh --site-dir DIR # build somewhere else
+```
+
+Check the Mermaid diagrams. The script lints every Mermaid block in `docs/index.md` and `docs/skills/`, then renders each one with `npx -y @mermaid-js/mermaid-cli`, so it needs Node and Chromium. It runs Chromium with `--no-sandbox`; set `MERMAID_PUPPETEER_CONFIG` to override that. `--lint-only` skips rendering and never calls `npx`. This is for local use; CI does not render.
+
+```bash
+bash scripts/site/check-mermaid.sh
+bash scripts/site/check-mermaid.sh --lint-only
+```
+
+`scripts/checks/site.sh` guards the site and runs inside `scripts/validate-skills.sh`. It is repo-wide, not tied to one skill, and needs only bash and standard tools. It fails with `error: site: ...` when:
+
+- a skill under `skills/` has no complete page (the page is missing, it does not have exactly one `## How it works`, it has no Mermaid block, or it does not have exactly one include marker);
+- the `mkdocs.yml` nav or the `docs/index.md` catalog does not link the page;
+- a `docs/skills` page has no matching skill;
+- an include marker names a missing README;
+- a `TODO(site)` marker is left in;
+- a Mermaid block is disallowed;
+- a required site file is missing;
+- a `SKILL.md` exists under `docs/`.
+
+`tests/site/run.sh` tests the guard, the hook (`tests/site/test_hooks.py`, python3 stdlib `unittest`), and the Mermaid lint. It needs bash, git, and python3, and no network. The Validate workflow runs it in the step "Site tooling". Run it after changing anything under `scripts/site/` or the guard:
+
+```bash
+bash tests/site/run.sh
+```
 
 ## Releases
 

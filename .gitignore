@@ -56,5 +56,7 @@ dist/
 htmlcov/
 # Jupyter
 .ipynb_checkpoints/
-# MkDocs build output
-site/
+
+# --- GitHub Pages site (scripts/site/build.sh) ---
+/site/
+/.venv-docs/
