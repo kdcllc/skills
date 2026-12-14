@@ -8,7 +8,7 @@ This repository is **kdcllc/skills**, a multi-skill pack distributed through [sk
 - Never put a `SKILL.md` at the repository root. The Skills CLI treats it as a single-skill repo and stops looking.
 - Never commit `.agents/skills/`, `.claude/skills/`, `.cursor/skills/`, `.github/skills/`, or similar agent skill folders at the root. The Skills CLI scans those too and would publish them. The gitignored agent-kit dogfood instance (see below) is the only thing that may exist there.
 - Don't add new top-level folders containing `SKILL.md` files. `templates/SKILL.md.tmpl` is deliberately not named `SKILL.md`.
-- Skill-specific content guards live in `scripts/checks/<name>.sh`. `scripts/validate-skills.sh` runs every one of them with the repo root as the first argument. Scope their greps to the skill's own folders. When you edit a skill that has a guard, keep the guarded files, pins, and phrases intact, or update the guard in the same change.
+- Skill-specific content guards live in `scripts/checks/<name>.sh`. `scripts/validate-skills.sh` runs every one of them with the repo root as the first argument. Scope their greps to the skill's own folders. When you edit a skill that has a guard, keep the guarded files, pins, and phrases intact, or update the guard in the same change. `scripts/checks/site.sh` is the one repo-wide exception: it guards the docs site against all skills.
 
 ## SKILL.md rules
 
@@ -42,7 +42,8 @@ This repository is **kdcllc/skills**, a multi-skill pack distributed through [sk
 2. Update the Skills table in `README.md`.
 3. If the skill belongs to a domain bundle in `.claude-plugin/marketplace.json` (for example `kdcllc-azure`), add its `./skills/<name>` path there. The `kdcllc-skills` bundle in both marketplaces picks up every skill automatically.
 4. Add the skill to a grouping in `skills.sh.json`.
-5. Run `bash scripts/validate-skills.sh` and `npx skills add . --list`, and make sure both pass.
+5. Add or update `docs/skills/<name>.md` (summary, one `## How it works` with a Mermaid diagram, a walkthrough, ending with `<!-- include-readme: <name> -->`), its nav entry in `mkdocs.yml`, and its catalog row in `docs/index.md`. Removing or renaming a skill does the reverse.
+6. Run `bash scripts/validate-skills.sh` and `npx skills add . --list`, and make sure both pass.
 
 ## agent-kit dogfood
 

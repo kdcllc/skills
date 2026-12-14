@@ -26,6 +26,9 @@ jobs:
       - name: Release scripts
         run: bash tests/release/run.sh
 
+      - name: Site tooling
+        run: bash tests/site/run.sh
+
       - name: Skill versions carried by the pull request
         if: github.event_name == 'pull_request'
         env:

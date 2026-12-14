@@ -1,0 +1,90 @@
+site_name: kdcllc skills
+site_url: https://kdcllc.github.io/skills/
+repo_url: https://github.com/kdcllc/skills
+edit_uri: edit/master/docs/
+docs_dir: docs
+site_dir: site
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - search.suggest
+    - content.code.copy
+plugins:
+  - search
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - tables
+  - toc:
+      permalink: true
+hooks:
+  - scripts/site/hooks.py
+validation:
+  links:
+    not_found: warn
+    anchors: warn
+    absolute_links: warn
+    unrecognized_links: warn
+nav:
+  - Home: index.md
+  - Skills:
+      - Azure Terraform:
+          - terraform-azure: skills/terraform-azure.md
+          - terraform-azure-modules: skills/terraform-azure-modules.md
+          - terraform-azure-pipelines: skills/terraform-azure-pipelines.md
+          - terraform-azure-upgrade: skills/terraform-azure-upgrade.md
+      - Azure RBAC:
+          - azure-rbac-least-privilege: skills/azure-rbac-least-privilege.md
+      - Bible study:
+          - greek-to-hebrew: skills/greek-to-hebrew.md
+      - Agent orchestration:
+          - agent-kit:
+              - Overview: skills/agent-kit/index.md
+              - Agents and roles: skills/agent-kit/roles.md
+              - Run a feature: skills/agent-kit/feature-workflow.md
+              - Autonomous loop: skills/agent-kit/autonomous-loop.md
+              - Memory and research: skills/agent-kit/memory-and-research.md
+          - agent-composer: skills/agent-composer.md
+          - orchestration-advisor: skills/orchestration-advisor.md
+          - autonomous-parallel-delivery: skills/autonomous-parallel-delivery.md
+      - Skill authoring:
+          - skill-versioning: skills/skill-versioning.md
+      - Media:
+          - youtube-download: skills/youtube-download.md
+          - mp3-normalize: skills/mp3-normalize.md
+      - Local AI:
+          - ollama-local-setup: skills/ollama-local-setup.md
+  - agent-kit guide:
+      - agent-kit/README.md
+      - agent-kit/guide/README.md
+      - agent-kit/guide/architecture.md
+      - agent-kit/guide/getting-started.md
+      - agent-kit/guide/decision-guide.md
+      - agent-kit/guide/feature-workflow.md
+      - agent-kit/guide/research-workflow.md
+      - agent-kit/guide/autonomous-loop.md
+      - agent-kit/guide/memory.md
+      - agent-kit/guide/agents-and-models.md
+      - agent-kit/guide/evaluation-system.md
+      - agent-kit/guide/outcome-evals.md
+      - agent-kit/guide/contributing.md
