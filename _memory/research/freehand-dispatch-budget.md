@@ -2,11 +2,11 @@
 title: "FreeHand vs. agent-kit: dispatch budgets, context contracts and prompt density by tier"
 topic: freehand-dispatch-budget
 date: 2026-12-14
-status: adopted
+status: shipped
 recheck_by: 2027-03-14
 goals: [dispatch-budget-freehand]
 supersedes: []
-memory: []
+memory: [20261214T213923Z-c37d6e44, 20261214T213923Z-3651bd96, 20261214T213923Z-7f88bc44]
 ---
 
 # FreeHand vs. agent-kit: dispatch budgets, context contracts and prompt density by tier

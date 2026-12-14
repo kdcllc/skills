@@ -96,6 +96,14 @@ when a retired kit-owned file was modified locally and emit keeps it, and
 when a non-kit file the previous manifest records is gone. Unanswered bootstrap ids are not
 counted as warnings: `--check-answers` lists them (exit **3**).
 
+Optional `scaffold` (object `{frontier, light, fast}`, each `thin` or `full`): absent or
+missing sub-keys default to `thin` (frontier), `full` (light), `full` (fast); any other
+value ⇒ exit **3** (`scaffold.<tier> must be thin|full`), nothing written. Resolves the
+derived tokens `SCAFFOLD_FRONTIER`, `SCAFFOLD_LIGHT` and `SCAFFOLD_FAST`. Setting
+`scaffold.frontier` to `full` warns:
+`warning: scaffold.frontier is full; frontier roles get full procedural scaffolding (FreeHand crutch-to-cage: thin is the default for frontier models)`.
+The key round-trips in the manifest's `answers` snapshot on `--upgrade`.
+
 ## Manifest
 
 Top-level key order: `kit`, `kitVersion`, `installedAt`, `harnesses`, `primary`,

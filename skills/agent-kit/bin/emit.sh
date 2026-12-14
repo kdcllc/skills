@@ -1932,6 +1932,40 @@ warn_models_arbiter() {
   fi
 }
 
+scaffold_into() { # <var> tier default → scaffold.<tier> or the default when absent/empty
+  local _sv
+  jt_q_into _sv "$ANSWERS" rawe scaffold "$2"
+  [ -z "$_sv" ] && _sv="$3"
+  printf -v "$1" '%s' "$_sv"
+}
+
+validate_scaffold() {
+  local t ty raw
+  jt_q_into ty "$ANSWERS" type scaffold
+  case "$ty" in
+    missing) return 0 ;;
+    object) ;;
+    *) add_problem "scaffold must be an object {frontier, light, fast} of thin|full"; return 0 ;;
+  esac
+  for t in frontier light fast; do
+    jt_q_into ty "$ANSWERS" type scaffold "$t"
+    [ "$ty" = missing ] && continue
+    jt_q_into raw "$ANSWERS" rawe scaffold "$t"
+    case "$raw" in
+      thin|full) ;;
+      *) add_problem "scaffold.$t must be thin|full (got '$raw')" ;;
+    esac
+  done
+}
+
+warn_scaffold() {
+  local v
+  scaffold_into v frontier thin
+  if [ "$v" = full ]; then
+    record_warn_line "warning: scaffold.frontier is full; frontier roles get full procedural scaffolding (FreeHand crutch-to-cage: thin is the default for frontier models)"
+  fi
+}
+
 load_global_tokens() {
   map_clear TOKENS
   local k v pn rest ty
@@ -1963,6 +1997,9 @@ load_global_tokens() {
   done
   ans_model_into v "$PRIMARY" loop_chain
   map_set TOKENS LOOP_MODEL_CHAIN "$v"
+  scaffold_into v frontier thin; map_set TOKENS SCAFFOLD_FRONTIER "$v"
+  scaffold_into v light full;    map_set TOKENS SCAFFOLD_LIGHT "$v"
+  scaffold_into v fast full;     map_set TOKENS SCAFFOLD_FAST "$v"
   jt_q_into ty "$ANSWERS" istrue flags loop_worktree
   if [ "$ty" = true ]; then
     map_set TOKENS LOOP_WORKTREE_DEFAULT 1
@@ -2367,6 +2404,7 @@ EOF
     github|azuredevops|gitlab|none) ;;
     *) add_problem "forge.kind must be github|azuredevops|gitlab|none (got '${FORGE_KIND:-missing}')" ;;
   esac
+  validate_scaffold
 }
 
 load_bootstrap_map() {
@@ -3454,6 +3492,7 @@ run_emit() {
   for h in ${HARNESSES[@]+"${HARNESSES[@]}"}; do
     warn_models_arbiter "$h"
   done
+  warn_scaffold
   load_bootstrap_map
   compute_missing_bootstrap
 

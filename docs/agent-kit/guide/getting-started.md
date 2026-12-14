@@ -13,7 +13,7 @@ The skill is published from the public [kdcllc/skills](https://github.com/kdcllc
 npx skills add kdcllc/skills --skill agent-kit
 
 # Pin to a release tag
-npx skills add kdcllc/skills#agent-kit/v2.5.0 --skill agent-kit
+npx skills add kdcllc/skills#agent-kit/v2.6.0 --skill agent-kit
 
 # Option B — agent-skills-cli
 npx agent-skills-cli install https://github.com/kdcllc/skills.git
@@ -55,7 +55,8 @@ After any install path, open a session inside your project. The agent-kit skill 
    absent ⇒ false; a non-boolean value exits 3) and per-harness `fast` (fast-tier model ID;
    defaults to `light`) and `arbiter_same_family`; emit may warn when `alt_family` equals
    `light` or for same-family arbiter settings (still exit 0) and exits 3 when `best`,
-   `fable`, or `claude-fable*` appears in a `loop_chain`.
+   `fable`, or `claude-fable*` appears in a `loop_chain`. The optional `scaffold: {frontier, light, fast}` key sets per-tier `thin|full`
+   dispatch scaffolding (defaults thin/full/full); a bad value exits 3, and `frontier: full` warns.
 6. **Report** — read the summary line (`emit: written N · unchanged M · pruned P · seeds-kept S · migrated U · warnings W · manifest orchestration-kit.manifest.json · kit <VERSION>`), delete the answers file (the manifest holds `answers`), and start with `/feature`.
 
 ```mermaid

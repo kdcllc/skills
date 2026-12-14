@@ -1,6 +1,6 @@
 {
   "kit": "agent-kit",
-  "kitVersion": "2.5.0",
+  "kitVersion": "2.6.0",
   "installedAt": "2026-09-03",
   "harnesses": [
     "cursor"
@@ -19,19 +19,20 @@
     "_memory/loop/backlog.md"
   ],
   "files": {
-    ".cursor/ORCHESTRATION.md": "bb493ed523ce9187631ed86309d02fc9fa1f18b354b1f9ee8d875f74192728f7",
+    ".cursor/ORCHESTRATION.md": "e7dc43902726c644e0ade8e91b92accac6890064dc62651274bc19f941451fed",
     ".cursor/agents/diagnostician.md": "b928d0d486f8f451901617f54c59eb1ab18ddc2462b2e346932df0a77a34c4de",
     ".cursor/agents/evaluator.md": "e1ef222b682fd1ceb0ccf30addcefe32278213fbf22eeefbf47b06478ede8b04",
-    ".cursor/agents/evidence-collector.md": "823fc9b52a18e5de6219eb5dcdd1ef2818d0577dd0593dc934ea2b6bdcd21adf",
+    ".cursor/agents/evidence-collector.md": "af764aff1648e533de7455cc2f4b0d37f1c473a8b1e7de1f430a6daf62e04bad",
     ".cursor/agents/implementer.md": "133b4e938e264a444587a695f0bced26511f00ad63c81bd8e05f28b90e9572c3",
     ".cursor/agents/qa-evaluator.md": "4143bee2950d4ef44a42f663645732405df60b044c4bf04e62db78f69e753cc2",
-    ".cursor/agents/terminal.md": "cd6b9c2aa1a27e501fc75642b0dc420e5400076a6714b835ed49d3b40c5b46bf",
+    ".cursor/agents/terminal.md": "308e523272ad1a0072e07b64370d3f406080c5e496bb08335dad23b84988f37b",
     ".cursor/agents/test-writer.md": "f37c2c2dec68085a3174e03b6d41849e46f5e6a6769fa7cd833a1c9455b034b3",
     ".cursor/rules/orchestration.mdc": "8cc1fcf97d283460fed60da4ef0259dfff2379646bed820cb5a1bf3bb4a65ceb",
-    ".cursor/skills/agent-kit-models.map.md": "d4665ff24bc256e2b21b6e770b36e49987b074fa794c29e18e8b111709293277",
+    ".cursor/skills/agent-kit-models.map.md": "d79a22eca1d30aa2fb870d69c0c37755b1a8b836e7c640543518c39e13b18819",
     ".cursor/skills/align-docs/SKILL.md": "baec7a77232f93770f59d45ea3c04f7d419bfd71ce362fbb0a68dc7a1fa13dc6",
     ".cursor/skills/auto-loop/SKILL.md": "981cd39936d67e6aa90eda5aad461c31c0bd10fd620e0a9686c2ffbdfaa17ee4",
-    ".cursor/skills/feature/SKILL.md": "e3f87883ba1ca9fcd6271664b2cadcb6e2957df947d0541ce886db1b7c9f8b24",
+    ".cursor/skills/dispatch-budget/SKILL.md": "53851bb9d17a4990ee71e322dec4a0c6390c5f067e0b10512ca075a42c3497a6",
+    ".cursor/skills/feature/SKILL.md": "23d223b554ed9b2f545bc5693a6a5c5154a78e9dc61d9610e0313ca77cff77bc",
     ".cursor/skills/feature/reference/continuation-ladder.md": "cc1e495660b2c325b1ea03f9580f8ba406ecf8ea70455255b94fed2916c6e368",
     ".cursor/skills/feature/reference/corrective-tasks.md": "c91dd483b9f09f5ab04c8abc7cfdee05c961393b8c426b39418c0251a319b673",
     ".cursor/skills/feature/reference/degraded-mode.md": "a413a2c2f12014c95b80da496113f4f08fbdccc0bd459edd9dce0152aa856249",
@@ -58,7 +59,7 @@
     ".cursor/skills/task-criteria/SKILL.md": "de87ec3c89b30f23803e95b0351c1433b6dde68798ca14f86ae117c38adb064b",
     ".cursor/skills/test-ladder/SKILL.md": "260ea92d99623639d102e4384b21463c4f1e99298808ba148e62234277fdd5d8",
     "_kit/log-spawn.cmd": "ae9541294a03f741311ff8bc0d5c6f9985d6947fb42f7aaeaf6613088e34bf7e",
-    "_kit/log-spawn.sh": "1f0942e9fd14bf989991ae940230115570fdd02eb2a115039c023588e36d245e",
+    "_kit/log-spawn.sh": "b17e739c9ebb703cd640c2c3482b69c5239490b725e473fd5b2406d330831b5b",
     "_kit/memory.cmd": "ae9541294a03f741311ff8bc0d5c6f9985d6947fb42f7aaeaf6613088e34bf7e",
     "_kit/memory.sh": "1989b225686fc1fd071f093789e60fc5c9650594d4e340b9653107d95fac4733",
     "_kit/trace-lint.cmd": "ae9541294a03f741311ff8bc0d5c6f9985d6947fb42f7aaeaf6613088e34bf7e",

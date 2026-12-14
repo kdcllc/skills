@@ -1063,6 +1063,168 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+# Dispatch-budget cases (B1–B8): --budget-tokens / --context-cap, the budget line,
+# CONTRACT-MISSING / CONTEXT-OVER-CAP stderr, over_budget on outcome, and byte-identical
+# unbudgeted entries.
+# ---------------------------------------------------------------------------
+BG_GOAL_DIR="_memory/work/goals/demo"
+bg_fx() { # → fixture dir with an empty spawns folder
+  local d; d="$(mktemp -d "$FIXTURE_TMPDIR/bg.XXXXXX")" || exit 1
+  assert_fixture_root "$d" || exit 1
+  mkdir -p "$d/$BG_GOAL_DIR/spawns"
+  printf '%s' "$d"
+}
+bg_ctx() { # <fx> <NN> <budget:yes|no> <contract:yes|no> <pad-bytes> — writes NN-context.md
+  local f="$1/$BG_GOAL_DIR/spawns/$2-context.md" cur
+  { printf '# Context\n\n'
+    if [ "$3" = yes ]; then printf '## Budget\ntokens: 1\n\n'; fi
+    if [ "$4" = yes ]; then printf '## Context contract\ncap\n\n'; fi
+  } > "$f"
+  if [ "$5" -gt 0 ]; then
+    cur="$(wc -c < "$f" | tr -d ' ')"
+    if [ "$5" -gt "$cur" ]; then head -c $(( $5 - cur )) /dev/zero | tr '\0' 'z' >> "$f"; fi
+  fi
+}
+bg_size() { wc -c < "$1/$BG_GOAL_DIR/spawns/$2-context.md" | tr -d ' '; }
+bg_spawn() { # <fx> <NN> [extra flags...] → BG_RC BG_OUT BG_ERR
+  local fx="$1" nn="$2"; shift 2
+  BG_OUT="$(cd "$fx" && bash "$BIN" spawn --goal demo --agent implementer --phase P --model-requested m \
+     --context "$BG_GOAL_DIR/spawns/$nn-context.md" "$@" 2>"$fx/err.txt")"; BG_RC=$?
+  BG_ERR="$(cat "$fx/err.txt")"
+}
+bg_log() { printf '%s' "$1/$BG_GOAL_DIR/orchestration-log.md"; }
+bg_block() { # <fx> <NN> → the SPAWN heading and the 6 lines after it
+  grep -A6 "^### .* — SPAWN .* \[#$2\]\$" "$(bg_log "$1")"
+}
+
+# B1 — present contract, under cap: exact budget line, 7th line of the block (heading + 6)
+fx="$(bg_fx)"; bg_ctx "$fx" 01 yes yes 0; sz="$(bg_size "$fx" 01)"
+bg_spawn "$fx" 01 --budget-tokens 40000 --context-cap 12000
+blk="$(bg_block "$fx" 01)"
+if [[ $BG_RC -eq 0 && "$(printf '%s\n' "$BG_OUT" | wc -l | tr -d ' ')" == 1 && -z "$BG_ERR" ]] \
+   && [[ "$(printf '%s\n' "$blk" | sed -n 7p)" == '- budget: budget_tokens: 40000 · context_cap: 12000 · over_cap: no · contract: present' ]] \
+   && [[ "$(printf '%s\n' "$blk" | sed -n 6p)" == "- context: $BG_GOAL_DIR/spawns/01-context.md · context_chars: $sz" ]]; then
+  report PASS "(B1) budget line is the 7th line: tokens 40000, cap 12000, over_cap no, contract present (exit 0, one stdout line, no stderr)"
+else
+  report FAIL "(B1) budget line format" "rc=$BG_RC err='$BG_ERR' line7='$(printf '%s\n' "$blk" | sed -n 7p)'"
+fi
+
+# B2 — over_cap boundary is strict: bytes == cap → no (silent); bytes == cap+1 → yes + CONTEXT-OVER-CAP
+fx="$(bg_fx)"; bg_ctx "$fx" 01 yes yes 100; bg_ctx "$fx" 02 yes yes 101
+bg_spawn "$fx" 01 --budget-tokens 5 --context-cap 100; e1="$BG_ERR"; rc1=$BG_RC
+bg_spawn "$fx" 02 --budget-tokens 5 --context-cap 100; e2="$BG_ERR"; rc2=$BG_RC; o2="$BG_OUT"
+if [[ "$(bg_size "$fx" 01)" == 100 && "$(bg_size "$fx" 02)" == 101 ]] \
+   && [[ $rc1 -eq 0 && $rc2 -eq 0 && -z "$e1" ]] \
+   && [[ "$(bg_block "$fx" 01 | sed -n 7p)" == '- budget: budget_tokens: 5 · context_cap: 100 · over_cap: no · contract: present' ]] \
+   && [[ "$(bg_block "$fx" 02 | sed -n 7p)" == '- budget: budget_tokens: 5 · context_cap: 100 · over_cap: yes · contract: present' ]] \
+   && [[ "$e2" == "log-spawn: CONTEXT-OVER-CAP 101/100 in $BG_GOAL_DIR/spawns/02-context.md" ]] \
+   && [[ "$(printf '%s\n' "$o2" | wc -l | tr -d ' ')" == 1 ]]; then
+  report PASS "(B2) over_cap strict >: 100/100 no (silent), 101/100 yes + CONTEXT-OVER-CAP stderr (exit 0)"
+else
+  report FAIL "(B2) over_cap boundary" "e1='$e1' e2='$e2' rc=$rc1/$rc2"
+fi
+
+# B3 — each contract value + CONTRACT-MISSING stderr text
+fx="$(bg_fx)"; ok=1
+bg_ctx "$fx" 01 no yes 0; bg_ctx "$fx" 02 yes no 0; bg_ctx "$fx" 03 no no 0
+bg_spawn "$fx" 01 --budget-tokens 9; [[ $BG_RC -eq 0 && "$BG_ERR" == "log-spawn: CONTRACT-MISSING ## Budget in $BG_GOAL_DIR/spawns/01-context.md" ]] || ok=0
+bg_spawn "$fx" 02 --budget-tokens 9; [[ $BG_RC -eq 0 && "$BG_ERR" == "log-spawn: CONTRACT-MISSING ## Context contract in $BG_GOAL_DIR/spawns/02-context.md" ]] || ok=0
+bg_spawn "$fx" 03 --budget-tokens 9; [[ $BG_RC -eq 0 && "$BG_ERR" == "log-spawn: CONTRACT-MISSING ## Budget and ## Context contract in $BG_GOAL_DIR/spawns/03-context.md" ]] || ok=0
+[[ "$(bg_block "$fx" 01 | sed -n 7p)" == *'contract: missing-budget' ]] || ok=0
+[[ "$(bg_block "$fx" 02 | sed -n 7p)" == *'contract: missing-contract' ]] || ok=0
+[[ "$(bg_block "$fx" 03 | sed -n 7p)" == *'contract: missing-both' ]] || ok=0
+if [[ $ok -eq 1 ]]; then
+  report PASS "(B3) contract: missing-budget / missing-contract / missing-both + exact CONTRACT-MISSING stderr (exit 0)"
+else
+  report FAIL "(B3) contract values / CONTRACT-MISSING text"
+fi
+
+# B4 — one flag only → the other field reads n/a, over_cap n/a without --context-cap
+fx="$(bg_fx)"; bg_ctx "$fx" 01 yes yes 0; bg_ctx "$fx" 02 yes yes 0
+bg_spawn "$fx" 01 --budget-tokens 7;  l1="$(bg_block "$fx" 01 | sed -n 7p)"
+bg_spawn "$fx" 02 --context-cap 7000; l2="$(bg_block "$fx" 02 | sed -n 7p)"
+if [[ "$l1" == '- budget: budget_tokens: 7 · context_cap: n/a · over_cap: n/a · contract: present' \
+   && "$l2" == '- budget: budget_tokens: n/a · context_cap: 7000 · over_cap: no · contract: present' ]]; then
+  report PASS "(B4) single flag: budget-only → cap n/a, over_cap n/a; cap-only → budget_tokens n/a"
+else
+  report FAIL "(B4) single-flag budget lines" "l1='$l1' l2='$l2'"
+fi
+
+# B5 — no flags: no budget line; CONTRACT-MISSING still on stderr; present sections silent
+fx="$(bg_fx)"; bg_ctx "$fx" 01 no no 0; bg_ctx "$fx" 02 yes yes 0
+bg_spawn "$fx" 01; e1="$BG_ERR"; rc1=$BG_RC
+bg_spawn "$fx" 02; e2="$BG_ERR"
+if [[ $rc1 -eq 0 && "$e1" == "log-spawn: CONTRACT-MISSING ## Budget and ## Context contract in $BG_GOAL_DIR/spawns/01-context.md" && -z "$e2" ]] \
+   && ! grep -q -- '- budget:' "$(bg_log "$fx")" \
+   && [[ "$(grep -c . "$(bg_log "$fx")")" == "$(( $(sed -n '/^### /q;p' "$(bg_log "$fx")" | grep -c .) + 2 * 6 ))" ]]; then
+  report PASS "(B5) no flags: CONTRACT-MISSING on stderr, no budget line, blocks stay six lines"
+else
+  report FAIL "(B5) unflagged spawn contract check" "e1='$e1' e2='$e2' lines=$(grep -c . "$(bg_log "$fx")")"
+fi
+
+# B6 — invalid values: exit 2, message names the flag, nothing appended
+ok=1
+for bad in abc -5 1.5 '1 2'; do
+  fx="$(bg_fx)"; bg_ctx "$fx" 01 yes yes 0
+  bg_spawn "$fx" 01 --budget-tokens "$bad"
+  [[ $BG_RC -eq 2 && "$BG_ERR" == *"invalid --budget-tokens value '$bad'"* && ! -e "$(bg_log "$fx")" && -z "$BG_OUT" ]] || { ok=0; echo "  budget-tokens '$bad' rc=$BG_RC err='$BG_ERR'" >&2; }
+  bg_spawn "$fx" 01 --context-cap "$bad"
+  [[ $BG_RC -eq 2 && "$BG_ERR" == *"invalid --context-cap value '$bad'"* && ! -e "$(bg_log "$fx")" && -z "$BG_OUT" ]] || { ok=0; echo "  context-cap '$bad' rc=$BG_RC err='$BG_ERR'" >&2; }
+done
+# an invalid flag on a log that already exists leaves it byte-identical
+fx="$(bg_fx)"; bg_ctx "$fx" 01 yes yes 0; bg_ctx "$fx" 02 yes yes 0
+bg_spawn "$fx" 01; cp "$(bg_log "$fx")" "$fx/before.md"
+bg_spawn "$fx" 02 --context-cap 12x
+if ! { cmp -s "$fx/before.md" "$(bg_log "$fx")" && [[ $BG_RC -eq 2 ]]; }; then ok=0; fi
+if [[ $ok -eq 1 ]]; then
+  report PASS "(B6) non-digit --budget-tokens/--context-cap → exit 2, named in stderr, nothing appended"
+else
+  report FAIL "(B6) invalid budget flag values"
+fi
+
+# B7 — over_budget on OUTCOME: yes / no (boundary) / n/a; absent when SPAWN had no numeric budget
+fx="$(bg_fx)"
+for n in 01 02 03 04 05; do bg_ctx "$fx" $n yes yes 0; done
+printf 'files_read: 1 (~100 chars)\n' > "$fx/$BG_GOAL_DIR/spawns/rep-w100.md"     # W = 25
+printf 'no footprint here\n'           > "$fx/$BG_GOAL_DIR/spawns/rep-none.md"      # W = n/a
+bg_spawn "$fx" 01 --budget-tokens 24; bg_spawn "$fx" 02 --budget-tokens 25
+bg_spawn "$fx" 03 --budget-tokens 25; bg_spawn "$fx" 04 --context-cap 9000; bg_spawn "$fx" 05
+bg_out() { # <NN> <report-file> → the OUTCOME line for spawn NN
+  (cd "$fx" && bash "$BIN" outcome --goal demo --spawn "$1" --report "$BG_GOAL_DIR/spawns/$2" \
+     --verdict PASS --model-reported X >/dev/null 2>&1)
+  grep -- "OUTCOME \[#$1\]" "$(bg_log "$fx")"
+}
+o1="$(bg_out 01 rep-w100.md)"; o2="$(bg_out 02 rep-w100.md)"; o3="$(bg_out 03 rep-none.md)"
+o4="$(bg_out 04 rep-w100.md)"; o5="$(bg_out 05 rep-w100.md)"
+if [[ "$o1" == *' · running work: 25 · over_budget: yes' && "$o2" == *' · running work: 50 · over_budget: no' \
+   && "$o3" == *' · running work: 50 · over_budget: n/a' && "$o4" != *over_budget* && "$o5" != *over_budget* ]]; then
+  report PASS "(B7) over_budget: 25>24 yes, 25>25 no, no footprint n/a; absent with cap-only or unbudgeted spawn"
+else
+  report FAIL "(B7) over_budget" "o1='$o1' o2='$o2' o3='$o3' o4='$o4' o5='$o5'"
+fi
+
+# B8 — unbudgeted spawn + outcome: byte-identical to the pre-change literal
+fx="$(bg_fx)"; bg_ctx "$fx" 01 yes yes 0; sz="$(bg_size "$fx" 01)"
+printf 'rep\n' > "$fx/$BG_GOAL_DIR/spawns/01-report.md"
+bg_spawn "$fx" 01 --writes src/a.ts --why w --expect e
+(cd "$fx" && bash "$BIN" outcome --goal demo --spawn 01 --report "$BG_GOAL_DIR/spawns/01-report.md" \
+   --verdict PASS --model-reported X >/dev/null 2>&1)
+got="$(sed -E "$TS_RE" "$(bg_log "$fx")" | grep -v '^$' | sed -n '/^### TS/,$p')"
+io=$(( (sz + 4) / 4 ))
+want="### TS — SPAWN implementer (P) [#01]
+- agent: implementer · model requested: m
+- why: w
+- writes claim: src/a.ts
+- expected output: e
+- context: $BG_GOAL_DIR/spawns/01-context.md · context_chars: $sz
+- OUTCOME [#01]: PASS · model reported: X · model_check: unverified · report: $BG_GOAL_DIR/spawns/01-report.md · report_chars: 4 · io_est_tokens: $io · work_read_chars: n/a · work_est_tokens: n/a · running io: $io · running work: 0"
+if [[ "$got" == "$want" ]]; then
+  report PASS "(B8) unbudgeted spawn + outcome log literal unchanged (no budget line, no over_budget)"
+else
+  report FAIL "(B8) unbudgeted literal" "got: $got"
+fi
+
+# ---------------------------------------------------------------------------
 # Structural wiring
 # ---------------------------------------------------------------------------
 for em in claude-code cursor copilot codex; do

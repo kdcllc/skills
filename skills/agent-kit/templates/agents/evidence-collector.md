@@ -96,6 +96,10 @@ files_read: [N] (~[C] chars)
 commands_run: [N]
 ```
 
+The report lists at most one line per surface (status + path) and never pastes artifact
+contents. The orchestrator passes only `qa/index.md` to `qa-evaluator`, which opens
+artifacts by path.
+
 Details belong in smoke.md and index.md, not the report. Footprint is a
 self-estimate: count the files you opened and sum their sizes (round to the nearest
 thousand chars); count shell commands you ran. Never omit the block — write

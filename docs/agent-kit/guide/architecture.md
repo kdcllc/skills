@@ -218,6 +218,8 @@ sequenceDiagram
     end
 ```
 
+Every context package carries `## Budget` and `## Context contract` sections (per-tier budgets and scaffold from the model map's `## Dispatch budgets`; the emitted `dispatch-budget` skill is read before each spawn), and `log-spawn.sh spawn` accepts the optional `--budget-tokens N` and `--context-cap B` flags, which add a `- budget:` line and stderr warnings (`CONTRACT-MISSING`, `CONTEXT-OVER-CAP`) that never block ([`templates/ORCHESTRATION.md`](../../../skills/agent-kit/templates/ORCHESTRATION.md) § Orchestration log).
+
 Spawn ledger format: [`templates/tools/log-spawn.sh`](../../../skills/agent-kit/templates/tools/log-spawn.sh). Repository safety rules: [`templates/ORCHESTRATION.md`](../../../skills/agent-kit/templates/ORCHESTRATION.md) § Repository safety.
 
 ## Task verdict states
@@ -430,7 +432,7 @@ Stop on first failing rung; after a fix, restart at rung 1 for that fix.
 - [`skills/agent-kit/bin/emit.sh`](../../../skills/agent-kit/bin/emit.sh) — resolve/translate/write/prune/verify implementation
 - [`skills/agent-kit/reference/harness-matrix.md`](../../../skills/agent-kit/reference/harness-matrix.md) — harness capability matrix and kit layout row
 - [`skills/agent-kit/reference/windows-launcher.md`](../../../skills/agent-kit/reference/windows-launcher.md) — `.cmd` launcher requirements
-- [`skills/agent-kit/templates/models.map.md`](../../../skills/agent-kit/templates/models.map.md) — fix-cycle rotation pins
+- [`skills/agent-kit/templates/models.map.md`](../../../skills/agent-kit/templates/models.map.md) — fix-cycle rotation pins, dispatch budgets
 - [`skills/agent-kit/templates/ORCHESTRATION.md`](../../../skills/agent-kit/templates/ORCHESTRATION.md) — runtime architecture, spawn ledger, repository safety, feature/loop/memory guards
 - [`skills/agent-kit/templates/agents/evidence-collector.md`](../../../skills/agent-kit/templates/agents/evidence-collector.md) — QA evidence write fence and behavioral rules
 - [`skills/agent-kit/templates/agents/evaluator.md`](../../../skills/agent-kit/templates/agents/evaluator.md) — required-fix `[line-patch]` / `[structural]` tags and `[carried]` / `[regression]` / `[new]` provenance tags on re-evaluations
