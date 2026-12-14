@@ -18,6 +18,7 @@ research report's legend.
 **Degraded-spawn row 2026-10-16** — marks follow the top legend; 🔎 = live page spot-checked that day.
 **Path-scoped guidance row 2026-10-19** — Claude Code `.claude/rules/` `paths:` added; D = code.claude.com/docs/en/memory § Path-specific rules, spot-checked that day.
 **Path-scoped subagent delivery observation 2026-10-20** — field report from a downstream install (Claude Code VS Code extension 2.1.241; probed 2026-08-25); IDE-extension-scoped, not CLI-probed and not 3-vote adversarial; re-probe after a Claude Code upgrade before relying on it.
+**FreeHand row 2026-12-14** — microsoft/FreeHand README spot-checked that day; non-target harness.
 
 ## The interchange finding
 
@@ -228,6 +229,14 @@ evidence (an active `Read,Grep,Glob,Bash` deny list during the probe). Cursor st
 contributes zero — its cells are gated on model availability, not auth, so the
 Copilot re-authorization does not touch them.
 
+## Non-target harnesses
+
+Harnesses agent-kit does not emit for. Marks follow the top legend.
+
+| Harness | Reads | Tools | Isolation | agent-kit status |
+|---|---|---|---|---|
+| FreeHand ([details](freehand.md)) | loads `AGENTS.md` and project skills in trusted folders ⚠️ | single `bash` tool, no spawn tool | no sandbox (🔎 README) | no emitter; if run there, follows degraded mode (the orchestrator self-performs roles and discloses self-evaluated gates) |
+
 ## Sources
 
 code.claude.com/docs/en/{sub-agents,model-config,settings,skills} ·
@@ -237,6 +246,7 @@ developers.openai.com/codex/{config-reference,guides/agents-md} (redirects to
 learn.chatgpt.com) · full citations in `_memory/research/multi-harness-upgrade.md` ·
 2026-08-20 context/invocation addendum:
 `_memory/research/token-efficient-skills.md`.
+2026-12-14 FreeHand row: github.com/microsoft/FreeHand (README) · arxiv.org/abs/2612.02442v2.
 
 ## Addendum 2026-10-08 — native memory, transcripts, hooks
 

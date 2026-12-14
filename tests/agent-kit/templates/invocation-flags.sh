@@ -65,6 +65,7 @@ strip_opt_in_if_blocks() {
 # 1. Seven P0 skills carry `disable-model-invocation: true` in frontmatter.
 # ===========================================================================
 p0_files=(
+  "$TEMPLATES/skills/dispatch-budget/SKILL.template.md"
   "$TEMPLATES/skills/align-docs/SKILL.template.md"
   "$TEMPLATES/skills/ship-pr/SKILL.template.md"
   "$TEMPLATES/skills/goal-criteria/SKILL.template.md"
@@ -179,7 +180,7 @@ fi
 # ===========================================================================
 orch="$TEMPLATES/ORCHESTRATION.md"
 region="$(sed -n '/BOOTSTRAP\[domain-skill-rows\]: append one row per project domain skill/,/Domain skills are the project.s knowledge base/p' "$orch")"
-flagged_names=(goal-criteria task-criteria qa-criteria test-ladder align-docs ship-pr auto-loop)
+flagged_names=(goal-criteria task-criteria qa-criteria test-ladder dispatch-budget align-docs ship-pr auto-loop)
 region_ok=1
 if [[ -z "$region" ]]; then
   region_ok=0

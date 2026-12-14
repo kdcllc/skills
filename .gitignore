@@ -32,6 +32,31 @@ _memory/loop/breaker-state.json
 _memory/loop/ledger.jsonl
 _memory/loop/attempts/
 
+# --- Python ---
+# Virtual environments (e.g. .venv-docs/ for the docs build)
+.venv/
+.venv-*/
+venv/
+env/
+# Bytecode and build artifacts
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+# Test, type-check and lint caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+# Jupyter
+.ipynb_checkpoints/
+
 # --- GitHub Pages site (scripts/site/build.sh) ---
 /site/
 /.venv-docs/

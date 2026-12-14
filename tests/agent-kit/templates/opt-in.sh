@@ -113,7 +113,7 @@ emit: warning: flags.opt_in is partial on codex: no kit skills tree to gate, and
 EOF
 
 read -r -d '' ORCH_RL <<'EOF' || true
-> Every kit skill (`goal-criteria`, `task-criteria`, `qa-criteria`, `test-ladder`, `align-docs`,
+> Every kit skill (`goal-criteria`, `task-criteria`, `qa-criteria`, `test-ladder`, `dispatch-budget`, `align-docs`,
 > `ship-pr`, `auto-loop`, and `feature`, `research` and `memory-capture` too) sets
 > `disable-model-invocation: true` — they load via `/name` or a cited path, never by
 > auto-discovery. The kit is **opt-in**: ordinary work in this repo follows the project's own
@@ -122,7 +122,7 @@ read -r -d '' ORCH_RL <<'EOF' || true
 EOF
 
 read -r -d '' ORCH_RN <<'EOF' || true
-> Every kit skill (`goal-criteria`, `task-criteria`, `qa-criteria`, `test-ladder`, `align-docs`,
+> Every kit skill (`goal-criteria`, `task-criteria`, `qa-criteria`, `test-ladder`, `dispatch-budget`, `align-docs`,
 > `ship-pr`, and `feature`, `research` and `memory-capture` too) sets
 > `disable-model-invocation: true` — they load via `/name` or a cited path, never by
 > auto-discovery. The kit is **opt-in**: ordinary work in this repo follows the project's own
@@ -131,7 +131,7 @@ read -r -d '' ORCH_RN <<'EOF' || true
 EOF
 
 read -r -d '' ORCH_NRL <<'EOF' || true
-> Every kit skill (`goal-criteria`, `task-criteria`, `qa-criteria`, `test-ladder`, `align-docs`,
+> Every kit skill (`goal-criteria`, `task-criteria`, `qa-criteria`, `test-ladder`, `dispatch-budget`, `align-docs`,
 > `ship-pr`, `auto-loop`, and `feature` and `memory-capture` too) sets
 > `disable-model-invocation: true` — they load via `/name` or a cited path, never by
 > auto-discovery. The kit is **opt-in**: ordinary work in this repo follows the project's own
@@ -140,7 +140,7 @@ read -r -d '' ORCH_NRL <<'EOF' || true
 EOF
 
 read -r -d '' ORCH_NRN <<'EOF' || true
-> Every kit skill (`goal-criteria`, `task-criteria`, `qa-criteria`, `test-ladder`, `align-docs`,
+> Every kit skill (`goal-criteria`, `task-criteria`, `qa-criteria`, `test-ladder`, `dispatch-budget`, `align-docs`,
 > `ship-pr`, and `feature` and `memory-capture` too) sets
 > `disable-model-invocation: true` — they load via `/name` or a cited path, never by
 > auto-discovery. The kit is **opt-in**: ordinary work in this repo follows the project's own

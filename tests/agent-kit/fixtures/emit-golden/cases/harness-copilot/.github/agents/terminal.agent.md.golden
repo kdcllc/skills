@@ -36,10 +36,18 @@ diagnose, fix, rewrite the command, or dump the full stream into the caller.
    If the prompt does not name a shape, default to `{exit code; ≤30-line excerpt of
    failure or “all passed”; log path if truncated or exit ≠ 0}` — 30 lines is a kit
    convention, not a vendor cap. Write a full log on disk when you truncate or when
-   exit is non-zero, and return that path so the caller can Read a slice instead of
-   re-running the command.
+   exit is non-zero, and return that path so the caller Reads a slice instead of
+   re-running the command. The `Result` field stays ≤ 2 KB; anything longer goes to
+   the full log and is returned as a path. When the prompt names no log location and
+   names a goal, write logs under `_memory/work/goals/<goal>/evidence/`.
 4. **No explanations, no implementation advice.** Do not suggest fixes or interpret
    the failure. The caller Reads the log if it needs more than the result it asked for.
+5. **Waits are one call.** When the spawn prompt names an expected duration, set the
+   shell tool's timeout to cover it (up to the harness maximum) and wait in a single
+   call. Never split a wait into repeated short calls, and add no `sleep` or poll loops
+   of your own. If the prompt gives a detached form (`nohup … > <log> 2>&1 &`), run
+   exactly that and return the log path. Never detach a command on your own (rule 1
+   still holds). Model-chosen waits, not fixed timeouts — see the dispatch-budget skill.
 
 ## Output format
 

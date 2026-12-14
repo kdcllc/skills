@@ -6,6 +6,26 @@ The kit version is `metadata.version` in [SKILL.md](SKILL.md); the emitter write
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-14
+
+### Added
+
+- **Dispatch budgets (`dispatch-budget` skill)** — a new emitted skill that tells the orchestrator how to size each spawn: every context package gets a `## Budget` section (`tokens`, `context_cap`, `usd`, `wall_clock`, `remaining_story_budget`) and a `## Context contract` section (the inputs the worker reads and the outputs it returns). Cheaper tiers get fuller scaffolding, frontier tiers get thinner prompts. The orchestration doc and the feature skill point at it, and the model map gains a § Dispatch budgets table with the per-tier defaults.
+- **`scaffold` answers key** — optional object `{frontier, light, fast}` whose values are `thin` or `full`; defaults are thin, full, full. Any other value exits 3, and setting `frontier` to `full` emits a warning. Installs that do not set it need no change.
+- **log-spawn budget flags** — `log-spawn.sh spawn` accepts `--budget-tokens N` and `--context-cap B`. When either is given, the spawn entry gets a `- budget:` line (`budget_tokens`, `context_cap`, `over_cap`, `contract`), and the outcome entry gets `over_budget` (only when the spawn had a numeric `--budget-tokens`). A non-numeric flag value exits 2. Entries written without the flags are byte-identical to before.
+- **log-spawn warnings** — on stderr, never blocking: `CONTRACT-MISSING` fires on every spawn whose context package lacks a `## Budget` or `## Context contract` section (with or without the new flags), and `CONTEXT-OVER-CAP` fires when the package exceeds `--context-cap`.
+- **FreeHand reference** — `reference/freehand.md` records what agent-kit took from the FreeHand paper ([arXiv 2612.02442v2](https://arxiv.org/abs/2612.02442v2)) and project ([github.com/microsoft/FreeHand](https://github.com/microsoft/FreeHand)), what it left, and how the budget defaults were derived. The harness matrix gains a FreeHand row.
+
+### Changed
+
+- **Terminal agent** — when the prompt names an expected duration, the terminal sets its tool timeout to cover it and waits in a single call; it never polls or adds sleep loops, runs a caller-given detached form exactly and never detaches on its own. It keeps the `Result` at most 2 KB and writes longer output to a log returned as a path; when a goal is named and no log location is given, logs go under `_memory/work/goals/<goal>/evidence/`.
+- **Evidence-collector hand-off** — the report lists at most one line per surface (status and path) and never pastes artifact contents; the orchestrator passes only `qa/index.md` to `qa-evaluator`, which opens artifacts by path.
+
+### Upgrade notes
+
+- Re-run `/agent-kit` (or re-emit) to pick up the new skill and template changes. No answers change is needed: the `scaffold` key is optional and the defaults apply when it is absent.
+- Existing `orchestration-log.md` entries are unaffected. The new log-spawn checks only warn; they never block a spawn.
+
 ## [2.5.0] - 2026-12-10
 
 ### Added
