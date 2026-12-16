@@ -6,16 +6,17 @@
 #   (a) the dispatch-budget skill is emitted for Claude Code / Cursor / Copilot with no `{{`;
 #       a Codex-only emit has no kit skills tree (no dispatch-budget skill) but its
 #       ORCHESTRATION.md carries `## Context contract`, `context_cap` and the resolved tier table
-#   (b) model map `## Dispatch budgets` defaults to thin / full / full
-#   (c) scaffold.frontier: full → stderr warning + `full` in the frontier row;
-#       scaffold.light: thin → no scaffold warning
+#   (b) model map `## Dispatch budgets` defaults to full / full / full (frontier 40000/6000,
+#       light 20000/15000, fast 4000/2000)
+#   (c) scaffold.frontier: thin → accepted, no warning, `thin` in the frontier row; full → no
+#       warning; scaffold.light: thin → no scaffold warning
 #   (d) scaffold.fast: tiny → exit 3, message names scaffold.fast, nothing written
 #       (also: a non-object scaffold → exit 3)
 #   (e) feature skill package block carries `## Budget` / `## Context contract`;
 #       ORCHESTRATION.md names dispatch-budget and --budget-tokens
 #   (f) terminal agent: 2 KB ceiling + expected-duration rule
-#   (g) content-inspecting: a changed default is detected by (b)/(c) (frontier flipped to full
-#       fails the default-row check)
+#   (g) content-inspecting: a changed default is detected by (b)/(c) (default frontier row is
+#       full; an explicit thin answers file yields thin)
 #   (h) three copies of the tier values agree (skill table, ORCHESTRATION.md inline table, model
 #       map) and the comparison fails when one copy is changed
 # No network, no LLM. Nothing is written inside the live repo.
@@ -112,8 +113,8 @@ copies_agree() { # skill-file map-file orch-file
   [[ "$s" == "$m" && "$s" == "$o" ]]
 }
 
-EXPECT_DEFAULT='frontier thin 40000 12000
-light full 20000 10000
+EXPECT_DEFAULT='frontier full 40000 6000
+light full 20000 15000
 fast full 4000 2000'
 
 # ---------------------------------------------------------------------------
@@ -150,8 +151,8 @@ check "(a) Codex-only emit writes no dispatch-budget skill" \
   bash -c '! find "$1" -path "*dispatch-budget*" | grep -q .' _ "$RX"
 check "(a) Codex ORCHESTRATION.md has ## Context contract + context_cap" \
   bash -c 'grep -qF "## Context contract" "$1" && grep -qF "context_cap" "$1"' _ "$RX/ORCHESTRATION.md"
-check "(a) Codex ORCHESTRATION.md inline table resolved (thin frontier)" \
-  flat_has "$RX/ORCHESTRATION.md" 'frontier (`thin`) 40000 tokens / 12000 bytes'
+check "(a) Codex ORCHESTRATION.md inline table resolved (full frontier)" \
+  flat_has "$RX/ORCHESTRATION.md" 'frontier (`full`) 40000 tokens / 6000 bytes'
 check "(a) Codex ORCHESTRATION.md has no unresolved SCAFFOLD_/IDE_DIR token" \
   bash -c '! grep -qE "[{][{](SCAFFOLD_|IDE_DIR)" "$1"' _ "$RX/ORCHESTRATION.md"
 
@@ -159,7 +160,7 @@ check "(a) Codex ORCHESTRATION.md has no unresolved SCAFFOLD_/IDE_DIR token" \
 # (b) defaults in the model map; (e) wiring; (f) terminal
 # ---------------------------------------------------------------------------
 for ide in .claude .cursor; do
-  check "(b) $ide model map § Dispatch budgets rows are thin/full/full" \
+  check "(b) $ide model map § Dispatch budgets rows are full/full/full" \
     test "$(map_copy "$R3/$ide/skills/agent-kit-models.map.md")" = "$EXPECT_DEFAULT"
 done
 
@@ -191,7 +192,8 @@ check "(h) the Codex inline table equals the Claude Code skill table" \
 
 MUT="$FIXTURE_TMPDIR/mut"; mkdir -p "$MUT"
 cp "$R3/.claude/skills/agent-kit-models.map.md" "$MUT/map.md"
-sed -i 's/| 12000 |/| 12001 |/' "$MUT/map.md"
+grep -qF '| 6000 |' "$MUT/map.md" || report FAIL "(h) precondition: model map carries the frontier cap '| 6000 |'"
+sed -i 's/| 6000 |/| 6001 |/' "$MUT/map.md"
 check "(h) mutation: changed model-map cap makes the three-copy check fail" \
   bash -c '! "$@"' _ bash -c "$(declare -f skill_copy map_copy orch_copy copies_agree); copies_agree \"\$@\"" _ \
     "$R3/.claude/skills/dispatch-budget/SKILL.md" "$MUT/map.md" "$R3/.claude/ORCHESTRATION.md"
@@ -202,25 +204,32 @@ check "(h) mutation: changed ORCHESTRATION.md scaffold makes the check fail" \
     "$R3/.claude/skills/dispatch-budget/SKILL.md" "$R3/.claude/skills/agent-kit-models.map.md" "$MUT/orch.md"
 
 # ---------------------------------------------------------------------------
-# (c) frontier: full → warning + full in rows; light: thin → no warning
+# (c) frontier: thin / full both accepted with no warning; light: thin → no warning
 # ---------------------------------------------------------------------------
-WARN_RE='warning: scaffold.frontier is full'
 alloc_root; RF="$ALLOC_PATH"
 AF="$FIXTURE_TMPDIR/af.json"
 jq '.scaffold = {"frontier":"full"}' "$FIXTURE" > "$AF"
 emit_into "$RF" "$AF"
-rc_f="$EMIT_RC"; err_f="$EMIT_ERR"
-check "(c) scaffold.frontier: full exits 0 and warns on stderr" \
-  bash -c '[[ "$1" == 0 ]] && grep -qF "$3" "$2" && ! grep -qF "$3" "$2.out"' _ "$rc_f" "$err_f" "$WARN_RE"
+check "(c) scaffold.frontier: full exits 0 with no scaffold warning" \
+  bash -c '[[ "$1" == 0 ]] && ! grep -qF "warning: scaffold" "$2" && ! grep -qF "warning: scaffold" "$2.out"' _ "$EMIT_RC" "$EMIT_ERR"
 check "(c) frontier row reads full in the model map" \
   test "$(row_scaffold frontier "$RF/.claude/skills/agent-kit-models.map.md")" = full
-check "(c) frontier row reads full in the skill table" \
-  test "$(skill_copy "$RF/.claude/skills/dispatch-budget/SKILL.md" | awk '$1 == "frontier" { print $2 }')" = full
-check "(c) frontier: full is reflected in the ORCHESTRATION.md inline table" \
-  flat_has "$RF/.claude/ORCHESTRATION.md" 'frontier (`full`) 40000 tokens'
-check "(c) three copies still agree after frontier: full" \
-  copies_agree "$RF/.claude/skills/dispatch-budget/SKILL.md" \
-    "$RF/.claude/skills/agent-kit-models.map.md" "$RF/.claude/ORCHESTRATION.md"
+
+alloc_root; RTH="$ALLOC_PATH"
+ATH="$FIXTURE_TMPDIR/ath.json"
+jq '.scaffold = {"frontier":"thin"}' "$FIXTURE" > "$ATH"
+emit_into "$RTH" "$ATH"
+check "(c) scaffold.frontier: thin is accepted (exit 0) with no scaffold warning" \
+  bash -c '[[ "$1" == 0 ]] && ! grep -qF "warning: scaffold" "$2" && ! grep -qF "warning: scaffold" "$2.out"' _ "$EMIT_RC" "$EMIT_ERR"
+check "(c) frontier row reads thin in the model map" \
+  test "$(row_scaffold frontier "$RTH/.claude/skills/agent-kit-models.map.md")" = thin
+check "(c) frontier row reads thin in the skill table" \
+  test "$(skill_copy "$RTH/.claude/skills/dispatch-budget/SKILL.md" | awk '$1 == "frontier" { print $2 }')" = thin
+check "(c) frontier: thin is reflected in the ORCHESTRATION.md inline table" \
+  flat_has "$RTH/.claude/ORCHESTRATION.md" 'frontier (`thin`) 40000 tokens / 6000 bytes'
+check "(c) three copies still agree after frontier: thin" \
+  copies_agree "$RTH/.claude/skills/dispatch-budget/SKILL.md" \
+    "$RTH/.claude/skills/agent-kit-models.map.md" "$RTH/.claude/ORCHESTRATION.md"
 
 alloc_root; RL="$ALLOC_PATH"
 AL="$FIXTURE_TMPDIR/al.json"
@@ -256,10 +265,12 @@ check "(d) non-object scaffold → exit 3, message names the key, nothing writte
 # ---------------------------------------------------------------------------
 # (g) content-inspecting: a flipped default is caught by the (b) assertion
 # ---------------------------------------------------------------------------
-check "(g) the frontier==thin assertion rejects the frontier: full emit" \
-  test "$(row_scaffold frontier "$RF/.claude/skills/agent-kit-models.map.md")" != thin
-check "(g) the default emit's frontier row is thin (inverse of the flipped copy)" \
-  test "$(row_scaffold frontier "$R3/.claude/skills/agent-kit-models.map.md")" = thin
+check "(g) the default emit's frontier row is full" \
+  test "$(row_scaffold frontier "$R3/.claude/skills/agent-kit-models.map.md")" = full
+check "(g) an explicit thin answers file yields thin (differs from the default row)" \
+  test "$(row_scaffold frontier "$RTH/.claude/skills/agent-kit-models.map.md")" = thin
+check "(g) the default-row assertion rejects the thin emit" \
+  test "$(row_scaffold frontier "$RTH/.claude/skills/agent-kit-models.map.md")" != "$(row_scaffold frontier "$R3/.claude/skills/agent-kit-models.map.md")"
 
 echo
 echo "=== dispatch-budget summary ==="

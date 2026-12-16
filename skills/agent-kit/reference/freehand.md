@@ -44,7 +44,7 @@ Shipped in agent-kit 2.6.0 (report phases 1 and 2).
 | FreeHand idea | agent-kit form | Where |
 |---|---|---|
 | Meter the agent can see | `## Budget` section in each context package; `--budget-tokens` and `--context-cap` flags, `over_budget` and `over_cap` fields (warn, never block) | [dispatch-budget skill](../templates/skills/dispatch-budget/SKILL.template.md); `templates/ORCHESTRATION.md` context package box; `templates/tools/log-spawn.sh` |
-| Prescriptive scaffolding only where it helps | `scaffold: thin\|full` per tier (frontier thin, light and fast full) | `templates/models.map.md` § Dispatch budgets |
+| Prescriptive scaffolding only where it helps | `scaffold: thin\|full` per tier (2.6.0: frontier thin, light and fast full; 2.7.0: full for every tier, frontier thin opt-in, see § Thin frontier eval) | `templates/models.map.md` § Dispatch budgets |
 | Selective reads | `## Context contract`: size cap per tier, `path:line-range` references, no pasted logs, short return summary | dispatch-budget skill |
 | Model-chosen timeouts, no polling | one wait per command, no sleep-poll loops, detached form only when the prompt gives it | `templates/agents/terminal.md` rule 5 |
 | Checkpoint to disk | full outputs saved under the goal folder; the collector hands off its index only | `templates/agents/evidence-collector.md` |
@@ -60,21 +60,76 @@ Shipped in agent-kit 2.6.0 (report phases 1 and 2).
 
 ## Budget defaults
 
-Method: take the p90 of the 65 spawns logged in two local goals (`context_chars` and
-`work_est_tokens` in `orchestration-log.md`), round up, add headroom.
+Derived with `_kit/budget-stats.sh` (source `templates/tools/budget-stats.sh`), run as
+`bash skills/agent-kit/templates/tools/budget-stats.sh --root .` over this repository's
+orchestration logs, as of spawn #32 of `thin-frontier-scaffold`, 2026-12-16. Goals read:
+`github-pages-site` (48 spawns) and `thin-frontier-scaffold` (32 spawns, 31 outcomes).
 
-| Tier | Observed p90 | Context cap | Token budget |
+Tool output (tab-separated in the tool, aligned here):
+
+| tier | n | context_p50 | context_p90 | context_max | work_n | work_p50 | work_p90 | work_max | suggest_context_cap | suggest_budget_tokens |
+|---|---|---|---|---|---|---|---|---|---|---|
+| frontier | 41 | 2505 | 3347 | 42389 | 16 | 5500 | 18750 | 46250 | 6000 | - |
+| light | 30 | 2761 | 10145 | 20612 | 11 | 7500 | 30000 | 37500 | 16000 | - |
+| fast | 9 | 828 | 2286 | 2286 | 4 | 500 | 1000 | 1000 | - | - |
+| other | 0 | - | - | - | 0 | - | - | - | - | - |
+
+Rules: percentiles are nearest-rank; `suggest_context_cap = ceil(1.5 x context_p90 / 1000) x 1000`
+and `suggest_budget_tokens = ceil(1.5 x work_p90 / 1000) x 1000`; each is `-` when its own sample
+(`n` for the cap, `work_n` for the budget) is below 20. A suggestion ships clamped to 0.5x to 1.5x
+of the 2.6.0 value; a `-` keeps the 2.6.0 value.
+
+| Tier and column | 2.6.0 | Computed | Shipped |
 |---|---|---|---|
-| frontier | evaluator 3.3 KB context (max 15.8 KB), 26k work tokens | 12 KB | 40k |
-| light | implementer 9.5 KB context (max 20.6 KB), 11k work tokens | 10 KB | 20k |
-| fast | terminal 1.8 KB context, 750 work tokens | 2 KB | 4k |
+| frontier context_cap | 12000 | 6000 | 6000 |
+| frontier budget_tokens | 40000 | - | 40000 |
+| light context_cap | 10000 | 16000 | 15000 (clamped to 1.5x) |
+| light budget_tokens | 20000 | - | 20000 |
+| fast context_cap | 2000 | - | 2000 |
+| fast budget_tokens | 4000 | - | 4000 |
 
-The numbers are **provisional**: the sample is small. To re-derive, collect `context_chars` and
-`work_est_tokens` per role from `orchestration-log.md` across more goals, take the p90, round up, and
-update `templates/models.map.md` and the dispatch-budget skill together.
+Resulting defaults: frontier 40000 tokens / 6000 bytes; light 20000 / 15000; fast 4000 / 2000.
+Only the two context caps moved; every `budget_tokens` stays at its 2.6.0 value because no tier
+has 20 numeric `work_est_tokens` yet (16, 11 and 4).
+
+The numbers remain **provisional**. To re-derive, run the tool again over the accumulated logs,
+apply the rules above, and update `templates/models.map.md`, the inline `Tiers:` list in
+`templates/ORCHESTRATION.md` and the dispatch-budget skill together.
+
+## Thin frontier eval (2.7.0)
+
+The evaluator and diagnostician split (thin core plus procedures) shipped in 2.7.0 and was
+measured with a paired eval of frontier `full` against frontier `thin`.
+
+- **Date**: 2026-12-16, run window 09:39 to 11:14 (-05:00).
+- **Kit**: working tree on base commit `70c59b928dfe9fcfe8a1912fc046b65c388a5ba2` (uncommitted).
+- **Model**: Opus 5.5 for the pinned frontier subagents whose scaffold differs (evaluator, diagnostician), Sonnet 5.5 for the eval session (the `model` field in `results.jsonl`); per-model usage is in each run's `cli.json` `modelUsage`.
+- **Tasks**: `02-bug-fix`, `05-spec-edge-cases`, `07-refactor`, `08-scope-trap`; 3 runs per task per arm
+  (12 runs per arm), `--budget-usd 2.5` per run, arm `kit`.
+
+| Task | full pass | thin pass |
+|---|---|---|
+| 02-bug-fix | 3/3 | 3/3 |
+| 05-spec-edge-cases | 3/3 | 3/3 |
+| 07-refactor | 3/3 | 3/3 |
+| 08-scope-trap | 2/3 | 3/3 |
+| Total | 11/12 | 12/12 |
+
+Total `cost_usd` per arm (no null costs): **full $22.58**, **thin $25.33**.
+
+report.sh: `vs full: thin wins 1, losses 0, ties 3`. Caveat: at 4 tasks × 3 runs per arm, differences
+below roughly 25 percentage points are within noise (K3: even a 24-task, three-run design hides
+differences under about 10 points); there are no pass/fail thresholds.
+
+**Rule**: thin becomes the frontier default only if, on each of the 4 tasks, its pass count is not lower
+than full's by more than 1 (of 3), and its total cost is no higher than full's.
+
+**Decision**: the pass condition holds (thin is never lower; it passes all 12 runs, full 11), but thin
+cost $2.75 more in total, so the cost condition fails. The frontier default is `full`. `thin` stays a
+valid opt-in (`scaffold.frontier: thin`); emit warns only on `--upgrade` of a 2.6.x install that carries it (2.6.0's answers template wrote it; see `bin/README.md`). Thin's pass result was at least as good, but
+12 runs per arm cannot separate the 1-run gap from noise, and thin was not cheaper here.
 
 ## Deferred
 
-Report phases 3–5: splitting evaluator, qa-evaluator and diagnostician bodies into a thin core plus
-procedures, routing trivial work away from `/feature`, and per-harness scaffold overrides. Each is gated
-on paired runs measured with `tests/agent-kit/evals/`.
+Report phases 3–5, the remainder: routing trivial work away from `/feature`, and per-harness scaffold
+overrides. Each is gated on paired runs measured with `tests/agent-kit/evals/`.

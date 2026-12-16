@@ -159,7 +159,8 @@ static_emitted_cmd_identity() {
   emit_cache_root emit_root "$FIXTURE" || return 1
   cmp -s "$LAUNCHER_CMD" "$emit_root/_kit/memory.cmd" \
     && cmp -s "$LAUNCHER_CMD" "$emit_root/_kit/log-spawn.cmd" \
-    && cmp -s "$LAUNCHER_CMD" "$emit_root/_kit/trace-lint.cmd"
+    && cmp -s "$LAUNCHER_CMD" "$emit_root/_kit/trace-lint.cmd" \
+    && cmp -s "$LAUNCHER_CMD" "$emit_root/_kit/budget-stats.cmd"
 }
 
 static_loop_cmd_emit() {
@@ -402,9 +403,9 @@ else
 fi
 
 if static_emitted_cmd_identity; then
-  report PASS "emitted _kit/memory.cmd, log-spawn.cmd and trace-lint.cmd match template (cached emit)"
+  report PASS "emitted _kit/memory.cmd, log-spawn.cmd, trace-lint.cmd and budget-stats.cmd match template (cached emit)"
 else
-  report FAIL "emitted _kit/memory.cmd, log-spawn.cmd and trace-lint.cmd match template (cached emit)"
+  report FAIL "emitted _kit/memory.cmd, log-spawn.cmd, trace-lint.cmd and budget-stats.cmd match template (cached emit)"
 fi
 
 if static_loop_cmd_emit; then

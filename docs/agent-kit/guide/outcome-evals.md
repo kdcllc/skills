@@ -56,7 +56,7 @@ There is one task per category, so the set has 10 tasks. Seeds are small Python 
 
 ## Running the evals
 
-A real run calls the model for every task and run, so it costs money, and it needs an authenticated `claude` on the path. Never run it in CI. The defaults are 3 runs per task, the model named in `run.sh` (see the README defaults), a per-run budget of 5 dollars and a per-run timeout of 1800 seconds; `--runs`, `--model`, `--budget-usd` and `--timeout` change them, and `--tasks` limits the run to some task ids.
+A real run calls the model for every task and run, so it costs money, and it needs an authenticated `claude` on the path. Never run it in CI. The defaults are 3 runs per task, the model named in `run.sh` (see the README defaults), a per-run budget of 5 dollars and a per-run timeout of 1800 seconds; `--runs`, `--model`, `--budget-usd` and `--timeout` change them, and `--tasks` limits the run to some task ids. `--answers FILE` sets the answers file the kit arm emits with (default `tests/agent-kit/evals/answers.json`; a missing file exits 2); the baseline arm ignores it.
 
 ```bash
 # baseline arm
@@ -67,6 +67,9 @@ bash tests/agent-kit/evals/run.sh --arm kit
 
 # candidate kit from another checkout, recorded under its own label
 bash tests/agent-kit/evals/run.sh --arm kit --kit-src /path/to/skills/agent-kit --label kit-k1
+
+# kit arm with a different answers file (placeholder path)
+bash tests/agent-kit/evals/run.sh --arm kit --answers /path/to/answers-thin.json --label kit-thin
 
 # compare result directories (the first directory's label is the reference)
 bash tests/agent-kit/evals/report.sh _memory/work/evals/baseline-<stamp> _memory/work/evals/kit-<stamp> _memory/work/evals/kit-k1-<stamp>

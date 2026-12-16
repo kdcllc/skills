@@ -47,6 +47,26 @@ _suite_cleanup() {
 }
 trap _suite_cleanup EXIT
 
+# The evaluator and diagnostician templates keep only their core; their mode procedures live
+# in criteria-skill reference files behind INCLUDE markers (thin frontier scaffold). The
+# anchors below pin the whole agent, so read the composed form: each marker line replaced by
+# its reference file, exactly as a `scaffold.frontier: full` emit does.
+compose_agent_template() { # compose_agent_template <template> <out>
+  local src="$1" out="$2" line
+  : > "$out"
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    if [[ "$line" =~ ^[[:space:]]*\<!--\ INCLUDE\ ([^[:space:]]+)\ ::\ .*\ --\>$ ]]; then
+      cat "$TEMPLATES/skills/${BASH_REMATCH[1]}" >> "$out"
+    else
+      printf '%s\n' "$line" >> "$out"
+    fi
+  done < "$src"
+}
+COMPOSED_AGENTS="$FIXTURE_TMPDIR/composed-agents"
+mkdir -p "$COMPOSED_AGENTS"
+compose_agent_template "$EVALUATOR" "$COMPOSED_AGENTS/evaluator.md"
+EVALUATOR="$COMPOSED_AGENTS/evaluator.md"
+
 report() { # report <PASS|FAIL|SKIP> <name> [detail]
   local status="$1" name="$2" detail="${3:-}"
   case "$status" in

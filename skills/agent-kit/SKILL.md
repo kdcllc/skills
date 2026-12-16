@@ -3,7 +3,7 @@ name: agent-kit
 description: "Install the orchestrator/worker/evaluator multi-agent system into the current project for Claude Code, Cursor, GitHub Copilot (VS Code), and/or OpenAI Codex: seven subagents (evaluator, qa-evaluator, implementer, test-writer, evidence-collector, terminal, diagnostician) with tiered model pins, orchestrator and criteria skills, an optional autonomous feature loop, and a project-specific ORCHESTRATION.md, plus skills.sh suggestions from the repo's signals. Use when adding, upgrading or re-targeting multi-agent orchestration in a repository. On an empty or near-empty directory it first asks whether to scaffold a project tree and creates nothing until the user confirms."
 license: MIT
 metadata:
-  version: "2.6.0"
+  version: "2.7.0"
 ---
 
 # Agent Kit (Orchestration Kit Compiler)
@@ -313,7 +313,7 @@ Write `orchestration-kit.answers.json` at the repo root (`schema: 1`). Id table:
              "models_pinned": true, "opt_in": false, "kit_guard": true,
              "hook_telemetry": false },
   "forge": { "kind": "github", "host": "" },
-  "scaffold": { "frontier": "thin", "light": "full", "fast": "full" },
+  "scaffold": { "frontier": "full", "light": "full", "fast": "full" },
   "tokens": { "PROJECT_NAME": "…", "STACK_SUMMARY": "…", "EXECUTION_LAYERS": "…" },
   "models": { "claude-code": { "frontier": "opus", "light": "sonnet", "fast": "haiku",
                                "alt_family": "…", "frontier_alt_family": "…",
@@ -340,7 +340,7 @@ which role and which agent the orchestrator uses for kit work), or `""` when no 
 agents exist. In `flags`, `loop_worktree` is optional (absent ⇒ false).
 `opt_in`, `kit_guard` and `hook_telemetry` are each optional (absent ⇒ false;
 non-boolean ⇒ exit 3).
-`scaffold` is optional: per-tier `thin|full` (defaults thin/full/full for frontier/light/fast; other values ⇒ exit 3; frontier `full` warns).
+`scaffold` is optional: per-tier `thin|full` (defaults full/full/full for frontier/light/fast; other values ⇒ exit 3; no value warns on a fresh emit; `--upgrade` of a 2.6.x install with frontier thin prints one warning, see `bin/README.md`; frontier `thin` is the opt-in, see `reference/freehand.md`). It selects, per role tier, a thin pointer or the inlined procedure for each agent-template marker `<!-- INCLUDE <skill>/reference/<file>.md :: <pointer sentence> -->` (own line; Codex always inlines; see `bin/README.md`).
 In any table cell the kit writes, bootstrap rows included, escape a literal `|` as `\|`; never emit a bare `|` inside a cell.
 
 Do **not** put derived keys in `tokens` (marked "derived — do not set" below).
@@ -400,7 +400,7 @@ apply:
   (path arguments use forward slashes; Git for Windows required — see
   [reference/windows-launcher.md](reference/windows-launcher.md))
 
-Every install also emits the single-copy `_kit/memory.sh`, `_kit/log-spawn.sh` and `_kit/trace-lint.sh`, each with a `.cmd` launcher for Windows.
+Every install also emits the single-copy `_kit/memory.sh`, `_kit/log-spawn.sh`, `_kit/trace-lint.sh` and `_kit/budget-stats.sh`, each with a `.cmd` launcher for Windows.
 
 If `orchestration-kit.manifest.json` already exists, run with `--dry-run` first.
 

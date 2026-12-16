@@ -189,6 +189,26 @@ else
   bad "kit/emit-holds-evaluator-agent" "kept='$kept', no .claude/agents/evaluator.md under it"
 fi
 
+# --answers: a missing file is a usage error; a valid file reaches the kit arm's emit
+run_eval noop "" --arm kit --kit-src "$KIT_SRC" --answers "$ST/no-such-answers.json" --tasks "$T01" --runs 1 --out "$ST/o/am" > "$ST/o/am.log" 2>&1
+expect_eq "usage/answers-missing-exit-2" "$?" "2"
+expect_eq "usage/answers-missing-no-row" "$(nrows "$ST/o/am/results.jsonl")" "0"
+PYTHONDONTWRITEBYTECODE=1 python3 -B -c '
+import json, sys
+a = json.load(open(sys.argv[1], encoding="utf-8"))
+a["scaffold"] = {"frontier": "full", "light": "full", "fast": "full"}
+json.dump(a, open(sys.argv[2], "w", encoding="utf-8"))
+' "$HERE/answers.json" "$ST/answers-full.json"
+run_eval noop "" --arm kit --kit-src "$KIT_SRC" --answers "$ST/answers-full.json" --tasks "$T01" --runs 1 --keep --out "$ST/o/af" > "$ST/o/af.log" 2>&1
+expect_eq "runner/answers-file-exit-0" "$?" "0"
+akept="$(sed -n 's/^scratch kept under: //p' "$ST/o/af.log" | head -1)"
+aev="$(find "$akept" -path '*/.claude/agents/evaluator.md' -print -quit 2>/dev/null)"
+if [ -n "$aev" ] && grep -q '^## Arbitration mode' "$aev"; then
+  ok "runner/answers-file-reaches-emit"
+else
+  bad "runner/answers-file-reaches-emit" "no inlined '## Arbitration mode' heading in '$aev'"
+fi
+
 # garbage
 run_eval garbage "" --arm baseline --tasks "$T01" --runs 1 --out "$ST/o/gb" > "$ST/o/gb.log" 2>&1
 gb_rc=$?

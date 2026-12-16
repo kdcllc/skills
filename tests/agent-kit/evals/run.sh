@@ -5,7 +5,8 @@
 #   bash tests/agent-kit/evals/run.sh --arm baseline|kit [options]
 #
 # Options: --tasks id[,id...]  --runs N (3)  --model ID (claude-sonnet-5-5)  --budget-usd X (5)
-#          --timeout S (1800)  --label NAME  --kit-src DIR  --out DIR  --keep
+#          --timeout S (1800)  --label NAME  --kit-src DIR  --answers FILE (<evals>/answers.json)
+#          --out DIR  --keep
 # Environment: EVAL_CLI (default claude), EVAL_TASKS_DIR (default <evals>/tasks).
 # Exit: 0 all runs executed and graded, 2 usage error, 3 a run could not be set up.
 set -u
@@ -16,7 +17,7 @@ REPO_ROOT="$(cd "$HERE/../../.." && pwd)"
 usage() {
   cat >&2 <<'USAGE'
 usage: run.sh --arm baseline|kit [--tasks id[,id...]] [--runs N] [--model ID] [--budget-usd X]
-              [--timeout S] [--label NAME] [--kit-src DIR] [--out DIR] [--keep]
+              [--timeout S] [--label NAME] [--kit-src DIR] [--answers FILE] [--out DIR] [--keep]
 USAGE
   exit 2
 }
@@ -36,13 +37,14 @@ BUDGET=5
 TIMEOUT_S=1800
 LABEL=""
 KIT_SRC="$REPO_ROOT/skills/agent-kit"
+ANSWERS="$HERE/answers.json"
 OUT=""
 KEEP=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --keep) KEEP=1; shift ;;
-    --arm | --tasks | --runs | --model | --budget-usd | --timeout | --label | --kit-src | --out)
+    --arm | --tasks | --runs | --model | --budget-usd | --timeout | --label | --kit-src | --answers | --out)
       [ $# -ge 2 ] || { echo "run.sh: $1 needs a value" >&2; usage; }
       case "$1" in
         --arm) ARM="$2" ;;
@@ -53,6 +55,7 @@ while [ $# -gt 0 ]; do
         --timeout) TIMEOUT_S="$2" ;;
         --label) LABEL="$2" ;;
         --kit-src) KIT_SRC="$2" ;;
+        --answers) ANSWERS="$2" ;;
         --out) OUT="$2" ;;
       esac
       shift 2
@@ -70,6 +73,10 @@ is_int "$TIMEOUT_S" && [ "$TIMEOUT_S" -ge 1 ] || { echo "run.sh: --timeout must 
 [ -n "$BUDGET" ] || { echo "run.sh: --budget-usd needs a value" >&2; usage; }
 [ -n "$MODEL" ] || { echo "run.sh: --model needs a value" >&2; usage; }
 [ -n "$LABEL" ] || LABEL="$ARM"
+if [ "$ARM" = kit ]; then
+  [ -f "$ANSWERS" ] && [ -r "$ANSWERS" ] || { echo "run.sh: --answers file not found or unreadable: $ANSWERS" >&2; usage; }
+  ANSWERS="$(cd "$(dirname "$ANSWERS")" && pwd)/$(basename "$ANSWERS")"
+fi
 
 TASKS_DIR="${EVAL_TASKS_DIR:-$HERE/tasks}"
 if [ -n "$TASKS_ARG" ]; then
@@ -186,7 +193,7 @@ run_one() { # task n
 
   if [ "$ARM" = kit ]; then
     if ! bash "$KIT_SRC/bin/emit.sh" --root "$scratch" --kit "$KIT_SRC" \
-      --answers "$HERE/answers.json" > "$rdir/emit.log" 2>&1; then
+      --answers "$ANSWERS" > "$rdir/emit.log" 2>&1; then
       setup_fail "$task" "$n" "kit emit failed (see $rdir/emit.log)"
     fi
     git -C "$scratch" add -A && git -C "$scratch" commit -q --allow-empty -m "eval kit emit" \

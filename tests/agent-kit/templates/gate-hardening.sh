@@ -86,6 +86,28 @@ _suite_cleanup() {
 }
 trap _suite_cleanup EXIT
 
+# The evaluator and diagnostician templates keep only their core; their mode procedures live
+# in criteria-skill reference files behind INCLUDE markers (thin frontier scaffold). The
+# anchors below pin the whole agent, so read the composed form: each marker line replaced by
+# its reference file, exactly as a `scaffold.frontier: full` emit does.
+compose_agent_template() { # compose_agent_template <template> <out>
+  local src="$1" out="$2" line
+  : > "$out"
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    if [[ "$line" =~ ^[[:space:]]*\<!--\ INCLUDE\ ([^[:space:]]+)\ ::\ .*\ --\>$ ]]; then
+      cat "$TEMPLATES/skills/${BASH_REMATCH[1]}" >> "$out"
+    else
+      printf '%s\n' "$line" >> "$out"
+    fi
+  done < "$src"
+}
+COMPOSED_AGENTS="$FIXTURE_TMPDIR/composed-agents"
+mkdir -p "$COMPOSED_AGENTS"
+compose_agent_template "$EVALUATOR" "$COMPOSED_AGENTS/evaluator.md"
+EVALUATOR="$COMPOSED_AGENTS/evaluator.md"
+compose_agent_template "$DIAGNOSTICIAN" "$COMPOSED_AGENTS/diagnostician.md"
+DIAGNOSTICIAN="$COMPOSED_AGENTS/diagnostician.md"
+
 report() { # report <PASS|FAIL|SKIP> <name> [detail]
   local status="$1" name="$2" detail="${3:-}"
   case "$status" in
@@ -574,8 +596,9 @@ check_emit_pointer() {
   need_eq "$f" "When fix cycles are exhausted $EARLY_WORDING" 1
   need_eq "$f" 'After three fix cycles' 0
   # the consumer-trace lint is a single-copy kit tool with a Windows launcher
-  need_eq "$f" 'for f in log-spawn.sh memory.sh trace-lint.sh' 1
+  need_eq "$f" 'for f in log-spawn.sh memory.sh trace-lint.sh budget-stats.sh' 1
   need_ge "$f" '"_kit/trace-lint.cmd"' 1
+  need_ge "$f" '"_kit/budget-stats.cmd"' 1
   [[ -z "$MISSING" ]]
 }
 
@@ -969,6 +992,8 @@ check_emitted_gate_anchors() { # check_emitted_gate_anchors <emit root>
   # the consumer-trace lint is emitted once, under _kit/, with its Windows launcher
   [[ -f "$root/_kit/trace-lint.sh" ]] || note_miss "_kit/trace-lint.sh missing from the emit"
   [[ -f "$root/_kit/trace-lint.cmd" ]] || note_miss "_kit/trace-lint.cmd missing from the emit"
+  [[ -f "$root/_kit/budget-stats.sh" ]] || note_miss "_kit/budget-stats.sh missing from the emit"
+  [[ -f "$root/_kit/budget-stats.cmd" ]] || note_miss "_kit/budget-stats.cmd missing from the emit"
   [[ -z "$MISSING" ]]
 }
 
@@ -1219,9 +1244,13 @@ mutation_proof 'evaluator: Consumer trace pointer names a heading again' "$EVALU
   m_sub 'item 4 of the **Consumer trace (Phase 3 gate)**' '§ Consumer trace'
 
 mutation_proof 'emit.sh: trace-lint dropped from the single-copy tools loop' "$EMIT_BIN" check_emit_pointer \
-  m_sub 'for f in log-spawn.sh memory.sh trace-lint.sh' 'for f in log-spawn.sh memory.sh'
+  m_sub 'for f in log-spawn.sh memory.sh trace-lint.sh budget-stats.sh' 'for f in log-spawn.sh memory.sh'
 mutation_proof 'emit.sh: trace-lint Windows launcher entry dropped' "$EMIT_BIN" check_emit_pointer \
   m_sub '"_kit/trace-lint.cmd"' '"_kit/launcher.cmd"'
+mutation_proof 'emit.sh: budget-stats dropped from the single-copy tools loop' "$EMIT_BIN" check_emit_pointer \
+  m_sub 'trace-lint.sh budget-stats.sh' 'trace-lint.sh'
+mutation_proof 'emit.sh: budget-stats Windows launcher entry dropped' "$EMIT_BIN" check_emit_pointer \
+  m_sub '"_kit/budget-stats.cmd"' '"_kit/launcher.cmd"'
 
 # Grouped checks: each mutates a copy of a real template or doc; the clean copy passes, the
 # mutated one fails.
@@ -1293,6 +1322,10 @@ else
       _kit/trace-lint.sh m_rm
     emit_mutant 'fresh emit: _kit/trace-lint.cmd launcher removed from the emit' "$root" \
       _kit/trace-lint.cmd m_rm
+    emit_mutant 'fresh emit: _kit/budget-stats.sh removed from the emit' "$root" \
+      _kit/budget-stats.sh m_rm
+    emit_mutant 'fresh emit: _kit/budget-stats.cmd launcher removed from the emit' "$root" \
+      _kit/budget-stats.cmd m_rm
   else
     report FAIL 'fresh emit: floor and citation anchors in emitted claude+cursor copies' "$MISSING"
   fi
