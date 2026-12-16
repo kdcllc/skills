@@ -84,8 +84,8 @@ Azure Terraform modules, one-stack-per-domain environments, CI pipelines, and az
 
 | Skill | What it does |
 | --- | --- |
-| [terraform-azure](skills/terraform-azure.md) | Operator menu for a consumer Azure Terraform repo: new module, domain stack, pipeline, remote-state bootstrap, Azure OIDC, or module upgrade. |
-| [terraform-azure-modules](skills/terraform-azure-modules.md) | Create or update one reusable module under `modules/<name>/` with `providers.tf` and `organization_name` naming. |
+| [terraform-azure](skills/terraform-azure.md) | Operator menu for a consumer Azure Terraform repo: naming-convention intake, new module, domain stack, solution stamp, pipeline, remote-state bootstrap, Azure OIDC, or module upgrade. |
+| [terraform-azure-modules](skills/terraform-azure-modules.md) | Create or update one reusable module under `modules/<name>/` with `providers.tf` and a validated `name` input rendered by the shared naming module. |
 | [terraform-azure-pipelines](skills/terraform-azure-pipelines.md) | Copy GitHub Actions, Azure DevOps, or GitLab templates that run fmt, validate, and plan with OIDC. |
 | [terraform-azure-upgrade](skills/terraform-azure-upgrade.md) | Inventory existing modules and bump to bounded azurerm 5.x pins; stops at `validate`. |
 

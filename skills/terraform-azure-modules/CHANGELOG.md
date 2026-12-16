@@ -6,6 +6,17 @@ Before re-adding with a new tag, read the target version's entry, especially its
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-16
+
+### Changed
+
+- **Breaking:** a library module now declares `variable "name"` (required, validated with the type's rule from the naming module's `rules.json`) and writes `name = var.name`. It no longer takes `organization_name`, `resource` or `environment` to build a name; the calling stack passes `module.naming.names.<type>`.
+- `references/reference.md` now has a resource-type table generated from `rules.json`: abbreviation, scope, length and character rules for 104 types.
+
+### Upgrade notes
+
+- Modules copied before this version still build their own names. Convert them with the opt-in naming adoption step in `terraform-azure-upgrade`.
+
 ## [1.0.2] - 2026-11-13
 
 ### Fixed

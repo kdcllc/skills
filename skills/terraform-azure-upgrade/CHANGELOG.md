@@ -6,6 +6,12 @@ Before re-adding with a new tag, read the target version's entry, especially its
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-16
+
+### Added
+
+- Step 2b, naming adoption, runs only when you ask for it. It converts a module that builds its own name to take a validated `name` input and updates the stacks that call it. It needs the live convention captured by `terraform-azure` menu 0 and requires a no-change plan per stack.
+
 ## [1.0.1] - 2026-11-13
 
 ### Fixed

@@ -1,23 +1,23 @@
 # Resource group layout
 
-How a workload's Azure resources are grouped into resource groups. The operator picks one of two layouts when the first stack for a workload is created; every later stack for that workload **must use the same layout**, because downstream stacks reconstruct upstream resource-group names from it.
+How a workload's Azure resources are grouped into resource groups. The convention sets a default; the operator may override it when the first stack for a workload is created, and every later stack for that workload **must use the same layout**, because downstream stacks render upstream resource-group names from it.
 
-Companion documents: [ai-conventions.md](ai-conventions.md) (layout freeze) and [operating-process.md](operating-process.md) (menu, create-time questions, decision record).
+Companion documents: [ai-conventions.md](ai-conventions.md) (layout freeze), [naming.md](naming.md) (the module that renders the names) and [operating-process.md](operating-process.md) (menu, create-time questions, decision record).
 
 ## The two layouts
 
 | Layout | Meaning | Resource group name | Who creates it |
 | --- | --- | --- | --- |
-| **`per-type`** (default) | One resource group per **domain**: all key vaults in one RG, all container apps and their environments in one RG, all storage accounts in one RG, and so on | `rg-{organization_name}-{resource}-{rg_segment}-{environment}` — `rg-acme-webapp-kv-dev` | **Each domain stack owns its RG** through `module "resource_group"` in its own `main.tf`. There is no `resource-group` stack. |
-| **`single`** | Every resource of the workload in **one** RG | `rg-{organization_name}-{resource}-{environment}` — `rg-acme-webapp-dev` | The tier-1 **`resource-group`** stack. Every other stack reads it with `data "azurerm_resource_group" "this"`. |
+| **`per-type`** (default) | One resource group per **domain**: all key vaults in one RG, all container apps and their environments in one RG, all storage accounts in one RG, and so on | `module.naming.resource_group["<domain>"]` — the domain's `rg_segment` rendered as the resource group's qualifier; `rg-acme-webapp-kv-dev` under the pack default convention | **Each domain stack owns its RG** through `module "resource_group"` in its own `main.tf`. There is no `resource-group` stack. |
+| **`single`** | Every resource of the workload in **one** RG | `module.naming.names.resource_group` — `rg-acme-webapp-dev` under the pack default | The tier-1 **`resource-group`** stack. Every other stack reads it with `data "azurerm_resource_group" "this"`. |
 
-Default to **`per-type`** unless the operator explicitly picks `single`. Record the answer in every `stack-decision.md` for the workload (`resource_group_layout`).
+The default comes from `resource_group_layout` in `modules/naming/convention.json` (`per-type` unless the intake recorded otherwise). Override per workload through the naming module's `resource_group_layout` input, identically in every stack of that workload, and record the effective value in every `stack-decision.md` for the workload.
 
 Both layouts are **per workload**: `{resource}` (the workload, e.g. `webapp`) stays in the RG name and stays constant across the workload's stacks. That is what keeps the cross-stack data-block rule working unchanged.
 
 ## Domain catalog `rg_segment`
 
-The `per-type` RG name carries the domain through a short segment. The segment is fixed per catalog row so that any stack can derive any other stack's RG name:
+The `per-type` RG name carries the domain through a short segment. The segment is fixed per catalog row — in the repository, as `domains` in `convention.json` — so that any stack can derive any other stack's RG name:
 
 | Tier | Domain folder | `rg_segment` |
 | --- | --- | --- |
@@ -32,43 +32,41 @@ The `per-type` RG name carries the domain through a short segment. The segment i
 | 4 | `container-apps` | `aca` |
 | 4 | `app-services` | `app` |
 
-Operators who add a catalog row **must** add an `rg_segment` for it (lowercase, 2–4 characters, unique in the catalog) and record it where the row is added.
+Operators who add a catalog row **must** add its `rg_segment` (lowercase, 2–4 characters, unique) to `domains` in `convention.json`, bump the convention `revision`, and note it in `naming-decision.md`.
 
 ## Naming rule
 
-The canonical pattern is unchanged:
+The segment is rendered by the naming module as the resource group's **qualifier** token, in whatever position the client convention puts `qualifier`. It is not a second naming scheme: the same `order` that yields `rg-acme-webapp-kv-dev` yields `kv-acme-webapp-dev` for the key vault inside it, because an empty qualifier drops out.
 
-```
-{resource-type}-{organization_name}-{resource}-{environment}
-```
-
-`rg_segment` is an **optional segment of that one pattern**, inserted before `{environment}`, exactly as `-{region}` is an optional suffix after it. It is not a second naming scheme. With both options chosen: `rg-acme-webapp-kv-dev-eastus`.
-
-The resource group is the **only** resource whose name carries the domain. Key vaults, storage accounts, container apps and everything else keep `{abbr}-{organization_name}-{resource}-{environment}` in both layouts — `kv-acme-webapp-dev`, never `kv-acme-webapp-kv-dev`.
+The resource group is the **only** resource whose name carries the domain. Key vaults, storage accounts, container apps and everything else render without a qualifier in both layouts — `kv-acme-webapp-dev`, never `kv-acme-webapp-kv-dev`.
 
 ## `per-type` stack shape
 
-The domain stack opens with the resource-group module and hands its name to the domain's other modules:
+The domain stack opens with the naming module, then its resource group, and hands the RG name to the domain's other modules:
 
 ```hcl
 # resources/key-vaults/main.tf
-module "resource_group" {
-  source = "../../modules/resource_group"
+module "naming" {
+  source = "../../modules/naming"
 
   organization_name = var.organization_name
   resource          = var.resource
   environment       = var.environment
   location          = var.location
-  name_segment      = "kv" # rg_segment for this domain (catalog)
-  tags              = var.tags
+}
+
+module "resource_group" {
+  source = "../../modules/resource_group"
+
+  name     = module.naming.resource_group["key-vaults"]
+  location = var.location
+  tags     = var.tags
 }
 
 module "key_vault" {
   source = "../../modules/key_vault"
 
-  organization_name   = var.organization_name
-  resource            = var.resource
-  environment         = var.environment
+  name                = module.naming.names.key_vault
   location            = var.location
   resource_group_name = module.resource_group.resource_group.name
   tags                = var.tags
@@ -77,27 +75,19 @@ module "key_vault" {
 
 This is still **one domain per stack**: the resource group is the container for the domain's resources, not a second domain. `upstream_domains` in `stack-decision.md` lists only the domains read through `data.tf`.
 
-Upstream resources live in the **upstream domain's** RG, so `data.tf` reconstructs that RG's name from the upstream row's `rg_segment`:
+Upstream resources live in the **upstream domain's** RG, and `module.naming.resource_group["<upstream>"]` renders it — identical in both layouts, so `data.tf` has no layout branches:
 
 ```hcl
 # resources/key-vaults/data.tf
-locals {
-  # upstream domain -> the resource group that domain owns. Quote the keys —
-  # domain names with hyphens ("key-vaults") are not bare HCL identifiers.
-  upstream_rg = {
-    "observability" = "rg-${var.organization_name}-${var.resource}-obs-${var.environment}"
-  }
-}
-
 data "azurerm_log_analytics_workspace" "this" {
-  name                = "log-${var.organization_name}-${var.resource}-${var.environment}"
-  resource_group_name = local.upstream_rg["observability"]
+  name                = module.naming.names.log_analytics_workspace
+  resource_group_name = module.naming.resource_group["observability"]
 }
 ```
 
 A stack with no upstream domain (for example `networking` at tier 2 in `per-type`) has **no `data.tf`** and `upstream_domains: []`.
 
-Worked example — the request "a resource group, VNet, container apps, ACR, key vault, storage and Log Analytics" in `per-type` becomes **six** stacks, each owning its RG:
+Worked example — the request "a resource group, VNet, container apps, ACR, key vault, storage and Log Analytics" in `per-type` under the pack default convention becomes **six** stacks, each owning its RG:
 
 ```
 resources/networking/           rg-acme-webapp-net-dev
@@ -110,35 +100,35 @@ resources/container-apps/       rg-acme-webapp-aca-dev
 
 ## `single` stack shape
 
-The v2.0.0 shape. The tier-1 `resource-group` stack owns `rg-acme-webapp-dev`; every other stack reads it:
+The v2.0.0 shape. The tier-1 `resource-group` stack owns `module.naming.names.resource_group`; every other stack reads it:
 
 ```hcl
 # resources/key-vaults/data.tf
 data "azurerm_resource_group" "this" {
-  name = "rg-${var.organization_name}-${var.resource}-${var.environment}"
+  name = module.naming.names.resource_group
 }
 
 data "azurerm_log_analytics_workspace" "this" {
-  name                = "log-${var.organization_name}-${var.resource}-${var.environment}"
-  resource_group_name = data.azurerm_resource_group.this.name
+  name                = module.naming.names.log_analytics_workspace
+  resource_group_name = module.naming.resource_group["observability"] # == the workload RG in single
 }
 ```
 
-Module blocks take `resource_group_name = data.azurerm_resource_group.this.name`. The same request becomes **seven** stacks: the six above plus `resources/resource-group/` at tier 1, and every other stack lists `resource-group` in `upstream_domains`.
+Module blocks take `resource_group_name = data.azurerm_resource_group.this.name`, and the naming module in each stack gets `resource_group_layout = "single"` unless the convention already defaults to it. The same request becomes **seven** stacks: the six above plus `resources/resource-group/` at tier 1, and every other stack lists `resource-group` in `upstream_domains`.
 
 ## Resource-group module
 
-The `resource_group` library module accepts an optional `name_segment` (default `""`). An empty segment yields the `single` name, so one module serves both layouts:
+The `resource_group` library module takes `name` like every other module and contains no layout logic:
 
 ```hcl
 resource "azurerm_resource_group" "this" {
-  name     = join("-", compact(["rg", var.organization_name, var.resource, var.name_segment, var.environment]))
+  name     = var.name
   location = var.location
   tags     = var.tags
 }
 ```
 
-Only the resource-group module declares `name_segment`. Other module types do not take a segment.
+Layout is decided where the name is rendered — `module.naming.resource_group["<domain>"]` in the calling stack. A module that still declares `name_segment` predates the naming module; convert it with the opt-in step in `terraform-azure-upgrade`.
 
 ## Decision record keys
 
@@ -147,7 +137,7 @@ Every `stack-decision.md` carries:
 | Key | Value |
 | --- | --- |
 | `resource_group_layout` | `per-type` or `single` — identical in every stack of the workload |
-| `resource_group_name` | The RG this stack **owns** (`per-type`) or **reads** (`single`), e.g. `rg-acme-webapp-kv-dev` |
+| `resource_group_name` | The RG this stack **owns** (`per-type`) or **reads** (`single`), as rendered, e.g. `rg-acme-webapp-kv-dev` |
 
 A record **without** `resource_group_layout` is a v2.0.0 record and means `single` — that is the only shape the pack produced before this key existed. Add the key explicitly when touching such a stack; do not change its layout.
 
@@ -157,4 +147,4 @@ Plan order follows dependency tier in both layouts. In `single`, the `resource-g
 
 ## Switching layouts
 
-Converting an existing workload between layouts means moving live Azure resources between resource groups and re-keying state. That is out of scope for this skill: do **not** author a conversion, and do **not** change `resource_group_layout` in an existing record. Point the operator at a human-reviewed, plan-only Azure resource move instead.
+Converting an existing workload between layouts means moving live Azure resources between resource groups and re-keying state. That is out of scope for this skill: do **not** author a conversion, and do **not** change `resource_group_layout` in an existing record or the convention default for a repository with applied workloads. Point the operator at a human-reviewed, plan-only Azure resource move instead.

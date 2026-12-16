@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "stamp": "fixture-implied-module",
+  "revision": 1,
+  "description": "Invalid: lists the resource_group module, which the layout decides.",
+  "stacks": {
+    "networking": {
+      "tier": 2,
+      "modules": [ { "module": "resource_group" }, { "module": "virtual_network" } ],
+      "upstream": []
+    }
+  }
+}

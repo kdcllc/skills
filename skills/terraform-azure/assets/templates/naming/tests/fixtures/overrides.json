@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "client": "fixture-overrides",
+  "revision": 1,
+  "description": "Client abbreviations (rsg, kvt), a per-type order for key vaults, single layout by default",
+  "order": ["abbr", "org", "workload", "qualifier", "env"],
+  "separator": "-",
+  "case": "lower",
+  "environments": { "dev": "dev", "prod": "prod" },
+  "abbreviations": { "resource_group": "rsg", "key_vault": "kvt" },
+  "types": {
+    "key_vault": { "order": ["abbr", "workload", "qualifier", "env"] }
+  },
+  "resource_group_layout": "single",
+  "domains": { "resource-group": "", "networking": "net", "key-vaults": "kv" }
+}

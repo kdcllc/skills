@@ -2,7 +2,7 @@
 
 [![skills.sh](https://skills.sh/b/kdcllc/skills)](https://skills.sh/kdcllc/skills/terraform-azure-modules)
 
-Creates or updates one reusable Azure Terraform module under `modules/<name>/`, using azurerm, a `providers.tf` file, and the pack's canonical resource naming with `organization_name`. Use it to author a new library module, change an existing one, or fix its naming.
+Creates or updates one reusable Azure Terraform module under `modules/<name>/`, using azurerm and a `providers.tf` file. The module takes its resource name as a validated `name` input, rendered by the repository's shared `modules/naming` module, and never builds a name itself. Use it to author a new library module, change an existing one, or add name validation.
 
 ## Install
 
@@ -37,7 +37,7 @@ Ask for a module in your consumer repository. The agent checks `modules/` first 
 Example prompts:
 
 - "Create a key_vault module for Azure."
-- "Update the storage_account module to follow the naming convention."
+- "Add name validation to the storage_account module."
 - "Wrap azurerm_container_app as a library module."
 
 This skill covers one module only. It does not write environment stacks, CI pipelines, or make live Azure changes; use `terraform-azure` for stacks.

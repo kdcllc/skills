@@ -2,7 +2,7 @@
 
 [![skills.sh](https://skills.sh/b/kdcllc/skills)](https://skills.sh/kdcllc/skills/terraform-azure)
 
-Walks you through Terraform work in a consumer Azure repository: new library modules, environment stacks, CI pipelines, remote-state bootstrap, and Azure OIDC connections. It uses Azure CLI only and stops at `terraform plan`. Use it when scaffolding or walking through any of that work.
+Walks you through Terraform work in a consumer Azure repository: capturing the client's naming convention, new library modules, environment stacks, solution stamps, CI pipelines, remote-state bootstrap, and Azure OIDC connections. It uses Azure CLI only and stops at `terraform plan`. Use it when scaffolding or walking through any of that work.
 
 ## Install
 
@@ -32,26 +32,33 @@ Every install channel (Codex, Cursor marketplace) is described in the [repositor
 
 ## Use it
 
-The agent first shows a five-item menu and waits for you to pick one:
+The agent first shows a menu and waits for you to pick one:
 
+0. Naming convention (captures the client's naming standard into `modules/naming/`, once per repository)
 1. New module (a reusable module under `modules/<name>/`)
 2. New stack (one root module per domain under `resources/<domain>/`)
 3. New pipeline (fmt, validate and plan for Azure DevOps, GitHub Actions and GitLab)
 4. Bootstrap state storage (remote state resource group, storage account and container)
 5. Create Azure connections (OIDC or service connections for CI)
+6. Upgrade existing modules (hands off to `terraform-azure-upgrade`)
+7. New stamp (every domain stack of one solution blueprint, from `stamps/<name>/stamp.json`)
+
+New modules, stacks and stamps need the naming convention first. Paste three to five real resource names (or the client's written standard) and the agent infers the pattern, previews every resource type, and resolves any name that would break an Azure rule before it writes anything. Names are never truncated.
 
 Example prompts:
 
+- "Set up the naming convention. Here are our names: rg-acme-webapp-dev, stacmewebappdev, kv-acme-webapp-dev."
 - "Use terraform-azure to create a new stack for key vaults."
 - "Bootstrap remote state storage for the dev environment."
 - "Create the OIDC connection for our CI pipeline."
 
-The skill never runs `terraform apply`, `terraform destroy` or `azd`. After writing HCL it runs `terraform fmt -check`, `terraform init -backend=false` and `terraform validate`. Apply and destroy stay with you or a gated pipeline.
+The skill never runs `terraform apply`, `terraform destroy` or `azd`. After writing HCL it runs `terraform fmt -check`, `terraform init -backend=false`, `terraform validate` and, where tests exist (the naming module ships with them), `terraform test`. Apply and destroy stay with you or a gated pipeline.
 
 ## Requirements
 
 - Azure CLI (`az`), Terraform 1.15.8, Git, and bash or PowerShell 7
 - Optional: `gh`, `az devops`, `glab`
+- Python 3 for menu 7 (`scripts/stamp.py` validates stamp manifests)
 - For bootstrap and connections, run `az login` and `az account set` first; the bundled scripts exist as bash and PowerShell versions
 
 ## More

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "stamp": "fixture-qualifier-unnamed",
+  "revision": 1,
+  "description": "Invalid: qualifiers on a module with no Azure name.",
+  "stacks": {
+    "identity": {
+      "tier": 2,
+      "modules": [ { "module": "role_assignment", "type": null, "qualifiers": ["kv", "acr"] } ],
+      "upstream": []
+    }
+  }
+}

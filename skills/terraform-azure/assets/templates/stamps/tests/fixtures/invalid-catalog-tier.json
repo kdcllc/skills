@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "stamp": "fixture-catalog-tier",
+  "revision": 1,
+  "description": "Invalid: networking is a tier-2 catalog row, declared here as tier 3.",
+  "stacks": {
+    "networking": {
+      "tier": 3,
+      "modules": [ { "module": "virtual_network" } ],
+      "upstream": []
+    }
+  }
+}

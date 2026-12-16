@@ -34,11 +34,14 @@ Every install channel (Codex, Cursor marketplace) is described in the [repositor
 
 The agent inventories `modules/`, shows you the list, and upgrades one module at a time. It only touches the modules you name (or all of them, if you say so after seeing the inventory). It checks argument names against the current HashiCorp azurerm docs and the 5.0 upgrade guide, then runs tier 1 validation.
 
+On request it also converts modules written before the shared naming module to take a validated `name` input, and updates the stacks that call them. That pass is opt-in, needs the `terraform-azure` naming convention captured first, and requires a no-change plan per stack, so no resource is renamed.
+
 Example prompts:
 
 - "Upgrade the key_vault and storage_account modules to azurerm 5.x."
 - "Fix the validate errors after bumping azurerm."
 - "Replace skip_provider_registration in our stacks."
+- "Convert the key_vault module to take its name from modules/naming."
 
 Target pins: `azurerm` `>= 5.0.0, < 6.0.0`, Terraform `required_version` `>= 1.9.0, < 2.0.0`. The skill never removes the upper bound, and never runs `terraform apply`, `terraform destroy` or `azd`.
 

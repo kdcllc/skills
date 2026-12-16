@@ -9,7 +9,7 @@ description: >-
   target folders. Never apply.
 license: MIT
 metadata:
-  version: "1.0.1"
+  version: "1.1.0"
 ---
 
 # Terraform Azure upgrade
@@ -74,7 +74,20 @@ For each agreed path:
 3. Query the **current** azurerm resource page for every resource type in the module, plus the 5.0 upgrade guide.
 4. Replace removed or renamed arguments/blocks. Keep variable names when only the resource argument renamed (alias in the resource block). If an argument was **removed with no successor**, drop it and the wiring; note the behavior change in the report.
 5. Prefer **azurerm**. Use **azapi** only when azurerm cannot represent the resource; comment why.
-6. Do not “fix” naming (`organization_name` pattern) unless the operator asked — schema upgrade is the default scope.
+6. Do not touch naming unless the operator asked for the **naming adoption** step below — schema upgrade is the default scope.
+
+### 2b. Naming adoption (optional, operator-requested)
+
+Modules written before the pack shipped `modules/naming` build their own names (`"kv-${var.organization_name}-${var.resource}-${var.environment}"`, `join("-", compact([...]))`, `name_segment`). Converting them is a separate, opt-in pass — never bundled silently with a schema upgrade — and requires that `terraform-azure` menu 0 has already captured the repository's **live** convention in `modules/naming/convention.json` (the pack default reproduces the previous canonical pattern exactly).
+
+Per agreed module:
+
+1. Add `variable "name"` (required) with the type's `min_length`, `max_length` and `regex` from `modules/naming/rules.json`.
+2. Replace the interpolated name with `name = var.name`. Remove `name_segment` and any `organization_name` / `resource` / `environment` input that only served naming; keep one that drives sizing and say so in its description.
+3. In each stack that calls the module: add `module "naming"` (see `terraform-azure` `assets/templates/stack/main.tf.tmpl`) if absent, pass `name = module.naming.names.<type>` (resource groups: `module.naming.resource_group["<domain>"]`), and replace `local.upstream_rg` / typed names in `data.tf` with naming outputs.
+4. Tier 1, then a tier 2 **plan per stack must show no changes**. A rename in the plan means the convention or an example is wrong — stop and report; never let the plan proceed to a destroy-and-create.
+
+Report converted modules and stacks separately from schema changes.
 
 ### 3. Stacks (optional)
 
@@ -116,5 +129,6 @@ For each upgraded path:
 - [ ] Each target has `providers.tf` with azurerm `>= 5.0.0, < 6.0.0` and `required_version = ">= 1.9.0, < 2.0.0"`
 - [ ] No `skip_provider_registration`; stacks set `resource_provider_registrations`
 - [ ] Schema edits match **current** registry docs, not guesswork
+- [ ] Naming adoption only when asked, only after menu 0, and every converted stack plans with **no changes**
 - [ ] `terraform fmt` and `init -backend=false && validate` succeeded per finished directory
 - [ ] No apply, no `azd`, no unbounded “latest” pin
