@@ -1,0 +1,13 @@
+[
+  { "file": "fixtures/valid-two-tier.json",              "expect": "ok" },
+  { "file": "fixtures/valid-custom-domain.json",         "expect": "ok" },
+  { "file": "fixtures/invalid-upstream-tier.json",       "expect": "lower tiers only" },
+  { "file": "fixtures/invalid-implied-module.json",      "expect": "is implied" },
+  { "file": "fixtures/invalid-unknown-type.json",        "expect": "unknown type key" },
+  { "file": "fixtures/invalid-catalog-tier.json",        "expect": "contradicts the domain catalog" },
+  { "file": "fixtures/invalid-missing-segment.json",     "expect": "declare its rg_segment" },
+  { "file": "fixtures/invalid-resource-group-stack.json","expect": "implied by the single layout" },
+  { "file": "fixtures/invalid-unknown-key.json",         "expect": "unknown key" },
+  { "file": "fixtures/invalid-qualifier-unnamed.json",   "expect": "qualifiers need a named type" },
+  { "file": "fixtures/invalid-foreign-upstream.json",    "expect": "not a stack of this stamp" }
+]

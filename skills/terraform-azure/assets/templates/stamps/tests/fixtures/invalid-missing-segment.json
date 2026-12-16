@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "stamp": "fixture-missing-segment",
+  "revision": 1,
+  "description": "Invalid: a domain the pack catalog lacks must declare its rg_segment.",
+  "stacks": {
+    "messaging": {
+      "tier": 3,
+      "modules": [ { "module": "servicebus_namespace" } ],
+      "upstream": []
+    }
+  }
+}

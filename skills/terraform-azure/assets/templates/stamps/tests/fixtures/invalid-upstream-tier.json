@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "stamp": "fixture-upstream-tier",
+  "revision": 1,
+  "description": "Invalid: a tier-3 stack reads a tier-4 stack.",
+  "stacks": {
+    "key-vaults": {
+      "tier": 3,
+      "modules": [ { "module": "key_vault" } ],
+      "upstream": ["container-apps"]
+    },
+    "container-apps": {
+      "tier": 4,
+      "modules": [ { "module": "container_app_environment" } ],
+      "upstream": []
+    }
+  }
+}

@@ -4,11 +4,11 @@ This walkthrough is a full pass through the four Terraform Azure skills (`terraf
 
 Three scenarios:
 
-1. [Minimal stack](#scenario-a-minimal-resource-group-stack) — resource group, remote state, OIDC, GitHub Actions plan (`webapp`).
+1. [Minimal stack](#scenario-a-minimal-resource-group-stack) — naming intake, resource group, remote state, OIDC, GitHub Actions plan (`webapp`).
 2. [Microsoft Foundry chat on Container Apps](#scenario-b-microsoft-foundry-chat-on-container-apps) — Foundry account, project, model deployment, and a Container App that hosts a chat UI (`chat`).
-3. [Upgrade existing modules](#scenario-c-upgrade-existing-modules) — inventory, bounded azurerm 5.x pins, current HashiCorp schema, stop at validate.
+3. [Upgrade existing modules](#scenario-c-upgrade-existing-modules) — inventory, bounded azurerm 5.x pins, current HashiCorp schema, stop at validate; optional naming adoption.
 
-All three use org `acme`, environment `dev`, region `eastus` unless noted. Apply remains a human or gated CI step. Skills never run `azd` or `terraform apply` / `destroy`.
+All three use org `acme`, environment `dev`, region `eastus` and the **pack default naming convention** unless noted, so the names shown are `rg-acme-webapp-dev`, `stacmewebappdev` and so on. A client with a different convention gets different strings from the same expressions. Apply remains a human or gated CI step. Skills never run `azd` or `terraform apply` / `destroy`.
 
 ## Install in the consumer repo
 
@@ -25,13 +25,31 @@ Or one skill:
 npx skills add kdcllc/skills --skill terraform-azure-upgrade
 ```
 
-The agent then has `terraform-azure` (operator menu **1–6**), plus the three specialist skills. Workstation: Azure CLI (`az`), Terraform **1.15.8**, Git, bash or PowerShell 7.
+The agent then has `terraform-azure` (operator menu **0–6**), plus the three specialist skills. Workstation: Azure CLI (`az`), Terraform **1.15.8**, Git, bash or PowerShell 7.
 
 ---
 
 # Scenario A: minimal resource-group stack
 
-Goal: one library module (`resource_group`), one stack (`webapp` in `dev`), remote state, GitHub OIDC, a plan-only workflow.
+Goal: the naming convention, one library module (`resource_group`), one stack (`webapp` in `dev`), remote state, GitHub OIDC, a plan-only workflow.
+
+## A0. Menu 0 — naming intake
+
+Ask the agent for **terraform-azure menu 0**. Acme has no written standard, so you paste names from its existing subscription:
+
+> `rg-acme-billing-prod` (resource group, prod), `stacmebillingprod` (storage account, prod), `kv-acme-billing-prod` (key vault, prod), `vnet-acme-billing-dev` (virtual network, dev)
+
+The agent shows its inference — order `abbr, org, workload, env`, hyphen, lowercase, environment tokens equal to the environment names, no region, storage drops separators automatically — and asks you to confirm. You add `test` as a third environment and take the defaults for everything else (CAF abbreviations, `per-type` layout, no instance numbers, no hash suffix). It previews every type with `organization_name=acme resource=billing environment=test`, reports no violations, and writes:
+
+```
+modules/naming/
+  main.tf  variables.tf  outputs.tf  providers.tf  rules.json  README.md   # verbatim from the skill
+  convention.json                # order, separator, case, environments, domains, state_key ...
+  naming-decision.md             # the four examples split into tokens, decisions, preview table
+  tests/convention.tftest.hcl    # asserts rg-acme-billing-prod, stacmebillingprod, ...
+```
+
+Tier 1 in that folder: `terraform fmt -check -recursive`, `terraform init -backend=false`, `terraform validate`, `terraform test`. The convention is now closed; menus 1 and 2 read it.
 
 ## A1. Menu 1 — new module
 
@@ -45,7 +63,7 @@ modules/resource_group/
   outputs.tf
 ```
 
-Pins: `azurerm >= 5.0.0, < 6.0.0`, `required_version = ">= 1.9.0, < 2.0.0"`. Resource names use `{abbr}-{organization_name}-{resource}-{environment}` (example: `rg-acme-webapp-dev`). No `backend.tf` on the module. Query **current** azurerm docs for `azurerm_resource_group`.
+Pins: `azurerm >= 5.0.0, < 6.0.0`, `required_version = ">= 1.9.0, < 2.0.0"`. The module takes `name` (required, validated against the resource-group rule from `rules.json`) and writes `name = var.name`; it never assembles a name. No `backend.tf` on the module. Query **current** azurerm docs for `azurerm_resource_group`.
 
 Tier 1 in that folder: `terraform fmt -check`, `terraform init -backend=false`, `terraform validate`.
 
@@ -94,7 +112,7 @@ resources/resource-group/
 
 No `data.tf` — tier 1 has no upstream domain to read.
 
-Module source is relative and fixed: `source = "../../modules/resource_group"`. **`location` is always** on the stack and in every module block. State key is `tfstate.webapp.resource-group.dev`. `stack-decision.md` records `resource_group_layout: single` and `resource_group_name: rg-acme-webapp-dev`; every later stack for `webapp` must repeat that layout.
+`main.tf` opens with `module "naming"` and passes `name = module.naming.names.resource_group` (`rg-acme-webapp-dev`) to the resource-group module. Module source is relative and fixed: `source = "../../modules/resource_group"`. **`location` is always** on the stack, in the naming module and in every module block. State key is `module.naming.state_keys["resource-group"]` = `tfstate.webapp.resource-group.dev`. `stack-decision.md` records `naming_convention`, `naming_revision`, `resource_group_layout: single` and `resource_group_name: rg-acme-webapp-dev`; every later stack for `webapp` must repeat that layout (`resource_group_layout = "single"` on its naming module, since the convention default is `per-type`).
 
 Adding a VNet later does **not** mean editing this `main.tf`. It means creating `resources/networking/` with its own `data.tf` that looks the resource group up by name.
 
@@ -110,9 +128,10 @@ Every generated workflow also offers **destroy**, gated by a `confirm_destroy` c
 
 ### Scenario A — what “done” looks like
 
-- Module and stack pass tier 1 (`fmt` / `init -backend=false` / `validate`).
-- Stack `plan` works locally or in CI with OIDC + Entra backend auth.
+- Naming module passes `terraform test`; module and stack pass tier 1 (`fmt` / `init -backend=false` / `validate`).
+- Stack `plan` works locally or in CI with OIDC + Entra backend auth, with no naming `check` warning.
 - The stack holds **one domain**; a second domain would be a second folder.
+- Every name is an output of `module.naming`; no `"rg-${var.organization_name}-..."` anywhere.
 - No `azd`, no apply from the agent, no secrets in git, no `provider.tf`, no superseded `resources/environments/` layout.
 
 Azure (from scripts, not from Terraform): `rg-acme-tfstate-dev`, storage account, container `tfstate`.
@@ -126,6 +145,14 @@ Acme wants a **chat application** in `dev`: a Container App serves the UI/API, a
 This is still the same pack: menu **1** once per resource type, then menu **2** once **per domain**, then menus **3–5** as in Scenario A. Do not invent a mega-module that owns Foundry plus Container Apps plus ACR — and do not collapse those domains into one stack either.
 
 Ground every resource in **current** azurerm registry pages and Microsoft Learn. If azurerm cannot represent the Foundry **account** or **project**, use **azapi** with a comment that says why. Do not put API keys in tfvars; the chat app authenticates with **managed identity**.
+
+## A6. Menu 7 — new stamp
+
+A stamp replays A1 and A4 from a manifest: the domains, the modules in each and the reads between them, written once as `stamps/<name>/stamp.json` and validated before anything is scaffolded. Menu 7 asks the A4 questions once for the whole solution, creates the modules the manifest needs that `modules/` lacks, writes each domain stack through menu 2 in tier order, and records the instance in `stamp-decision.md` at the repository root. One instance per repository.
+
+Prompt: "Menu 7. Use the repository stamp at `stamps/<name>/stamp.json` for workload `webapp`, environments dev and prod, eastus, the current subscription, no region in the tfvars filename, layout per the convention."
+
+Expect: the decomposition table from `stamp.py render`, the list of modules to create, one menu 2 pass per domain with tier 1 output for each, then the offer of A5 for the created stacks. Stacks that already exist are reported, never rewritten. The pack catalog ships empty; the first entries come from engagements — see [references/stamps.md](stamps.md#contributing-a-catalog-entry).
 
 ## B1. One module per type
 
@@ -143,7 +170,7 @@ Create (or reuse) library modules under `modules/`, one primary Azure type each,
 | `container_app_environment` | `azurerm_container_app_environment` |
 | `container_app` | `azurerm_container_app` |
 
-Each module gets `providers.tf` with azurerm `>= 5.0.0, < 6.0.0`. Naming uses `organization_name` (example: `cae-acme-chat-dev`). Never apply from the skill.
+Each module gets `providers.tf` with azurerm `>= 5.0.0, < 6.0.0` and a validated `name` input; the stack renders the value (`module.naming.names.container_app_environment` = `cae-acme-chat-dev` under the default convention). If `rules.json` lacks a type (a new Foundry resource, say), the agent looks up its Azure rule on Microsoft Learn and reports that the pack needs the entry rather than guessing. Never apply from the skill.
 
 ## B2. One stack per domain
 
@@ -157,25 +184,18 @@ This scenario takes the default **`per-type`** resource group layout, so those n
 | 3 | `resources/ai-foundry/` | `rg-acme-chat-aif-dev` | `resource_group`, Foundry account, project, model deployment (new catalog row) |
 | 4 | `resources/container-apps/` | `rg-acme-chat-aca-dev` | `resource_group`, `container_app_environment`, `container_app` |
 
-`ai-foundry` is not in the shipped catalog — add it as a row, with its own `rg_segment` (`aif`), rather than folding Foundry into `container-apps`.
+`ai-foundry` is not in the shipped catalog — add it to `domains` in `modules/naming/convention.json` with its own `rg_segment` (`aif`), bump the convention `revision`, and note it in `naming-decision.md`, rather than folding Foundry into `container-apps`.
 
-Every stack sets `resource = "chat"` in its tfvars, so each derives the others' names — including which RG an upstream resource sits in. `container-apps/data.tf` reads its upstreams:
+Every stack sets `resource = "chat"` in its tfvars and instantiates `module "naming"`, so each renders the others' names — including which RG an upstream resource sits in. `container-apps/data.tf` reads its upstreams:
 
 ```hcl
-locals {
-  # keys are domain folder names — quote them, hyphens are not bare identifiers
-  upstream_rg = {
-    "container-registry" = "rg-${var.organization_name}-${var.resource}-acr-${var.environment}"
-  }
-}
-
 data "azurerm_container_registry" "this" {
-  name                = "cr${var.organization_name}${var.resource}${var.environment}"
-  resource_group_name = local.upstream_rg["container-registry"]
+  name                = module.naming.names.container_registry            # cracmechatdev
+  resource_group_name = module.naming.resource_group["container-registry"] # rg-acme-chat-acr-dev
 }
 ```
 
-Wire modules with relative `source` (`../../modules/<name>`). Pass `location = "eastus"` into every module block.
+Wire modules with relative `source` (`../../modules/<name>`). Pass `location = "eastus"` into the naming module and every module block.
 
 **Watch the no-exceptions rule.** If azurerm exposes no data source for the Foundry project, the resources that depend on it move into `resources/ai-foundry/` — do **not** add `terraform_remote_state`. Role assignments granting the Container App's identity Foundry access belong in whichever stack can see both sides through data blocks; query **current** Learn docs for the built-in role, do not hard-code a guess.
 
@@ -206,7 +226,7 @@ Use this when the consumer **already has** `modules/` written against azurerm 3.
 - Pin `azurerm` to unbounded `latest` or drop the `< 6.0.0` ceiling.
 - Vendor or bump Azure Verified Modules (AVM) to dodge the parent constraint.
 - Run `terraform apply` or `terraform destroy`.
-- “Fix” naming (`organization_name` pattern) unless you ask — default scope is **pins + schema**.
+- Touch naming unless you ask for its **naming adoption** step — default scope is **pins + schema**. That step converts a module to take `name` from `modules/naming`, and only after menu 0 has captured the repository's live convention; every converted stack must then plan with **no changes**.
 
 ## C1. Invoke it
 

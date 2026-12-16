@@ -1,0 +1,1070 @@
+{
+  "schema_version": 1,
+  "source": "https://learn.microsoft.com/azure/azure-resource-manager/management/resource-name-rules",
+  "note": "Azure constraints per type key. Pack-owned: override abbreviations in convention.json, never here. Regexes are RE2-safe. `allowed` selects the strip pattern the naming module applies before validation. Entries with a `note` were not on the Learn page and use a conservative rule.",
+  "types": {
+    "resource_group": {
+      "abbr": "rg",
+      "azure_type": "Microsoft.Resources/resourceGroups",
+      "scope": "subscription",
+      "min_length": 1,
+      "max_length": 90,
+      "allowed": "alnum_hyphen_underscore_period_paren",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9_.()-]*[a-zA-Z0-9_()-]$"
+    },
+    "user_assigned_identity": {
+      "abbr": "id",
+      "azure_type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+      "scope": "resource-group",
+      "min_length": 3,
+      "max_length": 128,
+      "allowed": "alnum_hyphen_underscore",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$"
+    },
+    "log_analytics_workspace": {
+      "abbr": "log",
+      "azure_type": "Microsoft.OperationalInsights/workspaces",
+      "scope": "resource-group",
+      "min_length": 4,
+      "max_length": 63,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
+    },
+    "application_insights": {
+      "abbr": "appi",
+      "azure_type": "Microsoft.Insights/components",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 260,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9_.-]*[a-zA-Z0-9_-]$"
+    },
+    "monitor_action_group": {
+      "abbr": "ag",
+      "azure_type": "Microsoft.Insights/actionGroups",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 260,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9_.-]*[a-zA-Z0-9_-]$"
+    },
+    "automation_account": {
+      "abbr": "aa",
+      "azure_type": "Microsoft.Automation/automationAccounts",
+      "scope": "resource-group",
+      "min_length": 6,
+      "max_length": 50,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
+    },
+    "recovery_services_vault": {
+      "abbr": "rsv",
+      "azure_type": "Microsoft.RecoveryServices/vaults",
+      "scope": "resource-group",
+      "min_length": 2,
+      "max_length": 50,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z][a-zA-Z0-9-]*$"
+    },
+    "backup_vault": {
+      "abbr": "bvault",
+      "azure_type": "Microsoft.DataProtection/backupVaults",
+      "scope": "resource-group",
+      "min_length": 2,
+      "max_length": 50,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z][a-zA-Z0-9-]*$"
+    },
+    "grafana": {
+      "abbr": "amg",
+      "azure_type": "Microsoft.Dashboard/grafana",
+      "scope": "global",
+      "min_length": 2,
+      "max_length": 23,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z]([a-zA-Z0-9-]*[a-zA-Z0-9])?$",
+      "note": "Not on the Learn rules page; conservative rule, confirm against current docs before relying on the limit."
+    },
+    "purview_account": {
+      "abbr": "pview",
+      "azure_type": "Microsoft.Purview/accounts",
+      "scope": "global",
+      "min_length": 3,
+      "max_length": 63,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z]([a-zA-Z0-9-]*[a-zA-Z0-9])?$",
+      "note": "Not on the Learn rules page; conservative rule, confirm against current docs before relying on the limit."
+    },
+    "virtual_network": {
+      "abbr": "vnet",
+      "azure_type": "Microsoft.Network/virtualNetworks",
+      "scope": "resource-group",
+      "min_length": 2,
+      "max_length": 64,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "subnet": {
+      "abbr": "snet",
+      "azure_type": "Microsoft.Network/virtualNetworks/subnets",
+      "scope": "parent",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "virtual_network_peering": {
+      "abbr": "peer",
+      "azure_type": "Microsoft.Network/virtualNetworks/virtualNetworkPeerings",
+      "scope": "parent",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "network_security_group": {
+      "abbr": "nsg",
+      "azure_type": "Microsoft.Network/networkSecurityGroups",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "application_security_group": {
+      "abbr": "asg",
+      "azure_type": "Microsoft.Network/applicationSecurityGroups",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "route_table": {
+      "abbr": "rt",
+      "azure_type": "Microsoft.Network/routeTables",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "public_ip": {
+      "abbr": "pip",
+      "azure_type": "Microsoft.Network/publicIPAddresses",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "public_ip_prefix": {
+      "abbr": "ippre",
+      "azure_type": "Microsoft.Network/publicIPPrefixes",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "network_interface": {
+      "abbr": "nic",
+      "azure_type": "Microsoft.Network/networkInterfaces",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "nat_gateway": {
+      "abbr": "ng",
+      "azure_type": "Microsoft.Network/natGateways",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$",
+      "note": "Not on the Learn rules page; conservative rule, confirm against current docs before relying on the limit."
+    },
+    "private_endpoint": {
+      "abbr": "pep",
+      "azure_type": "Microsoft.Network/privateEndpoints",
+      "scope": "resource-group",
+      "min_length": 2,
+      "max_length": 64,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "private_link_service": {
+      "abbr": "pl",
+      "azure_type": "Microsoft.Network/privateLinkServices",
+      "scope": "resource-group",
+      "min_length": 2,
+      "max_length": 64,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "load_balancer_internal": {
+      "abbr": "lbi",
+      "azure_type": "Microsoft.Network/loadBalancers",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "load_balancer_external": {
+      "abbr": "lbe",
+      "azure_type": "Microsoft.Network/loadBalancers",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "application_gateway": {
+      "abbr": "agw",
+      "azure_type": "Microsoft.Network/applicationGateways",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "web_application_firewall_policy": {
+      "abbr": "waf",
+      "azure_type": "Microsoft.Network/ApplicationGatewayWebApplicationFirewallPolicies",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$",
+      "note": "Not on the Learn rules page; conservative rule, confirm against current docs before relying on the limit."
+    },
+    "firewall": {
+      "abbr": "afw",
+      "azure_type": "Microsoft.Network/azureFirewalls",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "firewall_policy": {
+      "abbr": "afwp",
+      "azure_type": "Microsoft.Network/firewallPolicies",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "ip_group": {
+      "abbr": "ipg",
+      "azure_type": "Microsoft.Network/ipGroups",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$",
+      "note": "Not on the Learn rules page; conservative rule, confirm against current docs before relying on the limit."
+    },
+    "bastion_host": {
+      "abbr": "bas",
+      "azure_type": "Microsoft.Network/bastionHosts",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "virtual_network_gateway": {
+      "abbr": "vgw",
+      "azure_type": "Microsoft.Network/virtualNetworkGateways",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "local_network_gateway": {
+      "abbr": "lgw",
+      "azure_type": "Microsoft.Network/localNetworkGateways",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "vpn_gateway": {
+      "abbr": "vpng",
+      "azure_type": "Microsoft.Network/vpnGateways",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "virtual_network_gateway_connection": {
+      "abbr": "con",
+      "azure_type": "Microsoft.Network/connections",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "express_route_circuit": {
+      "abbr": "erc",
+      "azure_type": "Microsoft.Network/expressRouteCircuits",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "virtual_wan": {
+      "abbr": "vwan",
+      "azure_type": "Microsoft.Network/virtualWans",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "virtual_hub": {
+      "abbr": "vhub",
+      "azure_type": "Microsoft.Network/virtualHubs",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$",
+      "note": "Not on the Learn rules page; conservative rule, confirm against current docs before relying on the limit."
+    },
+    "network_watcher": {
+      "abbr": "nw",
+      "azure_type": "Microsoft.Network/networkWatchers",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "private_dns_resolver": {
+      "abbr": "dnspr",
+      "azure_type": "Microsoft.Network/dnsResolvers",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_-]*[a-zA-Z0-9])?$"
+    },
+    "traffic_manager_profile": {
+      "abbr": "traf",
+      "azure_type": "Microsoft.Network/trafficManagerProfiles",
+      "scope": "global",
+      "min_length": 1,
+      "max_length": 63,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
+    },
+    "front_door": {
+      "abbr": "afd",
+      "azure_type": "Microsoft.Cdn/profiles",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 260,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
+    },
+    "front_door_endpoint": {
+      "abbr": "fde",
+      "azure_type": "Microsoft.Cdn/profiles/afdEndpoints",
+      "scope": "global",
+      "min_length": 1,
+      "max_length": 50,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$",
+      "note": "Not on the Learn rules page; conservative rule, confirm against current docs before relying on the limit."
+    },
+    "cdn_profile": {
+      "abbr": "cdnp",
+      "azure_type": "Microsoft.Cdn/profiles",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 260,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
+    },
+    "key_vault": {
+      "abbr": "kv",
+      "azure_type": "Microsoft.KeyVault/vaults",
+      "scope": "global",
+      "min_length": 3,
+      "max_length": 24,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z](-?[a-zA-Z0-9])*$"
+    },
+    "key_vault_managed_hsm": {
+      "abbr": "kvmhsm",
+      "azure_type": "Microsoft.KeyVault/managedHSMs",
+      "scope": "global",
+      "min_length": 3,
+      "max_length": 24,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z](-?[a-zA-Z0-9])*$",
+      "note": "Not on the Learn rules page; conservative rule, confirm against current docs before relying on the limit."
+    },
+    "storage_account": {
+      "abbr": "st",
+      "azure_type": "Microsoft.Storage/storageAccounts",
+      "scope": "global",
+      "min_length": 3,
+      "max_length": 24,
+      "allowed": "alnum",
+      "lowercase": true,
+      "regex": "^[a-z0-9]+$"
+    },
+    "storage_share": {
+      "abbr": "share",
+      "azure_type": "Microsoft.Storage/storageAccounts/fileServices/shares",
+      "scope": "parent",
+      "min_length": 3,
+      "max_length": 63,
+      "allowed": "alnum_hyphen",
+      "lowercase": true,
+      "regex": "^[a-z0-9](-?[a-z0-9])*$"
+    },
+    "container_registry": {
+      "abbr": "cr",
+      "azure_type": "Microsoft.ContainerRegistry/registries",
+      "scope": "global",
+      "min_length": 5,
+      "max_length": 50,
+      "allowed": "alnum",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]+$"
+    },
+    "kubernetes_cluster": {
+      "abbr": "aks",
+      "azure_type": "Microsoft.ContainerService/managedClusters",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 63,
+      "allowed": "alnum_hyphen_underscore",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_-]*[a-zA-Z0-9])?$"
+    },
+    "container_app_environment": {
+      "abbr": "cae",
+      "azure_type": "Microsoft.App/managedEnvironments",
+      "scope": "resource-group",
+      "min_length": 2,
+      "max_length": 32,
+      "allowed": "alnum_hyphen",
+      "lowercase": true,
+      "regex": "^[a-z](-?[a-z0-9])*$",
+      "note": "Not on the Learn rules page; conservative rule, confirm against current docs before relying on the limit."
+    },
+    "container_app": {
+      "abbr": "ca",
+      "azure_type": "Microsoft.App/containerApps",
+      "scope": "resource-group",
+      "min_length": 2,
+      "max_length": 32,
+      "allowed": "alnum_hyphen",
+      "lowercase": true,
+      "regex": "^[a-z]([a-z0-9-]*[a-z0-9])?$"
+    },
+    "container_app_job": {
+      "abbr": "caj",
+      "azure_type": "Microsoft.App/jobs",
+      "scope": "resource-group",
+      "min_length": 2,
+      "max_length": 32,
+      "allowed": "alnum_hyphen",
+      "lowercase": true,
+      "regex": "^[a-z]([a-z0-9-]*[a-z0-9])?$",
+      "note": "Not on the Learn rules page; conservative rule, confirm against current docs before relying on the limit."
+    },
+    "container_group": {
+      "abbr": "ci",
+      "azure_type": "Microsoft.ContainerInstance/containerGroups",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 63,
+      "allowed": "alnum_hyphen",
+      "lowercase": true,
+      "regex": "^[a-z0-9](-?[a-z0-9])*$"
+    },
+    "service_plan": {
+      "abbr": "asp",
+      "azure_type": "Microsoft.Web/serverFarms",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 60,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
+    },
+    "web_app": {
+      "abbr": "app",
+      "azure_type": "Microsoft.Web/sites",
+      "scope": "global",
+      "min_length": 2,
+      "max_length": 60,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
+    },
+    "function_app": {
+      "abbr": "func",
+      "azure_type": "Microsoft.Web/sites",
+      "scope": "global",
+      "min_length": 2,
+      "max_length": 60,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
+    },
+    "static_web_app": {
+      "abbr": "stapp",
+      "azure_type": "Microsoft.Web/staticSites",
+      "scope": "global",
+      "min_length": 1,
+      "max_length": 40,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$",
+      "note": "Not on the Learn rules page; conservative rule, confirm against current docs before relying on the limit."
+    },
+    "virtual_machine": {
+      "abbr": "vm",
+      "azure_type": "Microsoft.Compute/virtualMachines",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 64,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$",
+      "note": "Resource name limit. The Windows computer name is limited to 15 characters \u2014 set computer_name explicitly or add a shorter per-type order for Windows VMs."
+    },
+    "virtual_machine_scale_set": {
+      "abbr": "vmss",
+      "azure_type": "Microsoft.Compute/virtualMachineScaleSets",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 64,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$",
+      "note": "Resource name limit; Windows computer name prefix is 9 characters \u2014 set computer_name_prefix explicitly."
+    },
+    "managed_disk": {
+      "abbr": "disk",
+      "azure_type": "Microsoft.Compute/disks",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9_-]+$"
+    },
+    "os_disk": {
+      "abbr": "osdisk",
+      "azure_type": "Microsoft.Compute/disks",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9_-]+$"
+    },
+    "disk_encryption_set": {
+      "abbr": "des",
+      "azure_type": "Microsoft.Compute/diskEncryptionSets",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9_-]+$"
+    },
+    "availability_set": {
+      "abbr": "avail",
+      "azure_type": "Microsoft.Compute/availabilitySets",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "proximity_placement_group": {
+      "abbr": "ppg",
+      "azure_type": "Microsoft.Compute/proximityPlacementGroups",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$",
+      "note": "Not on the Learn rules page; conservative rule, confirm against current docs before relying on the limit."
+    },
+    "snapshot": {
+      "abbr": "snap",
+      "azure_type": "Microsoft.Compute/snapshots",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "shared_image_gallery": {
+      "abbr": "gal",
+      "azure_type": "Microsoft.Compute/galleries",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 80,
+      "allowed": "alnum_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.]*[a-zA-Z0-9])?$"
+    },
+    "ssh_public_key": {
+      "abbr": "sshkey",
+      "azure_type": "Microsoft.Compute/sshPublicKeys",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 128,
+      "allowed": "alnum_hyphen_underscore",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9_-]+$",
+      "note": "Not on the Learn rules page; conservative rule, confirm against current docs before relying on the limit."
+    },
+    "batch_account": {
+      "abbr": "ba",
+      "azure_type": "Microsoft.Batch/batchAccounts",
+      "scope": "region",
+      "min_length": 3,
+      "max_length": 24,
+      "allowed": "alnum",
+      "lowercase": true,
+      "regex": "^[a-z0-9]+$"
+    },
+    "communication_service": {
+      "abbr": "acs",
+      "azure_type": "Microsoft.Communication/communicationServices",
+      "scope": "global",
+      "min_length": 1,
+      "max_length": 63,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
+    },
+    "mssql_server": {
+      "abbr": "sql",
+      "azure_type": "Microsoft.Sql/servers",
+      "scope": "global",
+      "min_length": 1,
+      "max_length": 63,
+      "allowed": "alnum_hyphen",
+      "lowercase": true,
+      "regex": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
+    },
+    "mssql_database": {
+      "abbr": "sqldb",
+      "azure_type": "Microsoft.Sql/servers/databases",
+      "scope": "parent",
+      "min_length": 1,
+      "max_length": 128,
+      "allowed": "alnum_hyphen_underscore",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9_-]+$"
+    },
+    "mssql_elasticpool": {
+      "abbr": "sqlep",
+      "azure_type": "Microsoft.Sql/servers/elasticPools",
+      "scope": "parent",
+      "min_length": 1,
+      "max_length": 128,
+      "allowed": "alnum_hyphen_underscore",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9_-]+$"
+    },
+    "mssql_managed_instance": {
+      "abbr": "sqlmi",
+      "azure_type": "Microsoft.Sql/managedInstances",
+      "scope": "global",
+      "min_length": 1,
+      "max_length": 63,
+      "allowed": "alnum_hyphen",
+      "lowercase": true,
+      "regex": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
+    },
+    "postgresql_flexible_server": {
+      "abbr": "pgsql",
+      "azure_type": "Microsoft.DBforPostgreSQL/flexibleServers",
+      "scope": "global",
+      "min_length": 3,
+      "max_length": 63,
+      "allowed": "alnum_hyphen",
+      "lowercase": true,
+      "regex": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
+    },
+    "mysql_flexible_server": {
+      "abbr": "mysql",
+      "azure_type": "Microsoft.DBforMySQL/flexibleServers",
+      "scope": "global",
+      "min_length": 3,
+      "max_length": 63,
+      "allowed": "alnum_hyphen",
+      "lowercase": true,
+      "regex": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
+    },
+    "cosmosdb_account": {
+      "abbr": "cosmos",
+      "azure_type": "Microsoft.DocumentDB/databaseAccounts",
+      "scope": "global",
+      "min_length": 3,
+      "max_length": 44,
+      "allowed": "alnum_hyphen",
+      "lowercase": true,
+      "regex": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "redis_cache": {
+      "abbr": "redis",
+      "azure_type": "Microsoft.Cache/Redis",
+      "scope": "global",
+      "min_length": 1,
+      "max_length": 63,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9](-?[a-zA-Z0-9])*$"
+    },
+    "ai_services": {
+      "abbr": "ais",
+      "azure_type": "Microsoft.CognitiveServices/accounts",
+      "scope": "global",
+      "min_length": 2,
+      "max_length": 64,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$",
+      "note": "Learn lists resource-group scope; the custom subdomain (usually the name) is globally unique, so treated as global."
+    },
+    "ai_foundry": {
+      "abbr": "aif",
+      "azure_type": "Microsoft.CognitiveServices/accounts",
+      "scope": "global",
+      "min_length": 2,
+      "max_length": 64,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$",
+      "note": "kind AIServices. Custom subdomain is globally unique, so treated as global."
+    },
+    "ai_foundry_project": {
+      "abbr": "proj",
+      "azure_type": "Microsoft.CognitiveServices/accounts/projects",
+      "scope": "parent",
+      "min_length": 2,
+      "max_length": 64,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$",
+      "note": "Not on the Learn rules page; conservative rule, confirm against current docs before relying on the limit."
+    },
+    "openai": {
+      "abbr": "oai",
+      "azure_type": "Microsoft.CognitiveServices/accounts",
+      "scope": "global",
+      "min_length": 2,
+      "max_length": 64,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$",
+      "note": "kind OpenAI. Custom subdomain is globally unique, so treated as global."
+    },
+    "machine_learning_workspace": {
+      "abbr": "mlw",
+      "azure_type": "Microsoft.MachineLearningServices/workspaces",
+      "scope": "resource-group",
+      "min_length": 3,
+      "max_length": 33,
+      "allowed": "alnum_hyphen_underscore",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9_-]+$"
+    },
+    "search_service": {
+      "abbr": "srch",
+      "azure_type": "Microsoft.Search/searchServices",
+      "scope": "global",
+      "min_length": 2,
+      "max_length": 60,
+      "allowed": "alnum_hyphen",
+      "lowercase": true,
+      "regex": "^[a-z0-9]{2}(-?[a-z0-9])*$",
+      "note": "Not on the Learn rules page; conservative rule, confirm against current docs before relying on the limit."
+    },
+    "bot_service": {
+      "abbr": "bot",
+      "azure_type": "Microsoft.BotService/botServices",
+      "scope": "global",
+      "min_length": 2,
+      "max_length": 64,
+      "allowed": "alnum_hyphen_underscore",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_-]*[a-zA-Z0-9])?$",
+      "note": "Not on the Learn rules page; conservative rule, confirm against current docs before relying on the limit."
+    },
+    "data_factory": {
+      "abbr": "adf",
+      "azure_type": "Microsoft.DataFactory/factories",
+      "scope": "global",
+      "min_length": 3,
+      "max_length": 63,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
+    },
+    "databricks_workspace": {
+      "abbr": "dbw",
+      "azure_type": "Microsoft.Databricks/workspaces",
+      "scope": "resource-group",
+      "min_length": 3,
+      "max_length": 64,
+      "allowed": "alnum_hyphen_underscore",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9_-]+$"
+    },
+    "synapse_workspace": {
+      "abbr": "synw",
+      "azure_type": "Microsoft.Synapse/workspaces",
+      "scope": "global",
+      "min_length": 1,
+      "max_length": 50,
+      "allowed": "alnum_hyphen",
+      "lowercase": true,
+      "regex": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
+    },
+    "kusto_cluster": {
+      "abbr": "dec",
+      "azure_type": "Microsoft.Kusto/clusters",
+      "scope": "global",
+      "min_length": 4,
+      "max_length": 22,
+      "allowed": "alnum",
+      "lowercase": true,
+      "regex": "^[a-z][a-z0-9]*$"
+    },
+    "stream_analytics_job": {
+      "abbr": "asa",
+      "azure_type": "Microsoft.StreamAnalytics/streamingjobs",
+      "scope": "resource-group",
+      "min_length": 3,
+      "max_length": 63,
+      "allowed": "alnum_hyphen_underscore",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9_-]+$"
+    },
+    "eventhub_namespace": {
+      "abbr": "evhns",
+      "azure_type": "Microsoft.EventHub/namespaces",
+      "scope": "global",
+      "min_length": 6,
+      "max_length": 50,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
+    },
+    "eventgrid_topic": {
+      "abbr": "evgt",
+      "azure_type": "Microsoft.EventGrid/topics",
+      "scope": "region",
+      "min_length": 3,
+      "max_length": 50,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9-]+$"
+    },
+    "eventgrid_domain": {
+      "abbr": "evgd",
+      "azure_type": "Microsoft.EventGrid/domains",
+      "scope": "resource-group",
+      "min_length": 3,
+      "max_length": 50,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9-]+$"
+    },
+    "iothub": {
+      "abbr": "iot",
+      "azure_type": "Microsoft.Devices/IotHubs",
+      "scope": "global",
+      "min_length": 3,
+      "max_length": 50,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9-]*[a-zA-Z0-9]$"
+    },
+    "api_management": {
+      "abbr": "apim",
+      "azure_type": "Microsoft.ApiManagement/service",
+      "scope": "global",
+      "min_length": 1,
+      "max_length": 50,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
+    },
+    "servicebus_namespace": {
+      "abbr": "sbns",
+      "azure_type": "Microsoft.ServiceBus/namespaces",
+      "scope": "global",
+      "min_length": 6,
+      "max_length": 50,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
+    },
+    "logic_app": {
+      "abbr": "logic",
+      "azure_type": "Microsoft.Logic/workflows",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 43,
+      "allowed": "alnum_hyphen_underscore_period_paren",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9_.()-]+$"
+    },
+    "app_configuration": {
+      "abbr": "appcs",
+      "azure_type": "Microsoft.AppConfiguration/configurationStores",
+      "scope": "global",
+      "min_length": 5,
+      "max_length": 50,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9](-{0,2}[a-zA-Z0-9])*$"
+    },
+    "signalr": {
+      "abbr": "sigr",
+      "azure_type": "Microsoft.SignalRService/signalR",
+      "scope": "global",
+      "min_length": 3,
+      "max_length": 63,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
+    },
+    "web_pubsub": {
+      "abbr": "wps",
+      "azure_type": "Microsoft.SignalRService/webPubSub",
+      "scope": "global",
+      "min_length": 3,
+      "max_length": 63,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z]([a-zA-Z0-9-]*[a-zA-Z0-9])?$",
+      "note": "Not on the Learn rules page; conservative rule, confirm against current docs before relying on the limit."
+    },
+    "notification_hub_namespace": {
+      "abbr": "ntfns",
+      "azure_type": "Microsoft.NotificationHubs/namespaces",
+      "scope": "global",
+      "min_length": 6,
+      "max_length": 50,
+      "allowed": "alnum_hyphen",
+      "lowercase": false,
+      "regex": "^[a-zA-Z]([a-zA-Z0-9-]*[a-zA-Z0-9])?$"
+    },
+    "maps_account": {
+      "abbr": "map",
+      "azure_type": "Microsoft.Maps/accounts",
+      "scope": "resource-group",
+      "min_length": 1,
+      "max_length": 98,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$"
+    },
+    "virtual_desktop_host_pool": {
+      "abbr": "vdpool",
+      "azure_type": "Microsoft.DesktopVirtualization/hostPools",
+      "scope": "resource-group",
+      "min_length": 3,
+      "max_length": 64,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "virtual_desktop_workspace": {
+      "abbr": "vdws",
+      "azure_type": "Microsoft.DesktopVirtualization/workspaces",
+      "scope": "resource-group",
+      "min_length": 3,
+      "max_length": 64,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$"
+    },
+    "virtual_desktop_application_group": {
+      "abbr": "vdag",
+      "azure_type": "Microsoft.DesktopVirtualization/applicationGroups",
+      "scope": "resource-group",
+      "min_length": 3,
+      "max_length": 64,
+      "allowed": "alnum_hyphen_underscore_period",
+      "lowercase": false,
+      "regex": "^[a-zA-Z0-9]([a-zA-Z0-9_.-]*[a-zA-Z0-9_])?$",
+      "note": "Not on the Learn rules page; conservative rule, confirm against current docs before relying on the limit."
+    }
+  }
+}

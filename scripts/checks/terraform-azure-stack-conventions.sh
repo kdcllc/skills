@@ -67,7 +67,7 @@ require_string "$RG_LAYOUT" 'resource_group_layout'
 
 require_string "$STACK_MAIN" 'ONE DOMAIN PER STACK'
 require_string "$STACK_DATA" 'terraform_remote_state'
-require_string "$STACK_DATA" 'upstream_rg'
+require_string "$STACK_DATA" 'module.naming.resource_group'
 require_string "$STACK_TFVARS" 'envs/dev.tfvars'
 require_string "$STACK_DECISION" 'resource_group_layout'
 

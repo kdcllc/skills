@@ -1,0 +1,57 @@
+name: terraform-azure
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'skills/terraform-azure/**'
+      - 'skills/terraform-azure-modules/**'
+      - 'scripts/terraform-azure/**'
+      - 'scripts/checks/terraform-azure-*.sh'
+      - '.github/workflows/terraform-azure.yml'
+  pull_request:
+    paths:
+      - 'skills/terraform-azure/**'
+      - 'skills/terraform-azure-modules/**'
+      - 'scripts/terraform-azure/**'
+      - 'scripts/checks/terraform-azure-*.sh'
+      - '.github/workflows/terraform-azure.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  naming-and-stamps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.15.8
+          terraform_wrapper: false
+
+      # The naming module ships as real Terraform that consumers copy verbatim;
+      # its own tests prove the default convention and the engine.
+      - name: Test naming module template
+        working-directory: skills/terraform-azure/assets/templates/naming
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false -input=false
+          terraform validate
+          terraform test
+
+      - name: Test stamp validator
+        run: python3 skills/terraform-azure/scripts/stamp.py self-test
+
+      - name: Resource-type table matches rules.json
+        run: python3 scripts/terraform-azure/render-rules-table.py --check skills/terraform-azure-modules/references/reference.md
+
+      - name: terraform-azure guards
+        env:
+          TF_AZURE_TEST_NAMING: '1'
+        run: |
+          for check in scripts/checks/terraform-azure-*.sh; do
+            bash "$check" "$PWD"
+          done
