@@ -1,3 +1,4 @@
+_kit/budget-stats.sh
 _kit/log-spawn.sh
 _kit/memory.sh
 _kit/trace-lint.sh

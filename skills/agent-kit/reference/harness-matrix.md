@@ -97,7 +97,7 @@ Telemetry only: the hooks observe stops and never steer. Hook events and config 
 
 Windows note: per-harness CLI availability on Windows is unverified — the loop
 drivers assume the harness CLI runs natively where invoked. **Kit tools** (`bin/emit.*`,
-`_kit/memory.*`, `_kit/log-spawn.*`, `_kit/trace-lint.*`, `_kit/kit-guard.*` on `flags.kit_guard` installs, `_kit/hook-log.*` on `flags.hook_telemetry` installs, and `_loop/loop.cmd` on loop installs) require **Git for Windows** when invoked from cmd
+`_kit/memory.*`, `_kit/log-spawn.*`, `_kit/trace-lint.*`, `_kit/budget-stats.*`, `_kit/kit-guard.*` on `flags.kit_guard` installs, `_kit/hook-log.*` on `flags.hook_telemetry` installs, and `_loop/loop.cmd` on loop installs) require **Git for Windows** when invoked from cmd
 or PowerShell via the `.cmd` launchers; inside Git Bash, call the `.sh` scripts with
 `bash` directly ([windows-launcher.md](windows-launcher.md)). Loop-specific Windows caveats are in [windows-launcher.md § Loop on Windows: known limitations](windows-launcher.md#loop-on-windows-known-limitations).
 

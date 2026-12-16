@@ -75,11 +75,11 @@ model.
 
 | Tier | scaffold | budget_tokens | context_cap (bytes) |
 |------|----------|---------------|---------------------|
-| `frontier` | {{SCAFFOLD_FRONTIER}} | 40000 | 12000 |
-| `light` | {{SCAFFOLD_LIGHT}} | 20000 | 10000 |
+| `frontier` | {{SCAFFOLD_FRONTIER}} | 40000 | 6000 |
+| `light` | {{SCAFFOLD_LIGHT}} | 20000 | 15000 |
 | `fast` | {{SCAFFOLD_FAST}} | 4000 | 2000 |
 
-The numbers are provisional defaults derived from logged spawns (method in the agent-kit `reference/freehand.md`). `log-spawn.sh` only warns when a spawn exceeds them; it never blocks. `scaffold` comes from the optional answers key `scaffold: {frontier, light, fast}` (`thin|full`; default thin/full/full).
+The numbers are provisional defaults derived from logged spawns (method in the agent-kit `reference/freehand.md`). `log-spawn.sh` only warns when a spawn exceeds them; it never blocks. `scaffold` comes from the optional answers key `scaffold: {frontier, light, fast}` (`thin|full`; default full/full/full).
 
 ## Fallback chains
 

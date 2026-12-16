@@ -248,11 +248,11 @@ The map also carries a `## Dispatch budgets` table with a `scaffold` column and 
 
 | Tier | scaffold (default) | budget_tokens | context_cap (bytes) |
 |------|--------------------|---------------|---------------------|
-| `frontier` | `thin` | 40000 | 12000 |
-| `light` | `full` | 20000 | 10000 |
+| `frontier` | `full` | 40000 | 6000 |
+| `light` | `full` | 20000 | 15000 |
 | `fast` | `full` | 4000 | 2000 |
 
-The numbers are provisional defaults derived from logged spawns, and `log-spawn.sh` only warns when a spawn exceeds them; it never blocks. `scaffold` comes from the optional answers key `scaffold: {frontier, light, fast}` (`thin|full`; default thin/full/full): a bad value makes emit exit 3, and `frontier: full` gives a warning. The emitted `dispatch-budget` skill explains how to use these in each context package (`## Budget`, `## Context contract`). Derivation and the FreeHand sources: [`reference/freehand.md`](../../../skills/agent-kit/reference/freehand.md).
+The numbers are provisional defaults derived from logged spawns, and `log-spawn.sh` only warns when a spawn exceeds them; it never blocks. `scaffold` comes from the optional answers key `scaffold: {frontier, light, fast}` (`thin|full`; default full/full/full, with `thin` a frontier opt-in): a bad value makes emit exit 3, and the only warning is on `emit.sh --upgrade` of a 2.6.x install whose answers set frontier to `thin`. `_kit/budget-stats.sh` derives per-tier budget suggestions from your orchestration logs. The emitted `dispatch-budget` skill explains how to use these in each context package (`## Budget`, `## Context contract`). Derivation and the FreeHand sources: [`reference/freehand.md`](../../../skills/agent-kit/reference/freehand.md).
 
 ### Per-tier fallback chains
 
@@ -404,7 +404,7 @@ Never copy model IDs from kit documentation without checking — IDs rotate freq
 - [`skills/agent-kit/templates/agents/implementer.md`](../../../skills/agent-kit/templates/agents/implementer.md) — implementer rules, write fence, test ladder, regression proofs, terminal spawn
 - [`skills/agent-kit/templates/agents/test-writer.md`](../../../skills/agent-kit/templates/agents/test-writer.md) — test writer coverage rules, mocking, write fence, regression proofs
 - [`skills/agent-kit/templates/agents/terminal.md`](../../../skills/agent-kit/templates/agents/terminal.md) — terminal command runner, output isolation, ≤ 2 KB `Result`, one-call waits
-- [`skills/agent-kit/templates/agents/diagnostician.md`](../../../skills/agent-kit/templates/agents/diagnostician.md) — diagnostician role, report format, routing
+- [`skills/agent-kit/templates/agents/diagnostician.md`](../../../skills/agent-kit/templates/agents/diagnostician.md) — diagnostician role and report format (routing lives in `task-criteria/reference/diagnostician-routing.md`)
 - [`skills/agent-kit/templates/models.map.md`](../../../skills/agent-kit/templates/models.map.md) — tier assignments, resolved models table, fallback chains, never-fall-up, fix-cycle rotation, cost ceiling, dispatch budgets, harness caveats
 - [`skills/agent-kit/reference/freehand.md`](../../../skills/agent-kit/reference/freehand.md) — FreeHand (arXiv 2612.02442v2, github.com/microsoft/FreeHand) and how the dispatch budget defaults were derived
 - [`skills/agent-kit/reference/harness-matrix.md`](../../../skills/agent-kit/reference/harness-matrix.md) — per-harness capabilities, Copilot ceiling, Cursor silent fallback, live model list

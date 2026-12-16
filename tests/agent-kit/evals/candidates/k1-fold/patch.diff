@@ -1,6 +1,6 @@
 diff -ruN a/templates/agents/test-writer.md b/templates/agents/test-writer.md
---- a/templates/agents/test-writer.md	2026-11-13 09:37:09.823737636 -0500
-+++ b/templates/agents/test-writer.md	2026-11-13 09:43:36.224072706 -0500
+--- a/templates/agents/test-writer.md	2026-12-16 08:34:49.586356741 -0500
++++ b/templates/agents/test-writer.md	2026-12-16 08:34:52.373010252 -0500
 @@ -1,6 +1,6 @@
  ---
  name: test-writer
@@ -10,8 +10,8 @@ diff -ruN a/templates/agents/test-writer.md b/templates/agents/test-writer.md
  effort: medium
  ---
 diff -ruN a/templates/ORCHESTRATION.md b/templates/ORCHESTRATION.md
---- a/templates/ORCHESTRATION.md	2026-11-13 09:37:09.822737633 -0500
-+++ b/templates/ORCHESTRATION.md	2026-11-13 09:37:16.082755064 -0500
+--- a/templates/ORCHESTRATION.md	2026-12-16 08:34:49.586197104 -0500
++++ b/templates/ORCHESTRATION.md	2026-12-16 08:34:58.014624908 -0500
 @@ -81,7 +81,7 @@
  ```mermaid
  flowchart LR
@@ -23,14 +23,14 @@ diff -ruN a/templates/ORCHESTRATION.md b/templates/ORCHESTRATION.md
      Orch -->|"context package"| Workers
 @@ -110,7 +110,7 @@
  
- Exception for re-checks: the evaluator is resumed with a delta prompt listing the applied fixes (Phase 4/5 deltas list the applied fixes plus every earlier required-fixes list); Phase 3 deltas quote newly written passages and Phase 3 attempt 3 is a fresh spawn per `reference/goal-revisions.md`. The implementer may be resumed for fix cycle 1 only (cycles 2–3
+ Exception for re-checks: the evaluator is resumed with a delta prompt listing the applied fixes (Phase 4/5 deltas list the applied fixes plus every earlier required-fixes list); Phase 3 deltas quote newly written passages and Phase 3 attempt 3 is a fresh spawn per `reference/goal-revisions.md`. Delta prompts still carry `## Budget` and `## Context contract`. The implementer may be resumed for fix cycle 1 only (cycles 2–3
  are fresh spawns) except a line-patch-only NEEDS FIXES verdict (every required fix
 -tagged `[line-patch]`) resumes the same executor (`implementer`/`test-writer`) in
 +tagged `[line-patch]`) resumes the same executor (`implementer`) in
  apply-verbatim mode on any cycle without model rotation, still counting toward the
  3-cycle limit and always re-evaluated. Fresh context remains the rule for first spawns.
  
-@@ -291,7 +291,7 @@
+@@ -292,7 +292,7 @@
  | `qa-evaluator` | Skeptical, user-perspective | Behavioral QA of user-facing surfaces | frontier, effort high |
  | `evidence-collector` | Evidence-only gatherer | Smoke + optional visual QA index (no verdicts) | light, effort medium |
  | `implementer` | Focused, checklist-driven | Implementation + fixes | light, effort medium |
@@ -39,7 +39,7 @@ diff -ruN a/templates/ORCHESTRATION.md b/templates/ORCHESTRATION.md
  | `terminal` | Compact command runner | Runs only the Bash or PowerShell command in its spawn prompt, under the harness's normal approval and sandbox settings — returns only the result the caller asked for | fast, effort low |
  | `diagnostician` | Analytical, diagnosis-only | Root-cause analysis after fix-cycle exhaustion — no code writes | frontier, effort xhigh |
  <!-- ENDIF models_pinned -->
-@@ -302,7 +302,7 @@
+@@ -303,7 +303,7 @@
  | `qa-evaluator` | Skeptical, user-perspective | Behavioral QA of user-facing surfaces |
  | `evidence-collector` | Evidence-only gatherer | Smoke + optional visual QA index (no verdicts) |
  | `implementer` | Focused, checklist-driven | Implementation + fixes |
@@ -48,7 +48,7 @@ diff -ruN a/templates/ORCHESTRATION.md b/templates/ORCHESTRATION.md
  | `terminal` | Compact command runner | Runs only the Bash or PowerShell command in its spawn prompt, under the harness's normal approval and sandbox settings — returns only the result the caller asked for |
  | `diagnostician` | Analytical, diagnosis-only | Root-cause analysis after fix-cycle exhaustion — no code writes |
  <!-- ENDIF !models_pinned -->
-@@ -470,7 +470,7 @@
+@@ -471,7 +471,7 @@
  only when read-only and no writer is in flight. The next group starts only after every
  member reaches task-evaluation PASS or PASS (with notes).
  
@@ -57,7 +57,7 @@ diff -ruN a/templates/ORCHESTRATION.md b/templates/ORCHESTRATION.md
    package includes the task file (including its Acceptance Criteria); record the pre-dispatch baseline first (Repository safety item 2)
  - Step 2: Receive completion report
  - Step 3: Launch evaluator — guarding tests need a regression proof (test-ladder § Regression proof) and the evaluator re-runs at least one.
-@@ -481,7 +481,7 @@
+@@ -482,7 +482,7 @@
    escalation; `escalate` (default) → escalate to the user with the ladder offered as
    option 1; REJECT → escalate to the user; `criteria-defect` routes at detection (winning over line-patch-only resume) per
    `reference/continuation-ladder.md`. A line-patch-only verdict (all fixes
@@ -66,7 +66,7 @@ diff -ruN a/templates/ORCHESTRATION.md b/templates/ORCHESTRATION.md
    mode on any cycle (fresh spawn on the same model when the harness cannot resume), skips
    rotation, counts
    toward the limit, and is always re-evaluated; any `[structural]` fix uses the normal
-@@ -613,7 +613,7 @@
+@@ -614,7 +614,7 @@
                  │
                  ▼ (implementation complete)
                  │
@@ -76,8 +76,8 @@ diff -ruN a/templates/ORCHESTRATION.md b/templates/ORCHESTRATION.md
                  ▼ (new + impacted tests pass)
                  │
 diff -ruN a/templates/skills/feature/reference/fix-cycles.md b/templates/skills/feature/reference/fix-cycles.md
---- a/templates/skills/feature/reference/fix-cycles.md	2026-11-13 09:37:09.824737638 -0500
-+++ b/templates/skills/feature/reference/fix-cycles.md	2026-11-13 09:37:16.082755064 -0500
+--- a/templates/skills/feature/reference/fix-cycles.md	2026-12-16 08:34:49.586708502 -0500
++++ b/templates/skills/feature/reference/fix-cycles.md	2026-12-16 08:34:52.373095573 -0500
 @@ -17,7 +17,7 @@
  
  ## Line-patch-only
@@ -88,8 +88,8 @@ diff -ruN a/templates/skills/feature/reference/fix-cycles.md b/templates/skills/
  ## Criteria-defect and bypass
  
 diff -ruN a/templates/skills/feature/SKILL.template.md b/templates/skills/feature/SKILL.template.md
---- a/templates/skills/feature/SKILL.template.md	2026-11-13 09:37:09.823737636 -0500
-+++ b/templates/skills/feature/SKILL.template.md	2026-11-13 09:37:16.080755059 -0500
+--- a/templates/skills/feature/SKILL.template.md	2026-12-16 08:34:49.586649193 -0500
++++ b/templates/skills/feature/SKILL.template.md	2026-12-16 08:34:52.373095573 -0500
 @@ -9,7 +9,7 @@
  # Feature (Feature Orchestrator)
  
@@ -118,8 +118,8 @@ diff -ruN a/templates/skills/feature/SKILL.template.md b/templates/skills/featur
     ("report lost, files verified"); absent ⇒ failed, respawn once. Never re-run when artifacts exist.
  3. Launch `evaluator` with task file, report, matching rule files, `{{IDE_DIR}}/skills/task-criteria/SKILL.md`; if read-only (evaluator.md `readonly` or refused shell), first spawn `terminal` per acceptance-criterion command and, when the task has guarding tests, one regression proof, attach output.
 diff -ruN a/templates/skills/feature/templates/task.md b/templates/skills/feature/templates/task.md
---- a/templates/skills/feature/templates/task.md	2026-11-13 09:37:09.824737638 -0500
-+++ b/templates/skills/feature/templates/task.md	2026-11-13 09:43:36.224072706 -0500
+--- a/templates/skills/feature/templates/task.md	2026-12-16 08:34:49.586930140 -0500
++++ b/templates/skills/feature/templates/task.md	2026-12-16 08:34:52.373095573 -0500
 @@ -21,7 +21,7 @@
                       #  numerics parse as YAML integers and break id comparisons;
                       #  corrective tasks use NN<letter> ids (e.g. 09a-fix-api)]
@@ -130,8 +130,8 @@ diff -ruN a/templates/skills/feature/templates/task.md b/templates/skills/featur
  # [whole-file is the default — small single-owner source files: the owner rewrites
  #  them wholesale and never assumes another agent will reconcile the result.
 diff -ruN a/templates/skills/goal-criteria/SKILL.template.md b/templates/skills/goal-criteria/SKILL.template.md
---- a/templates/skills/goal-criteria/SKILL.template.md	2026-11-13 09:37:09.824737638 -0500
-+++ b/templates/skills/goal-criteria/SKILL.template.md	2026-11-13 09:43:36.224072706 -0500
+--- a/templates/skills/goal-criteria/SKILL.template.md	2026-12-16 08:34:49.586962716 -0500
++++ b/templates/skills/goal-criteria/SKILL.template.md	2026-12-16 08:34:52.373095573 -0500
 @@ -40,10 +40,10 @@
     task consumes; rewrite semantics stated per owned file (`whole-file` is the default;
     `targeted-insertion` for large shared documents a task extends rather than rewrites).

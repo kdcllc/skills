@@ -97,12 +97,29 @@ when a non-kit file the previous manifest records is gone. Unanswered bootstrap 
 counted as warnings: `--check-answers` lists them (exit **3**).
 
 Optional `scaffold` (object `{frontier, light, fast}`, each `thin` or `full`): absent or
-missing sub-keys default to `thin` (frontier), `full` (light), `full` (fast); any other
+missing sub-keys default to `full` (frontier), `full` (light), `full` (fast); any other
 value ⇒ exit **3** (`scaffold.<tier> must be thin|full`), nothing written. Resolves the
 derived tokens `SCAFFOLD_FRONTIER`, `SCAFFOLD_LIGHT` and `SCAFFOLD_FAST`. Setting
-`scaffold.frontier` to `full` warns:
-`warning: scaffold.frontier is full; frontier roles get full procedural scaffolding (FreeHand crutch-to-cage: thin is the default for frontier models)`.
+`scaffold.frontier` to `thin` is an opt-in (the paired eval did not show it cheaper; see
+`reference/freehand.md` § Thin frontier eval). One warning, only on `--upgrade` of a manifest
+whose `kitVersion` is `2.6.*` with stored `scaffold.frontier` `thin` (2.6.0's answers template wrote it; the stored value is honoured, nothing is rewritten):
+`warning: scaffold.frontier is thin from a 2.6.x install; 2.7.0 now emits the short thin prompts (2.6.0's answers template wrote this value) - set scaffold.frontier to full or remove scaffold to keep the full prompts; see reference/freehand.md`
+In the paired eval thin passed 12/12 runs (full 11/12) but cost about 12% more ($25.33 against $22.58), so the effect is on cost, not correctness.
 The key round-trips in the manifest's `answers` snapshot on `--upgrade`.
+
+**INCLUDE marker** (valid only in `templates/agents/*.md`, on a line of its own, optional
+leading spaces): `<indent><!-- INCLUDE <skill>/reference/<file>.md :: <pointer sentence> -->`,
+where `<skill>` is a folder under `templates/skills/` and the sentence has no `-->` (it may
+start with list markup). The role's tier is fixed: `evaluator`, `qa-evaluator`,
+`diagnostician` → frontier; `implementer`, `test-writer`, `evidence-collector` → light;
+`terminal` → fast. When the harness is `codex`, or `scaffold.<tier>` is `full`, the whole
+marker line is replaced by the rendered reference file (IF, BOOTSTRAP and token resolution
+applied), byte for byte (trailing blank lines of the file included). Otherwise (thin, any other harness) it becomes one line:
+``<indent><pointer sentence> Read `<IDE_DIR>/skills/<skill>/reference/<file>.md`.``
+Templates without a marker emit unchanged. Errors, all exit **3** with nothing written and
+the agent template named on stderr: `include target missing: <skill>/reference/<file>.md`,
+`nested include not allowed: <file>` (the target contains a marker), `malformed include marker`
+(no ` :: ` or a bad path shape).
 
 ## Manifest
 
@@ -127,7 +144,7 @@ top-level key order is pinned (see Manifest); nested objects are ordinal-sorted.
 Windows launcher copied from `templates/tools/bash-launcher.cmd`. Invokes this
 script through Git for Windows Bash: `bin\emit.cmd --answers F --root DIR` (use
 forward slashes in path arguments). The emitter also writes the same launcher
-bytes to `_kit/memory.cmd`, `_kit/log-spawn.cmd`, `_kit/trace-lint.cmd`, `_kit/kit-guard.cmd` (when
+bytes to `_kit/memory.cmd`, `_kit/log-spawn.cmd`, `_kit/trace-lint.cmd`, `_kit/budget-stats.cmd`, `_kit/kit-guard.cmd` (when
 `flags.kit_guard` is true), `_kit/hook-log.cmd` (when `flags.hook_telemetry` is true), and — for
 loop-enabled installs — `_loop/loop.cmd`.
 
@@ -191,6 +208,30 @@ that one file and writes nothing. Bash 3.2 and `sed` only.
   line `trace-lint: <N> finding(s)` · **4** the file is missing or unreadable.
 - **Emitted paths** — `_kit/trace-lint.sh` (executable) and `_kit/trace-lint.cmd`, on every
   install regardless of flags.
+
+## `_kit/budget-stats.sh`
+
+Emitted single-copy to `_kit/budget-stats.sh` on every install (Windows: `_kit/budget-stats.cmd`,
+a byte copy of the one launcher template). Canonical source: `templates/tools/budget-stats.sh`.
+It reads `<root>/_memory/work/goals/*/orchestration-log.md` and writes nothing. Bash 3.2 and
+`awk` only.
+
+- **`budget-stats.sh [--root DIR] [--goal NAME]...`** — `--root` defaults to `.`; `--goal`
+  (repeatable) limits the logs read, default all goals. Each `SPAWN <agent> (...) [#NN]` entry
+  gives `context_chars`; the matching `OUTCOME [#NN]` line gives `work_est_tokens` (`n/a` and
+  missing outcomes are skipped for the token columns only). Tiers: evaluator, qa-evaluator,
+  diagnostician are `frontier`; implementer, test-writer, evidence-collector are `light`;
+  terminal is `fast`; any other agent is `other` and never yields a suggestion.
+- **Output** — a header line, then one tab-separated line per tier (frontier, light, fast,
+  other): `tier n context_p50 context_p90 context_max work_n work_p50 work_p90 work_max
+  suggest_context_cap suggest_budget_tokens`. Percentiles are nearest-rank;
+  `suggest_context_cap = ceil(1.5 x context_p90 / 1000) x 1000` and `suggest_budget_tokens`
+  likewise from `work_p90`; each is `-` when its own sample (`n`, `work_n`) is below 20.
+- **Exit codes** — **0** success · **2** usage (unknown flag, missing value) · **4** no log file
+  found.
+- **Emitted paths** — `_kit/budget-stats.sh` (executable) and `_kit/budget-stats.cmd`, on every
+  install regardless of flags. `reference/freehand.md` § Budget defaults shows how the shipped
+  defaults are derived with it.
 
 ## `_kit/hook-log.sh`
 

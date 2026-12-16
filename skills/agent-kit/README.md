@@ -232,7 +232,7 @@ workflow, so workers use them on the right layers.
 | `skills/ship-pr` | Phase 7: approval-gated delivery to GitHub, Azure DevOps, GitLab, or a hand-over |
 | `skills/auto-loop` + `_loop/` + `_memory/loop/backlog.md` | The autonomous loop (optional) |
 | `skills/agent-kit-models.map.md` | The model map, the only place model IDs live |
-| `_kit/log-spawn.sh`, `_kit/memory.sh`, `_kit/trace-lint.sh` (+ `.cmd` launchers) | Orchestration-log writer, memory store CLI, and consumer-trace lint |
+| `_kit/log-spawn.sh`, `_kit/memory.sh`, `_kit/trace-lint.sh`, `_kit/budget-stats.sh` (+ `.cmd` launchers) | Orchestration-log writer, memory store CLI, consumer-trace lint, and dispatch-budget statistics |
 | `_kit/kit-guard.sh` (+ `.cmd`) | Optional guard that stops agents from editing kit-owned files, with Claude Code and Cursor hook configs |
 | `_kit/hook-log.sh` (+ `.cmd`) | Optional stop, subagent-stop and (Claude Code only) `StopFailure` telemetry for Claude Code and Cursor, logged to `_memory/work/hooks/events.jsonl`, with token usage by agent type (Claude Code, needs `jq`) |
 | `_memory/` | Tracked memory records plus gitignored scratch space |
@@ -261,11 +261,17 @@ behind the split is in
 [multi-harness-upgrade.md](https://github.com/kdcllc/skills/blob/master/_memory/research/multi-harness-upgrade.md).
 
 **Dispatch budgets.** Each spawn carries a token budget, a context cap and a context contract
-(inputs and outputs), and the prompt gets denser as the tier gets cheaper: frontier roles get
-thin prompts, light and fast workers get full scaffolding. The idea comes from the FreeHand paper
+(inputs and outputs), and every tier gets full scaffolding by default; frontier roles may opt into thin prompts. The idea comes from the FreeHand paper
 ([arXiv 2612.02442v2](https://arxiv.org/abs/2612.02442v2), project
 [microsoft/FreeHand](https://github.com/microsoft/FreeHand)); see
 [reference/freehand.md](reference/freehand.md) for what the kit took and left.
+
+The `scaffold` setting chooses how much of that scaffolding a tier gets. With `thin`, the
+evaluator and diagnostician emit a short core and read their procedures (arbitration, calibration
+exemplars, consumer-trace and final-audit modes) on demand from the criteria skills' `reference/`
+files; with `full` (the default for every tier, and always on Codex) the procedures are inlined.
+A paired eval did not favor thin on cost, so `thin` is opt-in for frontier roles. `_kit/budget-stats.sh`
+derives per-tier budget suggestions from your orchestration logs.
 
 ## Upgrading an installed project
 

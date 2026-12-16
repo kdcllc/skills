@@ -7,21 +7,21 @@ disable-model-invocation: true
 
 # Dispatch Budget
 
-**Purpose.** Spend tokens where decisions matter. Frontier roles get levers (a budget, a meter, room to
-decide); light and fast roles get procedures. FreeHand's crutch-to-cage finding is the
-basis: prescriptive scaffolding helps lower-tier models and hurts frontier ones.
+**Purpose.** Spend tokens where decisions matter. Every role gets levers (a budget, a meter, room to
+decide); procedures stay on by default for every tier, and frontier roles may opt into thin
+scaffolding (FreeHand's crutch-to-cage finding; the kit's paired eval did not show thin cheaper).
 
 ## Tier and scaffold
 
 Roles map to tiers as follows: orchestrator, evaluator, qa-evaluator and diagnostician are
-`frontier` (thin by default); implementer, test-writer and evidence-collector are `light`
+`frontier` (full by default; thin is an opt-in); implementer, test-writer and evidence-collector are `light`
 (full); terminal is `fast` (full). The values are inline so every harness has them,
 including Copilot and Codex installs, which get no model map.
 
 | Tier | Roles | scaffold | budget_tokens | context_cap (bytes) |
 |------|-------|----------|---------------|---------------------|
-| frontier | orchestrator, evaluator, qa-evaluator, diagnostician | thin | 40000 | 12000 |
-| light | implementer, test-writer, evidence-collector | full | 20000 | 10000 |
+| frontier | orchestrator, evaluator, qa-evaluator, diagnostician | full | 40000 | 6000 |
+| light | implementer, test-writer, evidence-collector | full | 20000 | 15000 |
 | fast | terminal | full | 4000 | 2000 |
 
 On Claude Code and Cursor, `.claude/skills/agent-kit-models.map.md` § Dispatch budgets
@@ -61,6 +61,10 @@ Every context package carries a `## Context contract` section with these rules:
 - Include only rule files whose scope matches the task's writes.
 - State what comes back: a verdict or result, a summary of at most 2 KB, and any full output
   saved as files under `_memory/work/goals/<goal>/evidence/` and returned as paths.
+
+Resumed and delta packages carry both `## Budget` and `## Context contract` too; a delta may
+give each as one line, e.g. `budget_tokens: N · context_cap: B · scaffold: S` and
+`cap B; path:line refs; ≤ 2 KB return`. Tokens follow the same tier rule, halved for `[line-patch]` fix cycles.
 
 ## Long-running commands
 

@@ -91,6 +91,7 @@ bash tests/agent-kit/evals/run.sh --arm baseline|kit [options]
 | `--timeout S` | `1800` | Per-run timeout in seconds, an integer of at least 1. |
 | `--label NAME` | the arm name | Label recorded in each row and used by `report.sh`. |
 | `--kit-src DIR` | `skills/agent-kit` relative to the repo root | Kit source for the emit step. Used only by `--arm kit`. |
+| `--answers FILE` | `answers.json` in the evals directory | Answers file passed to the kit arm's emit. Ignored by `--arm baseline`. A missing or unreadable file is a usage error (exit 2, no row). |
 | `--out DIR` | `_memory/work/evals/<label>-<UTC YYYYmmddTHHMMSSZ>/` under the repo root | Output directory. |
 | `--keep` | off (scratch projects are removed) | Keep scratch projects. |
 
@@ -112,7 +113,7 @@ Exit codes:
 
 0. Before any git or emit call, the runner sources `tests/agent-kit/lib/fixture-root.sh` with `REPO_ROOT` set and `FIXTURE_TMPDIR` set to a run-level `mktemp -d` outside the repository. Empty or in-repository scratch paths are refused. The repo-locating `GIT_*` variables are unset, and global and system git config are off for the runner, `emit.sh` and the CLI. After each `git init` the runner calls `assert_fixture_repo <scratch>`; a failure counts as a setup failure (exit 3). Commit identity comes from exported `GIT_AUTHOR_*` and `GIT_COMMITTER_*` variables. No file under `tests/agent-kit/evals/` writes a repository-level git user setting, which `tests/agent-kit/templates/git-isolation.sh` scans for.
 1. Scratch is `mktemp -d "$FIXTURE_TMPDIR/run.XXXXXX"` (`assert_fixture_repo` refuses a path outside `FIXTURE_TMPDIR`). `FIXTURE_TMPDIR` is removed at exit unless `--keep` is given, in which case the runner prints its path. Copy `seed/` into scratch, run `git init`, and commit everything as the base.
-2. Kit arm only: run `bash <kit-src>/bin/emit.sh --root <scratch> --kit <kit-src> --answers <evals dir>/answers.json`, then commit. The base is this post-emit commit for the kit arm and the seed commit for baseline.
+2. Kit arm only: run `bash <kit-src>/bin/emit.sh --root <scratch> --kit <kit-src> --answers <answers file>` (default `<evals dir>/answers.json`), then commit. The base is this post-emit commit for the kit arm and the seed commit for baseline.
 3. Run the CLI with cwd set to scratch:
 
    ```
