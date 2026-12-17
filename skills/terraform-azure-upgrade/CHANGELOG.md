@@ -6,6 +6,12 @@ Before re-adding with a new tag, read the target version's entry, especially its
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-17
+
+### Fixed
+
+- The README now has usage walkthroughs under `## Use it`: azurerm 5.x upgrade, provider registration, naming adoption.
+
 ## [1.1.0] - 2026-12-16
 
 ### Added

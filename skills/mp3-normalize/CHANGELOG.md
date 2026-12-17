@@ -4,6 +4,12 @@ All notable changes to the `mp3-normalize` skill. Format: [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-17
+
+### Fixed
+
+- The README now has usage walkthroughs: slash command, album mode, podcast at 95 dB, each with the equivalent mp3gain command.
+
 ## [1.0.1] - 2026-11-13
 
 ### Fixed

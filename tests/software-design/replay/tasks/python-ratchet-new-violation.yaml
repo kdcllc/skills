@@ -5,7 +5,7 @@ defect: an agent added a new unused import in a repo whose existing violations a
 artifact: src/app/b.py
 layer: ratchet
 fixture: base has one F401 violation; setup records the baseline with baseline.sh; defect adds a second
-needs: git ruff pyright vulture
+needs: git ruff pyright lint-imports vulture
 setup: bash "$SD_SCRIPTS/baseline.sh" --stack python
 expect:
   catch: true

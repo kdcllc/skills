@@ -32,12 +32,95 @@ Every install channel (Codex, Cursor marketplace) is described in the [repositor
 ## Prerequisites
 
 - `bash` and `git` for every stack.
-- .NET: the .NET SDK.
-- Python: `ruff` and `pyright` on `PATH`.
+- .NET: the .NET SDK 8 or later.
+- Python: `ruff` and `pyright` on `PATH`; optional `lint-imports` (import-linter) and `vulture`.
 - TypeScript: Node, with `typescript` and `@biomejs/biome` as devDependencies (ESLint and Prettier are used instead when the repo already configures them). Yarn PnP is not supported by the gate; use `nodeLinker: node-modules`. See [the TypeScript reference](references/stacks/typescript.md).
+- Optional for TypeScript: `depcruise` (dependency-cruiser) and `knip`.
 - [lefthook](https://lefthook.dev) for the git hooks.
 
 `scripts/preflight.sh` prints one `missing: <tool> (<hint>)` line per missing tool.
+
+## Use it
+
+Ask your agent in plain language; the skill's [SKILL.md](SKILL.md) tells it which script to run. Every scenario below also has a direct command, with `S=.agents/skills/software-design/scripts` (adjust the path for your agent).
+
+### Set up gates in a new project
+
+**You say:** "Set up design gates for this new service."
+
+**What the agent does:**
+
+1. Runs `scripts/detect.sh --write` to find the stack, hosting and greenfield or brownfield mode (SKILL.md, "Detect").
+2. Picks an architecture style from `references/architecture-styles.md` and records it in an ADR under `design/adr/` (SKILL.md, "New project or new bounded context").
+3. Runs `scripts/install.sh --dry-run`, then `scripts/install.sh`. It prints `merge: <path>` and a snippet for any existing file it will not edit.
+
+**What you get:** `design/profile.json`, hook configs and stack config files where they were absent (see "What it writes in your repo"). A clean gate prints nothing afterwards.
+
+**Run it yourself:**
+
+```bash
+$S/detect.sh --write
+$S/install.sh --dry-run
+$S/install.sh
+```
+
+### Adopt it in an existing repo
+
+**You say:** "Add design gates to this existing Python service without breaking everything."
+
+**What the agent does:**
+
+1. Runs `scripts/detect.sh --write`, which reports brownfield (SKILL.md, "Detect").
+2. Installs as above, then tells you to record the baseline. `scripts/baseline.sh --force` is for you to run, never the agent (SKILL.md, "Existing project").
+3. Runs `scripts/gate --scope full`. Existing violations are baselined; new ones fail.
+
+**What you get:** `design/baseline/` holding today's violations. The ratchet only lets that count go down.
+
+**Run it yourself:**
+
+```bash
+$S/baseline.sh --hotspots   # preview the worst files, writes nothing
+$S/baseline.sh              # record once; commit design/baseline/
+$S/gate --scope full
+```
+
+### Fix a failing gate
+
+**You say:** "The design gate failed, help me fix it."
+
+**What the agent does:**
+
+1. Reads the `path:line rule message` lines and the final `rerun:` line (SKILL.md, "While working").
+2. Fixes the code. It does not weaken or skip a test, and never edits `design/baseline/` (SKILL.md, "Do not").
+3. Runs the `rerun:` command until it exits 0 with no output.
+
+**What you get:** the gate exits 2 and prints lines in this format ([contract.md](references/contract.md) section 4):
+
+```text
+src/app/orders.py:42 reportGeneralTypeIssues "str" is not assignable to "int"
+src/app/orders.py:57 F401 `os` imported but unused
+… 3 more
+rerun: scripts/gate --scope closure --harness claude
+```
+
+The `rerun:` path is relative to the skill folder, so run it as `$S/gate …` (`$S` as defined at the top of Use it). The `--harness` value is whichever agent called the gate (`claude` in the sample).
+
+A `software-design: skipped <reason>` line means the gate could not run, not that the code passed.
+
+**Run it yourself:** `$S/gate --scope closure --harness none; echo $?`
+
+### Turn an escaped defect into a rule
+
+**You say:** "This bug escaped to production; turn it into a rule."
+
+**What the agent does:**
+
+1. Writes or finds a failing test, lint rule, type, fitness rule or runtime assertion that catches the bug (SKILL.md, "After an escaped defect").
+2. Runs `scripts/postmortem.sh <slug> --artifact <path>`. A prose-only fix is refused.
+
+**What you get:** `design/replay/<slug>.yaml`, which links the defect to its check.
+
+**Run it yourself:** `$S/postmortem.sh <slug> --artifact <path-to-test-or-rule> [--layer 1..5]`
 
 ## Quick start
 
@@ -58,7 +141,7 @@ When a defect escapes, turn it into a check: `$S/postmortem.sh <slug> --artifact
 | Profile | For | Hooks |
 | --- | --- | --- |
 | `lean` (default) | frontier models | closure gate when the agent stops, plus a full gate on `git push` |
-| `strict` | lower-tier models | lean, plus a file gate after each edit (Claude Code) or auto-fix after each edit (Cursor), and a file gate on `git commit` |
+| `strict` | lower-tier models | lean, plus a file gate after each edit (Claude Code) or auto-fix after each edit (Cursor; Copilot adds nothing), and with lefthook a file gate on `git commit` |
 
 Choose with `install.sh --profile lean|strict`. Narrow the install with `--stack` and `--hooks claude,cursor,copilot,git`.
 
@@ -68,7 +151,7 @@ Choose with `install.sh --profile lean|strict`. Narrow the install with `--stack
 - Hook configs, only where absent: `.claude/settings.json`, `.cursor/hooks.json`, `.github/hooks/software-design.json`, `lefthook.yml`.
 - Stack files, only where absent: lint and architecture configs, `lefthook-<stack>.yml` fragments and a CI workflow per stack.
 
-`install.sh` never edits an existing file, except appending `design/.preflight-*` to `.gitignore`. It prints `merge: <path>` and the snippet to add by hand, and prints nothing when everything is already installed. If the skill folder is outside the target repo, it refuses and suggests `npx skills add kdcllc/skills --skill software-design`; `--allow-absolute` writes machine-specific hook paths and warns that the result is not portable.
+`install.sh` creates missing files and never edits an existing one, except appending `design/.preflight-*` to `.gitignore`. For an existing file that differs from the template it prints `merge: <path>` and the snippet to add by hand. It writes `design/profile.json` only when absent (when it exists, `install.sh` prints `merge: design/profile.json` and the detected profile only if the detected profile differs from the existing file; rerun `detect.sh --write`). It prints nothing when everything is already installed from the templates. If the skill folder is outside the target repo, it refuses and suggests `npx skills add kdcllc/skills --skill software-design`; `--allow-absolute` writes machine-specific hook paths and warns that the result is not portable.
 
 ## Supported stacks
 
@@ -76,7 +159,7 @@ Choose with `install.sh --profile lean|strict`. Narrow the install with `--stack
 
 ## Troubleshooting
 
-- **Hooks print nothing.** That is the design: a clean gate is silent. Run `scripts/gate --scope closure --harness none` to see it work.
+- **Hooks print nothing.** That is the design: a clean gate is silent. Run `scripts/gate --scope closure --harness none; echo $?` to see it work: a clean run prints only `0`.
 - **A `merge: <path>` snippet was printed.** The file already existed, so it was left alone. Merge the snippet by hand. The snippet keeps printing until the file matches the template exactly; it is safe to ignore once merged.
 - **`software-design: skipped <stack>: <tool> not found`.** An optional tool is missing. Under an editor hook (Claude Code, Cursor, Copilot) this is one notice and the hook exits 0; under git hooks and CI the gate exits 1. Install the tool.
 - **The strict post-edit hook does nothing.** It skips silently when the gate is not installed at the recorded path, such as on a fresh clone without the skill.

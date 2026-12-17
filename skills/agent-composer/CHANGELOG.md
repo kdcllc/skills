@@ -4,6 +4,12 @@ All notable changes to the `agent-composer` skill. Format: [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-17
+
+### Fixed
+
+- The README now has usage walkthroughs: design a crew, change a generated crew, decide whether a crew is needed.
+
 ## [0.3.2] - 2026-11-13
 
 ### Fixed

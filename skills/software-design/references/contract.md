@@ -22,6 +22,14 @@ and exits 0 even when nothing is detected.
 
 Hosting precedence when several signals match, by signal source, first wins: (1) the `host:` value in `azure.yaml` (`appservice` → `app-service`, `containerapp` → `container-apps`, `function` → `functions`, `aks` → `aks`); (2) `host.json` → `functions`; (3) Bicep/Terraform resource types (`Microsoft.Web/sites` with kind `functionapp` → `functions`, other `Microsoft.Web/sites` → `app-service`, `Microsoft.App/containerApps` → `container-apps`, `azurerm_kubernetes_cluster`, Kubernetes manifests or Helm `Chart.yaml` → `aks`); (4) `serverless.yml`, a SAM `template.yaml` with `AWS::Serverless`, or `cdk.json` → `lambda`; (5) an ECS task-definition JSON → `ecs`; (6) a `Dockerfile` alone → `container-apps`; otherwise `unknown`. `on-prem` is never auto-detected; it is set only by the user. A root that is not a directory prints one stderr line (`software-design: root not found: <root>`) and exits 1.
 
+`scripts/preflight.sh` checks these tools per detected stack:
+
+- `dotnet`: `dotnet`
+- `python`: `python3`, `ruff`, `pyright`, plus `lint-imports` when `.importlinter` exists at the repo root
+- `typescript`: `node`, `npx`
+
+Preflight prints one `missing: <tool> (<hint>)` line per absent tool and exits 0.
+
 Example:
 
 ```json
@@ -73,8 +81,22 @@ Hooks never block on infrastructure problems.
    exit 0 plus the notice).
 3. Else exit 0, silent.
 
-A timeout counts as infrastructure (1) for that adapter, but violations it already emitted are kept
-and make the run exit 2. Skip notices are aggregated into one line in total:
+A timeout counts as infrastructure (1) for that adapter. The violation lines it already emitted pass
+through the section 7 baseline filter first; only the non-baselined lines are kept, and they make the
+run exit 2.
+
+An adapter that returns 2 but also had a tool fail without diagnostics writes one stderr line,
+`software-design: skipped <reason>` (section 6). The gate turns such a line into a skip entry
+`<unit>: <reason>` (printed before the violations per the precedence rule); the unit's non-baselined violations are still kept and make the run exit 2.
+When every violation line of that unit is baselined, the unit counts as an infrastructure result
+(harness rule above), never silent.
+
+Outside a git work tree, `--scope file` with no paths reports the bare entry `not a git repo`.
+`--scope closure|full` still runs the adapters, and diff-guard reports the entry
+`diff-guard: not a git repo`, so `--harness git|none` exits 1 there and the hook harnesses exit 0
+with the notice.
+
+Skip notices are aggregated into one line in total:
 `software-design: skipped <entry>[; <entry>...]` (entries as above).
 
 Worked examples (`--harness claude`):
@@ -146,7 +168,9 @@ untracked files (`git ls-files --others --exclude-standard`).
 | `sd_<stack>_fingerprints` | none (whole repo) | 0 on success, 1 infra | one section 7 fingerprint line per violation |
 | `sd_<stack>_mutation` | none; optional; called only under `--scope full` when env `SD_MUTATION=1` (default unset = off) | same 0 / 2 / 1 as check | `path:line rule message` lines |
 
-Adapters print nothing else on stdout; diagnostics go to stderr and are not shown to the agent.
+Adapters print nothing else on stdout; diagnostics go to stderr and are not shown to the agent. The
+one exception: an adapter that returns 2 and also had a tool fail without diagnostics writes one stderr
+line, `software-design: skipped <reason>`, which the gate reads (section 3).
 
 ## 7. Baseline fingerprint
 
@@ -172,13 +196,25 @@ Chosen at install with `scripts/install.sh --profile lean|strict` (default `lean
 
 ## 9. State paths
 
-In a target repo the skill writes these paths and nothing else:
+In a target repo, `gate`, `ratchet.sh`, `postmortem.sh` and preflight write only these paths:
 
 - `design/profile.json`
 - `design/baseline/`
 - `design/adr/`
 - `design/replay/` (postmortem output)
 - `design/.preflight-<hash>` (preflight cache)
+
+`scripts/install.sh` writes more:
+
+- the `design/` paths above (`design/profile.json`, `design/adr/0001-architecture.md`)
+- hook config files per harness (`.claude/settings.json`, `.cursor/hooks.json`,
+  `.github/hooks/software-design.json`, and the lefthook config)
+- stack templates (including `.github/workflows/software-design-<stack>.yml` and `lefthook-<stack>.yml`)
+- a `.gitignore` append (`design/.preflight-*`)
+
+Install rule: it creates missing files, prints a `merge:` snippet for an existing file whose rendered
+content differs, appends `.gitignore` entries, and writes `design/profile.json` only when absent
+(printing `merge: design/profile.json` when the detected profile differs).
 
 `gate` writes no state of its own. Under `--scope full` it calls `ratchet.sh`, which may only lower
 `design/baseline/` (section 7). Other than that, `gate` writes nothing outside stack-native config

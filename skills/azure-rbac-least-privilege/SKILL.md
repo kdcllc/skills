@@ -8,7 +8,7 @@ description: >-
   service principal, managed identity, app, or CI/CD job.
 license: MIT
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
   domain: "authorization"
   confidence: "medium"
   source: "observed"

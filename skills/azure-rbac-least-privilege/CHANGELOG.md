@@ -6,6 +6,12 @@ Before re-adding with a new tag, read the target version's entry, especially its
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-17
+
+### Fixed
+
+- The README's `## Example Prompts` is now `## Use it`, with two walkthroughs using real matcher output.
+
 ## [1.0.0] - 2026-10-09
 
 ### Added

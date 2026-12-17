@@ -3,7 +3,7 @@ name: software-design
 description: "Detects a repo's stack (.NET, Python, TypeScript) and hosting, installs deterministic design gates (lint, types, architecture and dependency rules, dead code, tests) behind silent hooks for Claude Code, Cursor, Copilot and git, ratchets them from a baseline, and reviews critical changes. Use for a new project or bounded context, an architecture refactor, a failing design gate, or an escaped defect to turn into a rule."
 license: MIT
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Software Design
@@ -18,12 +18,12 @@ Always first: `scripts/detect.sh --write` prints the profile (stacks, hosting, g
 
 - Pick the architecture style from [architecture-styles.md](references/architecture-styles.md) by hosting. The modular monolith is the default; deviate only with evidence.
 - Record the choice, the contexts and the allowed cross-context imports in an ADR under `design/adr/`, from [the ADR template](assets/templates/adr/0001-architecture.md).
-- Install: `scripts/install.sh --dry-run`, then `scripts/install.sh` (`--profile`, `--stack`, `--hooks` narrow it). For a file that already exists it prints `merge: <path>` and a snippet instead of editing it; the one exception is appending `design/.preflight-*` to `.gitignore`.
+- Install: `scripts/install.sh --dry-run`, then `scripts/install.sh` (`--profile`, `--stack`, `--hooks` narrow it). For a file that already exists it prints `merge: <path>` and a snippet instead of editing it; the one exception is appending `design/.preflight-*` to `.gitignore`. It writes `design/profile.json` only when absent; when it prints `merge: design/profile.json`, rerun `scripts/detect.sh --write` (template files such as `pyproject.toml` can change detection).
 - The invariants the gates enforce are in [invariants.md](references/invariants.md); the contracts behind the scripts are in [contract.md](references/contract.md); hook facts per harness are in [hooks.md](references/hooks.md).
 
 ## Existing project
 
-- `scripts/baseline.sh` records current violations once into `design/baseline/` (`--hotspots` previews the worst files and writes nothing). It refuses to overwrite a baselined stack without `--force`.
+- `scripts/baseline.sh` records current violations once into `design/baseline/` (`--hotspots` previews the worst files and writes nothing). It refuses to overwrite a baselined stack without `--force`; `--force` is for the user to run, never the agent.
 - `scripts/ratchet.sh` runs inside `gate --scope full`: new violations fail, fixed ones lower the baseline.
 - A baseline only goes down. A failing ratchet means fix the code.
 
@@ -54,6 +54,6 @@ For a surface the ADR names as critical, or a new bounded context, apply [review
 
 ## Profiles
 
-`lean` (default, for frontier models): closure gate at stop plus a full gate on pre-push. `strict` (for lower-tier models): adds the post-edit file gate and a pre-commit file gate. Choose with `scripts/install.sh --profile`.
+`lean` (default, for frontier models): closure gate at stop plus a full gate on pre-push. `strict` (for lower-tier models): adds the post-edit hook (Claude Code: the file gate on PostToolUse; Cursor: auto-fix only; Copilot: nothing beyond lean) and, with lefthook, a pre-commit file gate. Choose with `scripts/install.sh --profile`.
 
 If the skill folder is outside the target repo, `install.sh` refuses and suggests `npx skills add kdcllc/skills --skill software-design`; `--allow-absolute` writes machine-specific hook paths and warns.

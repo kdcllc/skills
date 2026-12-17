@@ -45,7 +45,7 @@ mkpath() {
   local d="$1" t p
   mkdir -p "$d"
   for t in bash sh awk sed tr sort cut cat grep find mktemp rm cksum dirname basename readlink cp mv mkdir \
-    git head tail wc cmp comm uniq ls date env timeout sleep touch chmod ln expr tee xargs uname id; do
+    git head tail wc cmp comm uniq ls date env timeout gtimeout sleep touch chmod ln expr tee xargs uname id; do
     p="$(command -v "$t" 2>/dev/null)" && case "$p" in /*) ln -sf "$p" "$d/$t" ;; esac
   done
 }
@@ -67,4 +67,16 @@ mkstub() {
     echo "sd_${n}_fingerprints() { return 0; }"
     if [ -n "${6:-}" ]; then echo "sd_${n}_mutation() { echo ran >>'$6'; return 0; }"; fi
   } >"$f"
+}
+
+# Time limit helper (B37): GNU `timeout`, else Homebrew's `gtimeout`, else no limit. TIMEOUT_BIN is empty
+# when neither exists; cases that depend on a limit guard on [ -n "$TIMEOUT_BIN" ].
+TIMEOUT_BIN=""
+for _t in timeout gtimeout; do
+  if command -v "$_t" >/dev/null 2>&1; then TIMEOUT_BIN="$_t"; break; fi
+done
+run_timeout() { # SECONDS CMD...
+  local secs="$1"
+  shift
+  if [ -n "$TIMEOUT_BIN" ]; then "$TIMEOUT_BIN" "$secs" "$@"; else "$@"; fi
 }

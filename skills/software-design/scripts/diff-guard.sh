@@ -6,6 +6,8 @@
 #   diff-guard/added-skip         an added .skip( / [Fact(Skip / @pytest.mark.skip
 #   diff-guard/added-only         an added .only(
 #   diff-guard/baseline-grew      a changed file under design/baseline/ whose counts rose
+#                                 (a new file is exempt when the base has no baseline at all,
+#                                 and a new counts.txt is always exempt)
 # Output: `path:line diff-guard/<rule> message` on stdout. Exit 0 clean, 2 findings, 1 infra
 # (not a git repo or bad base ref; reason on stderr). Bash 3.2, POSIX tools only.
 
@@ -22,7 +24,8 @@ elif ! git rev-parse --verify -q "$base^{commit}" >/dev/null 2>&1 && [ "$base" !
   exit 1
 fi
 
-# A new file under design/baseline/ is exempt only when the base has no baseline at all.
+# A new file under design/baseline/ is exempt when the base has no baseline at all; a new
+# design/baseline/counts.txt is exempt regardless (it records counts, it cannot grow one).
 nobase=0
 git cat-file -e "$base:design/baseline" 2>/dev/null || nobase=1
 
@@ -39,7 +42,7 @@ out="$(git -c core.quotepath=off diff --no-color --no-ext-diff -M -U0 "$base" --
         if (addcnt[k] > 0) { addcnt[k]--; continue }
         print file ":" remline[i] " diff-guard/removed-assertion removed assertion: " k
       }
-      if (file ~ /^design\/baseline\// && !(isnew && nobase == 1)) {
+      if (file ~ /^design\/baseline\// && !(isnew && (nobase == 1 || file ~ /(^|\/)counts\.txt$/))) {
         if (file ~ /(^|\/)counts\.txt$/) {
           for (k in newc) if ((newc[k] + 0) > (oldc[k] + 0))
             print file ":1 diff-guard/baseline-grew count for " k " rose from " (oldc[k] + 0) " to " newc[k]

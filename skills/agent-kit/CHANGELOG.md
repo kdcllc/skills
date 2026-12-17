@@ -6,6 +6,12 @@ The kit version is `metadata.version` in [SKILL.md](SKILL.md); the emitter write
 
 ## [Unreleased]
 
+## [2.7.1] - 2026-12-17
+
+### Fixed
+
+- The README now has a `## Use it` section with usage walkthroughs: install the kit, build a feature with /feature, resume a goal, upgrade.
+
 ## [2.7.0] - 2026-12-16
 
 ### Added

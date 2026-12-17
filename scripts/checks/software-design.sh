@@ -4,8 +4,9 @@ set -euo pipefail
 # Usage: scripts/checks/software-design.sh [repo-root]
 # Content-contract guards for the software-design skill: SKILL.md size and
 # "Do not" section, required files, executable entry scripts, no Python or
-# Node sources under scripts/, no nested SKILL.md under assets/, and a
-# "## Verified" section in every stack reference.
+# Node sources (.py .js .mjs .cjs .ts .mts .cts) under scripts/, no nested SKILL.md under assets/, and a
+# "## Verified" section in every stack reference, and a reference for every
+# stack script.
 # Run by scripts/validate-skills.sh.
 
 ROOT="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
@@ -72,7 +73,9 @@ check_executables() {
 check_no_py_node() {
   local matches
   matches="$(find "${SKILL}/scripts" -type f \
-    \( -name '*.py' -o -name '*.js' -o -name '*.mjs' -o -name '*.ts' \) 2>/dev/null || true)"
+    \( -name '*.py' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \
+    -o -name '*.ts' -o -name '*.mts' -o -name '*.cts' \))" ||
+    fail "find failed under ${SKILL_DIR}/scripts"
   if [[ -n "$matches" ]]; then
     echo "$matches" >&2
     fail "Python/Node sources are not allowed under scripts/ (Bash only)"
@@ -82,7 +85,8 @@ check_no_py_node() {
 check_no_nested_skill_md() {
   local matches
   [[ -d "${SKILL}/assets" ]] || return 0
-  matches="$(find "${SKILL}/assets" -type f -name 'SKILL.md' 2>/dev/null || true)"
+  matches="$(find "${SKILL}/assets" -type f -name 'SKILL.md')" ||
+    fail "find failed under ${SKILL_DIR}/assets"
   if [[ -n "$matches" ]]; then
     echo "$matches" >&2
     fail "no file named SKILL.md is allowed under assets/"
@@ -90,10 +94,20 @@ check_no_nested_skill_md() {
 }
 
 check_stack_verified() {
-  local lang
-  for lang in python dotnet typescript; do
-    grep -qE '^## Verified' "${SKILL}/references/stacks/${lang}.md" ||
-      fail "references/stacks/${lang}.md missing a '## Verified' section"
+  local ref script name found=0
+  for ref in "${SKILL}"/references/stacks/*.md; do
+    [[ -e "$ref" ]] || continue
+    found=1
+    grep -qE '^## Verified' "$ref" ||
+      fail "references/stacks/$(basename "$ref") missing a '## Verified' section"
+  done
+  [[ "$found" -eq 1 ]] || fail "no stack references under references/stacks/"
+  for script in "${SKILL}"/scripts/stacks/*.sh; do
+    [[ -e "$script" ]] || continue
+    name="$(basename "$script" .sh)"
+    [[ "$name" == _* ]] && continue
+    [[ -f "${SKILL}/references/stacks/${name}.md" ]] ||
+      fail "scripts/stacks/${name}.sh has no references/stacks/${name}.md"
   done
 }
 

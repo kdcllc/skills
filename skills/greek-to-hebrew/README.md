@@ -35,6 +35,59 @@ Example prompts:
 
 The result is a "Word Trace" with the Greek lemma and Strong's number, LXX count and first mention, a table of Hebrew equivalents, a confidence level, alternatives, and the sources checked. It treats Strong's numbers as lookup keys and the LXX as translation evidence, not proof of equivalence. A first mention is a heuristic only.
 
+### Start from an English word only
+
+**You say:** "Trace 'truth' back to the Hebrew."
+
+**What the agent does:**
+
+1. Sees there is no verse, so it asks for one, or proposes the best-known NT verse that uses the word and asks you to confirm.
+2. If the English word could match more than one Greek word in that verse, lists the candidates with glosses and asks which to trace.
+3. Then runs the trace as in *Trace a word in a verse* below on the Greek word you chose.
+
+**What you get:** the same "Word Trace" once the verse and Greek word are settled.
+
+### A concise trace from a Strong's number
+
+**You say:** "Show the LXX occurrences of G5485 and the Hebrew behind them, but keep it short."
+
+**What the agent does:**
+
+1. Follows the lookup in *Trace a word in a verse* below, using the Strong's number you gave instead of a verse, and gives a concise result because you asked for one.
+2. If the word has no LXX use, says so plainly, then falls back to the Hebrew equivalent the lexicons name, Greek cognates that do occur in the LXX, and thematic tracing.
+3. Reports a lower confidence ("tentative") when the word is rare or absent in the LXX.
+
+**What you get:** a shorter "Word Trace" that states the limit of the evidence, plus the sources checked. For G5485 the skill's worked example gives Genesis 6:8 as the first mention.
+
+### Trace a word in a verse
+
+**You say:** "Ephesians 2:8 grace"
+
+**What the agent does:**
+
+1. Opens the BibleHub interlinear for Ephesians 2:8 and records the Greek lemma and its Strong's number (the `G` number), confirmed in a second lexicon.
+2. Reads HELPS and Thayer's for a named Hebrew equivalent and keeps it as a hypothesis to test, not as the answer.
+3. Searches the LXX in Blue Letter Bible's `G{number}` concordance for the occurrence count and the first mention.
+4. Reads the Hebrew behind the first mention and several other LXX verses, tabulates the Hebrew words it finds, and assigns a confidence level.
+
+**What you get:** a "Word Trace" in the format below. Shortened here with `...`; the skill's worked example gives the first mention as Genesis 6:8 and the Hebrew candidate as *chen* (`H2580`).
+
+```markdown
+## Word Trace: grace in Ephesians 2:8
+
+- **NT Greek:** ... `G5485`; ...
+- **LXX survey:** {verified count}; first mention Genesis 6:8; ...
+
+| LXX OT reference | LXX Greek | Hebrew behind the verse | Strong's | Context note |
+|---|---|---|---|---|
+| ... | ... | ... | `H...` | ... |
+
+- **Most supported Hebrew equivalent(s):** ...
+- **Confidence:** {high / moderate / tentative}; ...
+- **Alternatives / limits:** ...
+- **Sources checked:** ...
+```
+
 ## Requirements
 
 - An agent that can fetch web pages

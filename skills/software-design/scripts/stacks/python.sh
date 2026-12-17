@@ -122,7 +122,7 @@ sd_python__conv_mypy() { # `path:L: error: message  [code]`
 sd_python__conv_flake8() { # `path:L:C: CODE message`
   awk '
     match($0, /:[0-9]+:[0-9]+: [A-Z]+[0-9]+ /) {
-      path = substr($0, 1, RSTART - 1)
+      path = substr($0, 1, RSTART - 1); sub(/^\.\//, "", path)
       split(substr($0, RSTART + 1), p, ":"); line = p[1]
       m = substr($0, RSTART, RLENGTH); split(m, q, " ")
       print path ":" line " " q[2] " " substr($0, RSTART + RLENGTH)
@@ -416,7 +416,7 @@ sd_python_mutation() {
     mod="${f#src/}"; mod="${mod%.py}"; mod="$(printf '%s' "$mod" | tr '/' '.')"
     any=1
     mutmut run "$mod*" >/dev/null 2>&1 || { echo "mutmut run failed for $mod" >&2; return 1; }
-    res="$(mutmut results 2>/dev/null | grep -E "^[[:space:]]+$mod[.A-Za-z0-9_]*: survived")"
+    res="$(mutmut results 2>/dev/null | grep -E "^[[:space:]]+${mod}[.A-Za-z0-9_]*: survived")"
     [ -n "$res" ] || continue
     printf '%s\n' "$res" | sed -e 's/^[[:space:]]*//' -e "s|^\([^:]*\): survived|$f:1 mutmut surviving mutant \1|"
     rc=2

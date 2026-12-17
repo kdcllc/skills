@@ -109,4 +109,4 @@ vendor pages and each tool's own `--help` at the installed version.
 | black | 26.12.0, black.readthedocs.io usage_and_configuration/the_basics | `-q` / `--quiet` | 2026-12-16 |
 | flake8 | flake8.pycqa.org user/options (installed version not checked) | default format `path:row:col: code text`, non-zero exit on errors | 2026-12-16 |
 
-`actions/checkout@v4` and `actions/setup-python@v5` in the workflow template are not checked against GitHub docs.
+The workflow template pins the same action majors as this repository's CI workflow (checked 2026-12-17). Install renders the gate path into the fragment (`.github/workflows/software-design-python.yml`), so it runs the gate wherever the skill is vendored.

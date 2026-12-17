@@ -127,10 +127,33 @@ check_no_skill_md() {
   [[ -z "$hit" ]] || fail "${hit#"${ROOT}"/}: SKILL.md must not exist under docs/"
 }
 
+check_use_it() {
+  local readme name out found n todo
+  for readme in "${ROOT}"/skills/*/README.md; do
+    [[ -f "$readme" ]] || continue
+    name="$(basename "$(dirname "$readme")")"
+    out="$(awk '
+      /^[[:space:]]*(```|~~~)/ { fence = !fence; if (in_sec && $0 ~ /TODO/) todo = 1; next }
+      !fence && /^## / { in_sec = ($0 == "## Use it"); if (in_sec) found = 1; next }
+      in_sec {
+        if (!fence && /^### /) n++
+        if ($0 ~ /TODO/) todo = 1
+      }
+      END { printf "%d %d %d\n", found + 0, n + 0, todo + 0 }
+    ' "$readme")"
+    read -r found n todo <<< "$out"
+    if [[ "$found" != "1" || "$n" -lt 2 ]]; then
+      fail "skills/${name}/README.md: needs a '## Use it' section with at least two '### ' scenarios"
+    fi
+    [[ "$todo" == "0" ]] || fail "skills/${name}/README.md: '## Use it' still has TODO"
+  done
+}
+
 check_required
 check_skill_pages
 check_reverse
 check_todo
 check_mermaid
 check_no_skill_md
+check_use_it
 echo "site: OK"

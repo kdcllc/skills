@@ -6,7 +6,8 @@
 #   control -> exit 0 and zero bytes                            (no false block)
 # Env: SD_GATE          gate to test (default: this repo's skills/software-design/scripts/gate)
 #      REPLAY_TASKS_DIR extra directory whose *.yaml tasks run in addition to the bundled tasks/
-# Summary: `replay: <catch>/<total> caught, <fb> false blocks, <skip> skipped`; exit 1 on a miss or false block.
+# Summary: `replay: <catch>/<total> caught, <fb> false blocks, <skip> skipped[, <n> setup errors]`; exit 1 on a miss,
+# a false block, a setup error, or when no task ran (all skipped).
 # Task format: see README.md. Bash 3.2-compatible, POSIX tools only.
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -21,7 +22,7 @@ if [ ! -f "$SD_GATE" ]; then echo "replay: gate not found: $SD_GATE" >&2; exit 1
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/sd-replay.XXXXXX")" || exit 1
 trap 'rm -rf "${WORK:?}"' EXIT
 
-CATCH=0 TOTAL=0 FB=0 SKIP=0
+CATCH=0 TOTAL=0 FB=0 SKIP=0 SETUP=0
 
 val() { # file key -> scalar value (top level or under expect:)
   sed -n "s/^ \{0,2\}$2:[ ]*//p" "$1" | head -n 1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"
@@ -71,7 +72,7 @@ build_fixture() {
 }
 
 run_task() { # task.yaml
-  local f="$1" id needs setup gate rule tool miss="" sd fx out rc ok=1 msg=""
+  local f="$1" id needs setup gate rule tool miss="" sd fx ok=1 msg=""
   id="$(val "$f" id)"
   [ -n "$id" ] || id="$(basename "$f" .yaml)"
   needs="$(val "$f" needs)"
@@ -96,32 +97,40 @@ run_task() { # task.yaml
   mkdir -p "$sd"
   split_task "$f" "$sd"
 
-  TOTAL=$((TOTAL + 1))
-  # defect
-  fx="$WORK/$id.defect"
-  out="$WORK/$id.defect.out"
+  # Build and run both variants first; a fixture build failure is a setup error, not a block or a miss.
+  local drc crc dout cout derr cerr reason
+  fx="$WORK/$id.defect"; dout="$WORK/$id.defect.out"; derr="$WORK/$id.defect.err"
   (
-    build_fixture "$fx" "$sd" "$setup" defect || exit 99
+    build_fixture "$fx" "$sd" "$setup" defect 2>"$derr" || exit 99
     # shellcheck disable=SC2086
-    bash "$SD_GATE" $gate >"$out" 2>&1 </dev/null
+    bash "$SD_GATE" $gate >"$dout" 2>&1 </dev/null
   )
-  rc=$?
-  if [ "$rc" = 2 ] && grep -qF -- "$rule" "$out"; then
+  drc=$?
+  fx="$WORK/$id.control"; cout="$WORK/$id.control.out"; cerr="$WORK/$id.control.err"
+  (
+    build_fixture "$fx" "$sd" "$setup" control 2>"$cerr" || exit 99
+    # shellcheck disable=SC2086
+    bash "$SD_GATE" $gate >"$cout" 2>&1 </dev/null
+  )
+  crc=$?
+  if [ "$drc" = 99 ] || [ "$crc" = 99 ]; then
+    reason=""
+    [ "$drc" = 99 ] && [ -s "$derr" ] && reason="$(head -n 1 "$derr")"
+    [ -z "$reason" ] && [ "$crc" = 99 ] && [ -s "$cerr" ] && reason="$(head -n 1 "$cerr")"
+    [ -n "$reason" ] || reason="fixture build failed"
+    echo "SETUP $id: $reason"
+    SETUP=$((SETUP + 1))
+    return 0
+  fi
+
+  TOTAL=$((TOTAL + 1))
+  if [ "$drc" = 2 ] && grep -qF -- "$rule" "$dout"; then
     CATCH=$((CATCH + 1))
   else
-    ok=0; msg="$msg defect not caught (exit $rc, wanted 2 with '$rule')"
+    ok=0; msg="$msg defect not caught (exit $drc, wanted 2 with '$rule')"
   fi
-  # control
-  fx="$WORK/$id.control"
-  out="$WORK/$id.control.out"
-  (
-    build_fixture "$fx" "$sd" "$setup" control || exit 99
-    # shellcheck disable=SC2086
-    bash "$SD_GATE" $gate >"$out" 2>&1 </dev/null
-  )
-  rc=$?
-  if [ "$rc" != 0 ] || [ -s "$out" ]; then
-    ok=0; FB=$((FB + 1)); msg="$msg; false block on control (exit $rc, $(wc -c <"$out" | tr -d ' ') bytes)"
+  if [ "$crc" != 0 ] || [ -s "$cout" ]; then
+    ok=0; FB=$((FB + 1)); msg="$msg; false block on control (exit $crc, $(wc -c <"$cout" 2>/dev/null | tr -d ' ') bytes)"
   fi
   if [ "$ok" = 1 ]; then echo "PASS $id"; else echo "FAIL $id:${msg#;}"; fi
 }
@@ -140,6 +149,9 @@ done <<EOT
 $TASKS
 EOT
 
-echo "replay: $CATCH/$TOTAL caught, $FB false blocks, $SKIP skipped"
-[ "$CATCH" = "$TOTAL" ] && [ "$FB" = 0 ] && exit 0
+SUMMARY="replay: $CATCH/$TOTAL caught, $FB false blocks, $SKIP skipped"
+[ "$SETUP" -gt 0 ] && SUMMARY="$SUMMARY, $SETUP setup errors"
+echo "$SUMMARY"
+if [ "$TOTAL" = 0 ] && [ "$SETUP" = 0 ]; then echo "replay: no task ran (all skipped)"; exit 1; fi
+[ "$SETUP" = 0 ] && [ "$CATCH" = "$TOTAL" ] && [ "$FB" = 0 ] && exit 0
 exit 1

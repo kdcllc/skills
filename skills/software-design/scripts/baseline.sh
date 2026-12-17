@@ -54,6 +54,7 @@ for s in $STACKS; do
     exit 1
   fi
   (
+    # reason: library path is resolved at run time
     # shellcheck disable=SC1090
     . "$SD_SCRIPTS/stacks/$s.sh" || exit 1
     declare -F "sd_${s}_fingerprints" >/dev/null || exit 1

@@ -12,8 +12,11 @@ separate repo) a control patch, and runs the declared gate. The defect must exit
 expected rule id in the output (a catch); the control must exit 0 with zero bytes (no false block).
 The last line is `replay: <catch>/<total> caught, <fb> false blocks, <skip> skipped`; the exit
 code is 1 on any miss or false block. A task whose `needs:` tool is missing prints
-`SKIP <id>: <tool> missing` and does not fail the run. The two diff-guard tasks need only git; the
-Python tasks need ruff, pyright and lint-imports (the ratchet task also vulture).
+`SKIP <id>: <tool> missing` and does not fail the run, but if every task is skipped (nothing ran) the
+run prints `replay: no task ran (all skipped)` and exits 1. A fixture that cannot be built (a failing
+`setup:` command or git step) prints `SETUP <id>: <reason>`, is not counted as a catch or a false
+block, adds `, <n> setup errors` to the summary line (only when n > 0) and makes the run exit 1. The two diff-guard tasks need only git; the
+Python tasks need ruff, pyright, lint-imports and vulture.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
