@@ -51,10 +51,10 @@ Target pins: `azurerm` `>= 5.0.0, < 6.0.0`, Terraform `required_version` `>= 1.9
 
 **What the agent does:**
 
-1. Lists `modules/` with each module's current `azurerm` and `required_version` constraints and shows you the list (SKILL.md, "1. Inventory").
-2. For each agreed module, sets the pins to `>= 5.0.0, < 6.0.0` and `>= 1.9.0, < 2.0.0`, then checks every resource type against the current azurerm docs and the 5.0 upgrade guide and fixes renamed or removed arguments (SKILL.md, "2. One module at a time").
-3. Runs `terraform fmt -check -diff <path>` and `terraform init -backend=false && terraform validate` per module, fixing the first validate error each time (SKILL.md, "4. Validate (tier 1 only)").
-4. Reports old and new constraints, the arguments changed with the registry URL used, and any remaining validate errors (SKILL.md, "6. Report").
+1. Lists `modules/` with each module's current `azurerm` and `required_version` constraints and shows you the list.
+2. For each agreed module, sets the pins to `>= 5.0.0, < 6.0.0` and `>= 1.9.0, < 2.0.0`, then checks every resource type against the current azurerm docs and the 5.0 upgrade guide and fixes renamed or removed arguments.
+3. Runs `terraform fmt -check -diff <path>` and `terraform init -backend=false && terraform validate` per module, fixing the first validate error each time.
+4. Reports old and new constraints, the arguments changed with the registry URL used, and any remaining validate errors.
 
 **What you get:** edited `providers.tf` and resource files in those two modules only. Apply stays a human step.
 
@@ -64,7 +64,7 @@ Target pins: `azurerm` `>= 5.0.0, < 6.0.0`, Terraform `required_version` `>= 1.9
 
 **What the agent does:**
 
-1. Includes the stacks under `resources/` you name and keeps the empty `backend "azurerm" {}` (SKILL.md, "3. Stacks (optional)").
+1. Includes the stacks under `resources/` you name and keeps the empty `backend "azurerm" {}`.
 2. Replaces `skip_provider_registration` with `resource_provider_registrations` on the root `provider "azurerm"`: `"legacy"` by default, `"none"` only when providers are pre-registered.
 3. Validates each stack as in tier 1. If it finds a superseded `resources/environments/<env>/<resource>/` tree or a mega-stack, it reports that and stops (restructuring is `terraform-azure` menu 2).
 
@@ -76,7 +76,7 @@ Target pins: `azurerm` `>= 5.0.0, < 6.0.0`, Terraform `required_version` `>= 1.9
 
 **What the agent does:**
 
-1. Checks that `terraform-azure` menu 0 has already captured `modules/naming/convention.json`; if not, it stops and sends you there first (SKILL.md, "2b. Naming adoption (optional, operator-requested)").
+1. Checks that `terraform-azure` menu 0 has already captured `modules/naming/convention.json`; if not, it stops and sends you there first.
 2. Adds a required `name` variable with the type's `min_length`, `max_length` and `regex` from `modules/naming/rules.json`, and replaces the interpolated name with `name = var.name`.
 3. In each stack that calls the module, passes `name = module.naming.names.<type>`.
 4. Runs tier 1, then a plan per stack that must show no changes. A rename in the plan means the convention is wrong, so it stops and reports.

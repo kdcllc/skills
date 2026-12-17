@@ -42,7 +42,7 @@ Every install channel (Codex, Cursor marketplace) is described in the [repositor
 
 ## Use it
 
-Ask your agent in plain language; the skill's [SKILL.md](SKILL.md) tells it which script to run. Every scenario below also has a direct command, with `S=.agents/skills/software-design/scripts` (adjust the path for your agent).
+Ask your agent in plain language; the skill's [instructions](./SKILL.md) tell it which script to run. Every scenario below also has a direct command, with `S=.agents/skills/software-design/scripts` (adjust the path for your agent).
 
 ### Set up gates in a new project
 
@@ -50,8 +50,8 @@ Ask your agent in plain language; the skill's [SKILL.md](SKILL.md) tells it whic
 
 **What the agent does:**
 
-1. Runs `scripts/detect.sh --write` to find the stack, hosting and greenfield or brownfield mode (SKILL.md, "Detect").
-2. Picks an architecture style from `references/architecture-styles.md` and records it in an ADR under `design/adr/` (SKILL.md, "New project or new bounded context").
+1. Runs `scripts/detect.sh --write` to find the stack, hosting and greenfield or brownfield mode.
+2. Picks an architecture style from `references/architecture-styles.md` and records it in an ADR under `design/adr/`.
 3. Runs `scripts/install.sh --dry-run`, then `scripts/install.sh`. It prints `merge: <path>` and a snippet for any existing file it will not edit.
 
 **What you get:** `design/profile.json`, hook configs and stack config files where they were absent (see "What it writes in your repo"). A clean gate prints nothing afterwards.
@@ -70,8 +70,8 @@ $S/install.sh
 
 **What the agent does:**
 
-1. Runs `scripts/detect.sh --write`, which reports brownfield (SKILL.md, "Detect").
-2. Installs as above, then tells you to record the baseline. `scripts/baseline.sh --force` is for you to run, never the agent (SKILL.md, "Existing project").
+1. Runs `scripts/detect.sh --write`, which reports brownfield.
+2. Installs as above, then tells you to record the baseline. `scripts/baseline.sh --force` is for you to run, never the agent.
 3. Runs `scripts/gate --scope full`. Existing violations are baselined; new ones fail.
 
 **What you get:** `design/baseline/` holding today's violations. The ratchet only lets that count go down.
@@ -84,14 +84,34 @@ $S/baseline.sh              # record once; commit design/baseline/
 $S/gate --scope full
 ```
 
+### Review the suggested layout
+
+**You say:** "Check the layout file you wrote and baseline what already breaks it."
+
+**What the agent does:**
+
+1. Opens `design/layout.txt`. Each `layer`, `naming` and `tests` line ends in `# detected` (read from your repo) or `# suggested` (the stack standard, used when the repo gave no clear answer).
+2. Asks you to correct the suggested lines, for example a `layer` directory that does not exist yet or the wrong naming style.
+3. Runs `scripts/gate --scope full`. Existing problems print as `layout/misplaced`, `layout/naming` or `layout/test-location` lines. It does not move or rename files to silence them without your agreement.
+
+**What you get:** the `layout` unit checks that each source file under the source root sits in a declared layer dir, is named in the declared style, and that tests sit in the declared test locations (the stack's architecture rules check which layer may import which). In a repo that already has a baseline, record the existing layout violations yourself with `baseline.sh --stack layout`, adding `--force` if a layout baseline already exists; new violations then fail and fixed ones lower the count.
+
+**Run it yourself:**
+
+```bash
+$S/detect.sh --write              # writes design/layout.txt when absent
+$S/baseline.sh --stack layout     # you run this; commit design/baseline/
+$S/gate --scope full
+```
+
 ### Fix a failing gate
 
 **You say:** "The design gate failed, help me fix it."
 
 **What the agent does:**
 
-1. Reads the `path:line rule message` lines and the final `rerun:` line (SKILL.md, "While working").
-2. Fixes the code. It does not weaken or skip a test, and never edits `design/baseline/` (SKILL.md, "Do not").
+1. Reads the `path:line rule message` lines and the final `rerun:` line.
+2. Fixes the code. It does not weaken or skip a test, and never edits `design/baseline/`.
 3. Runs the `rerun:` command until it exits 0 with no output.
 
 **What you get:** the gate exits 2 and prints lines in this format ([contract.md](references/contract.md) section 4):
@@ -115,7 +135,7 @@ A `software-design: skipped <reason>` line means the gate could not run, not tha
 
 **What the agent does:**
 
-1. Writes or finds a failing test, lint rule, type, fitness rule or runtime assertion that catches the bug (SKILL.md, "After an escaped defect").
+1. Writes or finds a failing test, lint rule, type, fitness rule or runtime assertion that catches the bug.
 2. Runs `scripts/postmortem.sh <slug> --artifact <path>`. A prose-only fix is refused.
 
 **What you get:** `design/replay/<slug>.yaml`, which links the defect to its check.
@@ -141,14 +161,14 @@ When a defect escapes, turn it into a check: `$S/postmortem.sh <slug> --artifact
 | Profile | For | Hooks |
 | --- | --- | --- |
 | `lean` (default) | frontier models | closure gate when the agent stops, plus a full gate on `git push` |
-| `strict` | lower-tier models | lean, plus a file gate after each edit (Claude Code) or auto-fix after each edit (Cursor; Copilot adds nothing), and with lefthook a file gate on `git commit` |
+| `strict` | lower-tier models | lean, plus a file gate after each edit (Claude Code) or auto-fix after each edit (Cursor; Copilot adds no strict hook of its own but reads `.claude/settings.json`, so Claude strict hooks may also fire there, see `references/hooks.md` "Double runs"), and with lefthook a file gate on `git commit` |
 
 Choose with `install.sh --profile lean|strict`. Narrow the install with `--stack` and `--hooks claude,cursor,copilot,git`.
 
 ## What it writes in your repo
 
-- `design/`: `profile.json`, `baseline/`, `adr/`, `replay/` (post-mortem output) and the `.preflight-*` cache (added to `.gitignore`).
-- Hook configs, only where absent: `.claude/settings.json`, `.cursor/hooks.json`, `.github/hooks/software-design.json`, `lefthook.yml`.
+- `design/`: `profile.json`, `layout.txt` (where each layer lives, how files are named, where tests go; written only when absent and never overwritten), `baseline/`, `adr/`, `replay/` (post-mortem output) and the `.preflight-*` cache (added to `.gitignore`).
+- Hook configs, only where absent: `.claude/settings.json`, `.cursor/hooks.json`, `.github/hooks/software-design.json`, `lefthook.yml` (when a lefthook config exists under another name or format, such as TOML or JSON, the snippet is printed in that format).
 - Stack files, only where absent: lint and architecture configs, `lefthook-<stack>.yml` fragments and a CI workflow per stack.
 
 `install.sh` creates missing files and never edits an existing one, except appending `design/.preflight-*` to `.gitignore`. For an existing file that differs from the template it prints `merge: <path>` and the snippet to add by hand. It writes `design/profile.json` only when absent (when it exists, `install.sh` prints `merge: design/profile.json` and the detected profile only if the detected profile differs from the existing file; rerun `detect.sh --write`). It prints nothing when everything is already installed from the templates. If the skill folder is outside the target repo, it refuses and suggests `npx skills add kdcllc/skills --skill software-design`; `--allow-absolute` writes machine-specific hook paths and warns that the result is not portable.

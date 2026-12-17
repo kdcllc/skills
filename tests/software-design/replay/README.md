@@ -15,8 +15,9 @@ code is 1 on any miss or false block. A task whose `needs:` tool is missing prin
 `SKIP <id>: <tool> missing` and does not fail the run, but if every task is skipped (nothing ran) the
 run prints `replay: no task ran (all skipped)` and exits 1. A fixture that cannot be built (a failing
 `setup:` command or git step) prints `SETUP <id>: <reason>`, is not counted as a catch or a false
-block, adds `, <n> setup errors` to the summary line (only when n > 0) and makes the run exit 1. The two diff-guard tasks need only git; the
-Python tasks need ruff, pyright, lint-imports and vulture.
+block, adds `, 1 setup error` (or `, <n> setup errors` for more) to the summary line (only
+when n > 0) and makes the run exit 1. The two diff-guard tasks need only git; the Python tasks
+need ruff, pyright, lint-imports and vulture.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |

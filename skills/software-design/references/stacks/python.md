@@ -17,7 +17,10 @@ override an existing config.
 
 `ruff format` then `ruff check --fix` run in `sd_python_fix` on the in-scope `.py` files only (no paths,
 i.e. `full` scope, rewrites nothing). Checks use `ruff check --no-fix --output-format concise`, converted to
-`path:line rule message`. Config: `[tool.ruff]` in `pyproject.toml`.
+`path:line rule message`. Config: `[tool.ruff]` in `pyproject.toml`. The template selects `E F I B UP SIM N`;
+`N` (pep8-naming) enforces identifier naming (snake_case functions, CapWords classes). An existing project
+that already violates `N` baselines those findings with the shared baseline (`design/baseline/`, contract
+section 7) so only new ones fail.
 
 ## Types
 
@@ -28,9 +31,11 @@ count. Strict mode comes from `[tool.pyright] typeCheckingMode = "strict"` in th
 ## Architecture fitness
 
 `lint-imports --no-cache` (import-linter) in `closure` and `full`, when `.importlinter`, `setup.cfg`
-`[importlinter]` or `[tool.importlinter]` exists. The template `.importlinter` is a `layers` contract:
-`infrastructure -> application -> domain`, so a higher layer may import a lower one and never the reverse;
-`domain` imports nothing above it. Rename `app` and the layer names to the layout in use (a `src/` layout
+`[importlinter]` or `[tool.importlinter]` exists. The template `.importlinter` is a `layers` contract that
+encodes the 4-layer rule (contract section 10): `app.infrastructure : app.interfaces` over `app.application`
+over `app.domain`. `domain` imports no other layer and `application` imports only `domain`. The `:` makes
+`infrastructure` and `interfaces` non-independent siblings: both may import `application`, `domain` and each
+other (verified with import-linter 2.18; earlier versions unverified). Rename `app` and the layer names to the layout in use (a `src/` layout
 needs only the package name; the adapter puts `src` on `PYTHONPATH`). A violation prints as
 `path:line import-linter a -> b breaks contract: <contract name>`, with the path of the importing module.
 
@@ -101,7 +106,9 @@ vendor pages and each tool's own `--help` at the installed version.
 | --- | --- | --- | --- |
 | ruff | 0.17.7, `ruff check --help` | `check --no-fix --output-format concise --force-exclude`, `check --fix --quiet`, `format` | 2026-12-16 |
 | pyright | 1.1.414, microsoft/pyright docs/command-line.md | files override config, exit 0/1 = clean/errors, 2+ fatal | 2026-12-16 |
-| import-linter | 2.17, Context7 `/import-linter/import-linter` layers.md | `lint-imports --no-cache`, `ignore_imports`, `unmatched_ignore_imports_alerting` | 2026-12-16 |
+| import-linter (docs) | 2.17, Context7 `/import-linter/import-linter` layers.md | `lint-imports --no-cache`, `ignore_imports`, `unmatched_ignore_imports_alerting` | 2026-12-16 |
+| import-linter (sibling layers, scratch run) | 2.18, run against a scratch project | `layers =` entry `a : b` (non-independent siblings), `lint-imports --no-cache` | 2026-12-17 |
+| ruff (pep8-naming) | 0.17.7, `ruff check` on a scratch file | `select` rule `N` (N801, N802) | 2026-12-17 |
 | vulture | 2.16, `vulture --help` | `--min-confidence 80` | 2026-12-16 |
 | pytest-testmon | 2.4.2, `pytest --help` | `--testmon`, with `-q --tb=line -rfE -p no:cacheprovider` | 2026-12-16 |
 | mutmut | 3.10.0, boxed/mutmut README | `mutmut run "<module>*"`, `mutmut results`, `source_paths` | 2026-12-16 |

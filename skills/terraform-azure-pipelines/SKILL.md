@@ -10,7 +10,7 @@ description: >-
   OIDC for azurerm state.
 license: MIT
 metadata:
-  version: "1.0.2"
+  version: "1.0.3"
 ---
 
 # Terraform Azure pipelines

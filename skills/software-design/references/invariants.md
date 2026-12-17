@@ -10,7 +10,7 @@ L5 runtime assertions. Review (L7) is not an enforcer.
 | # | Invariant | Layer | Stack-reference section |
 | --- | --- | --- | --- |
 | 1 | The domain does not import infrastructure, frameworks or SDKs. | L3 | `## Architecture fitness` |
-| 2 | Dependencies point inward only (adapters to application to domain). | L3 | `## Architecture fitness` |
+| 2 | Dependencies point inward only: domain imports no layer, application imports only domain; infrastructure and interfaces may import application, domain and each other. | L3 | `## Architecture fitness` |
 | 3 | No cross-context import that is not allowed by the ADR (`design/adr/`) and the stack-native config. | L3 | `## Architecture fitness` |
 | 4 | Every new public behaviour has a test that fails without the change. | L3 | `## Mutation` (diff-scoped) |
 | 5 | A deleted or weakened assertion in a diff is flagged. | L3 | `## Cross-cutting checks` (diff guard) |
@@ -26,6 +26,9 @@ L5 runtime assertions. Review (L7) is not an enforcer.
 | 15 | No dead code, unused imports or skipped (`.skip`, `.only`) tests. | L1 | `## Dead code` and `## Cross-cutting checks` |
 | 16 | No secrets, raw SQL strings or live API calls without an explicit version or config. | L1 | `## Cross-cutting checks` (gitleaks, semgrep) |
 | 17 | Brownfield: existing violations are baselined; only new ones fail and counts only fall. | L3 | contract section 7 (`design/baseline/`) |
+| 18 | Files sit in their declared layer: a source file inside the source root is under a `layer` dir of `design/layout.txt` (`layout/misplaced`, `layout/missing-layer`). | L3 | contract section 11 (layout unit) |
+| 19 | File and directory names follow the recorded style (`layout/naming`); identifiers follow the stack linter's naming rules. | L1 (identifiers), L3 (layout unit, file and dir names) | `## Format and lint` (identifiers) and contract section 11 (file and dir names) |
+| 20 | Test files sit where `design/layout.txt` says (`layout/test-location`). | L3 | contract section 11 (layout unit) |
 
 ## How to use
 

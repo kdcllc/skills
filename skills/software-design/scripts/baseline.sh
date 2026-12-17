@@ -23,8 +23,14 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+DEFAULT_STACKS=0
 if [ -z "$STACKS" ]; then
+  DEFAULT_STACKS=1
   STACKS="$(bash "$SD_SCRIPTS/detect.sh" . 2>/dev/null | sed -n 's/.*"stacks":\[\([^]]*\)\].*/\1/p' | tr -d '" ' | tr ',' ' ')"
+fi
+# `layout` is a pseudo-stack: default runs include it when design/layout.txt exists.
+if [ "$DEFAULT_STACKS" = 1 ] && [ -f design/layout.txt ] && [ -f "$SD_SCRIPTS/layout.sh" ]; then
+  STACKS="$STACKS layout"
 fi
 if [ -z "$(echo $STACKS)" ]; then
   echo "software-design: baseline: no stacks detected" >&2
@@ -49,17 +55,21 @@ fi
 # Collect every stack's raw fingerprint lines (stack TAB tool|rule|path|message).
 : >"$TMP/all"
 for s in $STACKS; do
-  if [ ! -f "$SD_SCRIPTS/stacks/$s.sh" ]; then
-    echo "software-design: baseline: no adapter for $s" >&2
-    exit 1
+  if [ "$s" = layout ]; then
+    bash "$SD_SCRIPTS/layout.sh" fingerprints >"$TMP/fp.$s" 2>"$TMP/err.$s" </dev/null
+  else
+    if [ ! -f "$SD_SCRIPTS/stacks/$s.sh" ]; then
+      echo "software-design: baseline: no adapter for $s" >&2
+      exit 1
+    fi
+    (
+      # reason: library path is resolved at run time
+      # shellcheck disable=SC1090
+      . "$SD_SCRIPTS/stacks/$s.sh" || exit 1
+      declare -F "sd_${s}_fingerprints" >/dev/null || exit 1
+      "sd_${s}_fingerprints"
+    ) >"$TMP/fp.$s" 2>"$TMP/err.$s" </dev/null
   fi
-  (
-    # reason: library path is resolved at run time
-    # shellcheck disable=SC1090
-    . "$SD_SCRIPTS/stacks/$s.sh" || exit 1
-    declare -F "sd_${s}_fingerprints" >/dev/null || exit 1
-    "sd_${s}_fingerprints"
-  ) >"$TMP/fp.$s" 2>"$TMP/err.$s" </dev/null
   rc=$?
   if [ "$rc" != 0 ]; then
     echo "software-design: baseline: fingerprints failed for $s (exit $rc)" >&2
@@ -109,18 +119,29 @@ for s in $STACKS; do
     [ -n "$tool" ] || continue
     awk -F'\t' -v s="$s" '$1 == s' "$TMP/all" >"$TMP/in"
     fp_lines "$TMP/in" "$tool" >"$BL/$s-$tool.txt"
-    echo "$tool $(wc -l <"$BL/$s-$tool.txt" | tr -d ' ')" >>"$TMP/newcounts"
+    echo "$s-$tool $(wc -l <"$BL/$s-$tool.txt" | tr -d ' ')" >>"$TMP/newcounts"
   done <"$TMP/tools.$s"
 done
 # Empty per-stack marker: a zero-violation baseline still counts as existing (not a .txt file).
 for s in $STACKS; do : >"$BL/$s.baselined"; done
-# Keep counts for tools that still have a baseline file and were not rewritten in this run.
+# Keep counts (keyed by baseline file stem) for baseline files not rewritten in this run. A legacy
+# `<tool> N` line is carried onto every other stem of a tool this run wrote (contract section 7
+# partial-write rule) and dropped; with no stem of that tool written it is kept unchanged.
 : >"$TMP/keep"
 if [ -f "$BL/counts.txt" ]; then
   for f in "$BL"/*-*.txt; do
     [ -f "$f" ] || continue
     b="${f##*/}"; b="${b%.txt}"; t="${b#*-}"
-    awk -v t="$t" '$1 == t' "$BL/counts.txt" >>"$TMP/keep"
+    if awk -v k="$b" '$1 == k { f = 1 } END { exit !f }' "$TMP/newcounts"; then continue; fi
+    old="$(awk -v k="$b" '$1 == k { print $2 }' "$BL/counts.txt")"
+    if [ -n "$old" ]; then echo "$b $old" >>"$TMP/keep"; continue; fi
+    leg="$(awk -v k="$t" '$1 == k { print $2 }' "$BL/counts.txt")"
+    [ -n "$leg" ] || continue
+    if awk -v t="$t" '{ i = index($1, "-"); if (substr($1, i + 1) == t) f = 1 } END { exit !f }' "$TMP/newcounts"; then
+      echo "$b $leg" >>"$TMP/keep"
+    else
+      echo "$t $leg" >>"$TMP/keep"
+    fi
   done
 fi
 cat "$TMP/keep" "$TMP/newcounts" | LC_ALL=C sort -u >"$TMP/counts.out"

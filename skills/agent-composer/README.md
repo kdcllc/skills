@@ -43,12 +43,12 @@ Not sure you need a crew? Run `orchestration-advisor` first. For the standard or
 
 **What the agent does:**
 
-1. Detects `.claude/` and `.cursor/`, lists existing agents, skills and `.agent-composer/*.crew.yaml`, and reports name collisions (Step 1 — Detect).
-2. Interviews you one round at a time: goal, inputs, deliverable, roles, handoffs, gates, tools and tiers. It recommends one pattern and pushes back if one agent would do (Step 2 — Interview).
-3. Writes `.agent-composer/<name>.crew.yaml`, runs `bash <skill-dir>/scripts/validate.sh spec <spec>` until it exits 0, and shows you the spec. It writes nothing else until you confirm (Step 3 — Spec).
-4. After you confirm, generates the agent files and orchestrator skill, then runs `validate.sh tree <project-root> <spec>` and `manifest.sh write <project-root> <spec>` (Step 4 — Generate, Step 5 — Validate).
+1. Detects `.claude/` and `.cursor/`, lists existing agents, skills and `.agent-composer/*.crew.yaml`, and reports name collisions.
+2. Interviews you one round at a time: goal, inputs, deliverable, roles, handoffs, gates, tools and tiers. It recommends one pattern and pushes back if one agent would do.
+3. Writes `.agent-composer/<name>.crew.yaml`, runs `bash <skill-dir>/scripts/validate.sh spec <spec>` until it exits 0, and shows you the spec. It writes nothing else until you confirm.
+4. After you confirm, generates the agent files and orchestrator skill, then runs `validate.sh tree <project-root> <spec>` and `manifest.sh write <project-root> <spec>`.
 
-**What you get:** the spec, per-harness agent files, an orchestrator skill you run as `/<name>`, and `.agent-composer/<name>.manifest.json`. The agent ends by listing every file written and walking through one run (Step 6 — Report). To see a finished spec first, look at `assets/examples/content-crew.crew.yaml`.
+**What you get:** the spec, per-harness agent files, an orchestrator skill you run as `/<name>`, and `.agent-composer/<name>.manifest.json`. The agent ends by listing every file written and walking through one run. To see a finished spec first, look at `assets/examples/content-crew.crew.yaml`.
 
 **Run it yourself:** check a spec by hand with `bash <skill-dir>/scripts/validate.sh spec .agent-composer/<name>.crew.yaml`. It prints one `error:` or `warn:` line per problem and ends with a count. For example, a clean run ends with a line like `validate: 0 error(s), 4 warning(s)` (the warnings come from placeholder model values, code S040).
 
@@ -58,10 +58,10 @@ Not sure you need a crew? Run `orchestration-advisor` first. For the standard or
 
 **What the agent does:**
 
-1. Reads your edited spec and re-validates it with `validate.sh spec` (Re-running after a spec change).
+1. Reads your edited spec and re-validates it with `validate.sh spec`.
 2. Runs `bash <skill-dir>/scripts/manifest.sh status <project-root> <spec>` and reads the state: `spec-changed`, `unchanged`, `missing`, `edited`, `new` or `orphan`.
 3. Regenerates stale files. For files in state `edited` it asks you to keep, overwrite or merge, and it deletes `orphan` files only after you agree.
-4. Runs `validate.sh tree` until exit 0, then `manifest.sh write` (Re-running after a spec change).
+4. Runs `validate.sh tree` until exit 0, then `manifest.sh write`.
 
 **What you get:** updated generated files, with your own edits protected by the manifest.
 
@@ -71,7 +71,7 @@ Not sure you need a crew? Run `orchestration-advisor` first. For the standard or
 
 **What the agent does:**
 
-1. Asks, for each agent beyond the first, which of four reasons justifies it: context pollution, independent parallel units, tool or prompt conflict, or need for an independent verifier (Step 2 — Interview).
+1. Asks, for each agent beyond the first, which of four reasons justifies it: context pollution, independent parallel units, tool or prompt conflict, or need for an independent verifier.
 2. If none applies, says so and offers a single agent or skill instead. It warns when the crew goes above six agents.
 3. If a crew is justified, goes on to the spec as in the first scenario.
 

@@ -48,11 +48,11 @@ This skill covers one module only. It does not write environment stacks, CI pipe
 
 **What the agent does:**
 
-1. Lists `modules/` in your repository; if a key vault module already exists it updates that one instead (SKILL.md, "1. Reuse first").
-2. Creates `modules/key_vault/` in snake_case with `main.tf`, `variables.tf`, `outputs.tf` (or `output.tf`, matching siblings) and `providers.tf`, copied from the module templates in `terraform-azure` (SKILL.md, "2. Name the folder", "3. Files").
-3. Looks up the current azurerm schema and the type's length and character rule in `references/reference.md` or `modules/naming/rules.json` (SKILL.md, "4. Research the resource").
-4. Makes `name` a required, validated input and uses `name = var.name` in `main.tf`; pins azurerm `>= 5.0.0, < 6.0.0` (SKILL.md, "5. Naming", "6. Providers").
-5. Runs `terraform fmt` and `terraform init -backend=false && terraform validate` in the module folder, and stops there (SKILL.md, "8. Format and validate (never apply)").
+1. Lists `modules/` in your repository; if a key vault module already exists it updates that one instead.
+2. Creates `modules/key_vault/` in snake_case with `main.tf`, `variables.tf`, `outputs.tf` (or `output.tf`, matching siblings) and `providers.tf`, copied from the module templates in `terraform-azure`.
+3. Looks up the current azurerm schema and the type's length and character rule in `references/reference.md` or `modules/naming/rules.json`.
+4. Makes `name` a required, validated input and uses `name = var.name` in `main.tf`; pins azurerm `>= 5.0.0, < 6.0.0`.
+5. Runs `terraform fmt` and `terraform init -backend=false && terraform validate` in the module folder, and stops there.
 
 **What you get:** the four files under `modules/key_vault/`. The module never builds a name; the calling stack passes `name = module.naming.names.key_vault`.
 
@@ -62,11 +62,11 @@ This skill covers one module only. It does not write environment stacks, CI pipe
 
 **What the agent does:**
 
-1. Updates `modules/storage_account/` in place rather than creating a copy (SKILL.md, "1. Reuse first").
-2. Copies the type's `min_length`, `max_length` and `regex` from `modules/naming/rules.json` into the `name` variable's `validation` block (SKILL.md, "5. Naming").
-3. Runs `terraform fmt` and `terraform init -backend=false && terraform validate` (SKILL.md, "8. Format and validate (never apply)").
+1. Updates `modules/storage_account/` in place rather than creating a copy.
+2. Copies the type's `min_length`, `max_length` and `regex` from `modules/naming/rules.json` into the `name` variable's `validation` block.
+3. Runs `terraform fmt` and `terraform init -backend=false && terraform validate`.
 
-**What you get:** a `name` variable shaped like this documented example for a key vault (SKILL.md, "5. Naming"); the numbers and regex come from the rule for your resource type:
+**What you get:** a `name` variable shaped like this documented example for a key vault; the numbers and regex come from the rule for your resource type:
 
 ```hcl
 variable "name" {

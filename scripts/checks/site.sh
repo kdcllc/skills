@@ -133,7 +133,18 @@ check_use_it() {
     [[ -f "$readme" ]] || continue
     name="$(basename "$(dirname "$readme")")"
     out="$(awk '
-      /^[[:space:]]*(```|~~~)/ { fence = !fence; if (in_sec && $0 ~ /TODO/) todo = 1; next }
+      { sub(/\r$/, "") }
+      fence {
+        t = $0; sub(/^[[:space:]]+/, "", t); sub(/[[:space:]]+$/, "", t)
+        k = 0; while (substr(t, k + 1, 1) == fc) k++
+        if (k >= fl && k == length(t)) { fence = 0; if (in_sec && $0 ~ /TODO/) todo = 1; next }
+      }
+      !fence && /^[[:space:]]*(```+|~~~+)/ {
+        t = $0; sub(/^[[:space:]]+/, "", t)
+        fc = substr(t, 1, 1); fl = 0
+        while (substr(t, fl + 1, 1) == fc) fl++
+        fence = 1; if (in_sec && $0 ~ /TODO/) todo = 1; next
+      }
       !fence && /^## / { in_sec = ($0 == "## Use it"); if (in_sec) found = 1; next }
       in_sec {
         if (!fence && /^### /) n++

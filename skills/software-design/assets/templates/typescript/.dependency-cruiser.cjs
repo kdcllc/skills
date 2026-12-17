@@ -1,4 +1,8 @@
-/** Layers: src/domain <- src/application <- src/infrastructure and src/interfaces. Edit the paths to match the repo. */
+/**
+ * 4-layer rule (contract section 10): src/domain imports no other layer; src/application imports only
+ * src/domain; src/infrastructure and src/interfaces may import application, domain and each other
+ * (adapters may import each other). Edit the paths to match the repo.
+ */
 module.exports = {
   forbidden: [
     {

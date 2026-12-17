@@ -12,7 +12,7 @@ flowchart TD
     B -- "Brownfield" --> D["baseline.sh records current violations"]
     C --> E["install.sh --dry-run, then install.sh"]
     D --> E
-    E --> F["Hooks run gate silently: stop, pre-push, optional post-edit"]
+    E --> F["Hooks run gate silently: stack units and layout unit; stop, pre-push, optional post-edit"]
     F --> G{"Violations?"}
     G -- "No" --> H["Nothing printed"]
     G -- "Yes" --> I["path:line rule message, then rerun line"]
@@ -23,12 +23,12 @@ flowchart TD
     L --> M["Escaped defect: postmortem.sh writes a replay check"]
 ```
 
-1. `scripts/detect.sh --write` prints the profile (stacks, hosting, greenfield or brownfield, monorepo) and writes `design/profile.json`. It exits 0 even when nothing is detected.
+1. `scripts/detect.sh --write` prints the profile (stacks, hosting, greenfield or brownfield, monorepo) and writes `design/profile.json`. It also writes `design/layout.txt` when absent, declaring each stack's four layers, naming styles and test locations; every directive is marked `# detected` or `# suggested`, so review it. It exits 0 even when nothing is detected.
 2. `scripts/preflight.sh` lists missing tools, one `missing: <tool> (<hint>)` line each.
 3. For a new project or bounded context, the style comes from `references/architecture-styles.md` and the choice, contexts and allowed cross-context imports go into an ADR under `design/adr/`.
-4. For an existing project, `scripts/baseline.sh` records current violations once into `design/baseline/`; `--hotspots` previews the worst files and writes nothing, and a baselined stack is not overwritten without `--force`.
-5. `scripts/install.sh --dry-run` shows the plan, then `scripts/install.sh` installs it. `--profile lean|strict`, `--stack` and `--hooks` narrow it. `install.sh` creates missing files; for an existing file that differs it prints `merge: <path>` and a snippet to merge (it prints nothing when everything is already installed from the templates), appends `design/.preflight-*` to `.gitignore`, and writes `design/profile.json` only when absent (when it exists, `install.sh` prints `merge: design/profile.json` and the detected profile only if the detected profile differs from the existing file; rerun `detect.sh --write`).
-6. `scripts/gate --scope file|closure|full` fixes, then checks. Clean means zero bytes of output. Failures print `path:line rule message` lines and a final `rerun:` line; exit 2 is actionable, and a `software-design: skipped <reason>` notice means the gate could not run, not that the code passed.
+4. For an existing project, `scripts/baseline.sh` records current violations once into `design/baseline/` (including layout violations when `design/layout.txt` exists; in an already baselined repo record them with `baseline.sh --stack layout`, plus `--force` if a layout baseline already exists); `--hotspots` previews the worst files and writes nothing, and a baselined stack is not overwritten without `--force`.
+5. `scripts/install.sh --dry-run` shows the plan, then `scripts/install.sh` installs it. `--profile lean|strict`, `--stack` and `--hooks` narrow it. `install.sh` creates missing files; for an existing file that differs it prints `merge: <path>` and a snippet to merge (it prints nothing when everything is already installed from the templates), appends `design/.preflight-*` to `.gitignore`, and writes `design/profile.json` and `design/layout.txt` only when absent (when profile.json exists, `install.sh` prints `merge: design/profile.json` and the detected profile only if the detected profile differs from the existing file; rerun `detect.sh --write`).
+6. `scripts/gate --scope file|closure|full` fixes, then checks each stack and, when `design/layout.txt` exists, the `layout` unit (`layout/misplaced`, `layout/naming`, `layout/test-location`, and under `--scope closure` or `full` `layout/missing-layer`). Clean means zero bytes of output. Failures print `path:line rule message` lines and a final `rerun:` line; exit 2 is actionable, and a `software-design: skipped <reason>` notice means the gate could not run, not that the code passed.
 7. Under `--scope full` the gate calls `scripts/ratchet.sh`: new violations fail, fixed ones lower the baseline, and the baseline never goes up.
 8. Critical surfaces get one pass of `references/review-checklist.md`. After an escaped defect, `scripts/postmortem.sh <slug> --artifact <path> [--layer 1..5]` writes `design/replay/<slug>.yaml`; a prose-only fix is refused.
 
@@ -45,7 +45,7 @@ flowchart TD
 
 1. Run `bash <skill-dir>/scripts/detect.sh --write` in the new repo. With a `host.json` it reports `"hosting":"functions"` and, with no source yet, `"mode":"greenfield"`.
 2. Pick the architecture style for Functions from `references/architecture-styles.md` (Functions apps use thin trigger adapters, not a modular monolith) and record it in `design/adr/` from the ADR template.
-3. Run `bash <skill-dir>/scripts/install.sh --dry-run --stack dotnet`, then `bash <skill-dir>/scripts/install.sh --stack dotnet --profile strict` if a lower-tier model does the work; `strict` adds the post-edit hook (Claude Code: file gate; Cursor: auto-fix only; Copilot: nothing beyond lean) and, with lefthook, a pre-commit file gate.
+3. Run `bash <skill-dir>/scripts/install.sh --dry-run --stack dotnet`, then `bash <skill-dir>/scripts/install.sh --stack dotnet --profile strict` if a lower-tier model does the work; `strict` adds the post-edit hook (Claude Code: file gate; Cursor: auto-fix only; Copilot: nothing of its own beyond lean, but it also reads `.claude/settings.json`, so installed Claude strict hooks may fire under Copilot too; see "Double runs" in `references/hooks.md`) and, with lefthook, a pre-commit file gate.
 4. There is nothing to baseline, so every violation fails from the first commit. Run `bash <skill-dir>/scripts/gate --scope closure` to check a change on demand.
 
 The skill folder must sit inside the target repo. If it does not, `install.sh` refuses and suggests `npx skills add kdcllc/skills --skill software-design`; `--allow-absolute` writes machine-specific hook paths and warns.

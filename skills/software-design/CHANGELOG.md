@@ -4,6 +4,33 @@ All notable changes to the `software-design` skill. Format: [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+
+### Upgrade notes
+
+- Existing repos get the layout unit once `design/layout.txt` exists; `install.sh` and `detect.sh --write` create it when absent, so review it. In a repo that already has a baseline, a plain `baseline.sh` refuses, so record existing layout violations with `baseline.sh --stack layout` (add `--force` if a layout baseline already exists). The new naming lint rules can report existing violations on an already-baselined stack; record them with `baseline.sh --stack <stack> --force` (that replaces the stack's baseline). Templates are only written where absent, so merge the new snippets into existing configs by hand, including `dotnet_diagnostic.IDE1006.severity = warning` in `.editorconfig`, without which the .NET naming rules do not fire in `dotnet build`.
+- `design/baseline/counts.txt` keys are now baseline file stems (`<stack>-<tool>`, for example `python-ruff`) instead of bare tool names. Existing legacy `<tool> N` lines are still read, and are rewritten as stem lines when `baseline.sh` writes a stem of that tool or `ratchet.sh` lowers that tool's count. `ratchet/count` violations now name the stem.
+
+### Added
+
+- The `layout` unit and `design/layout.txt`: declares each stack's four layers, file and directory naming style, source extensions, test locations and excludes, each directive marked `# detected` or `# suggested`. The gate reports `layout/missing-layer`, `layout/misplaced`, `layout/naming` and `layout/test-location`, and layout violations can be baselined like a stack.
+- Identifier-naming rules in the templates: ruff `N` (Python), Biome `useNamingConvention` (TypeScript) and .NET `IDE1006` naming rules.
+- `install.sh` prints the lefthook snippet in TOML or JSON when the repo already has a TOML or JSON lefthook config, and in YAML otherwise.
+
+### Changed
+
+- The layer templates enforce four layers: `domain` imports nothing, `application` imports only `domain`, and `infrastructure` and `interfaces` may import each other, so entrypoints such as ASP.NET `Program.cs` can compose infrastructure. The .NET architecture tests derive the namespace root themselves, so solutions with no namespace prefix work.
+- An adapter that prints `software-design: skipped <reason>` and exits 2 with no violations is now reported as a skip, not as an empty violation list.
+- `install.sh --stack` rejects empty entries such as `a,,b`, and `install.sh` and `detect.sh` fail with a usage error when given more than one root.
+- `install.sh` compares the detected profile with `design/profile.json` byte for byte, so it prints `merge: design/profile.json` whenever the file differs.
+
+### Fixed
+
+- Backslash temp paths no longer break the gate and diff-guard output processing.
+- The preflight cache key now includes `.importlinter`, so changing import contracts re-runs the check.
+- Baseline and ratchet counts no longer lose or misattribute a legacy tool count when only some stacks of a tool are rewritten, and diff-guard no longer reports a grown baseline against unchanged base counts.
+- The docs now say that Copilot also reads `.claude/settings.json`, so installed Claude strict hooks may fire under Copilot, and that `merge: design/profile.json` is expected until `detect.sh --write` is rerun after install adds a template manifest.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added

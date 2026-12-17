@@ -80,3 +80,13 @@ run_timeout() { # SECONDS CMD...
   shift
   if [ -n "$TIMEOUT_BIN" ]; then "$TIMEOUT_BIN" "$secs" "$@"; else "$@"; fi
 }
+
+# mkfiles DIR FILE...: create each FILE (empty, parents included) under DIR.
+mkfiles() {
+  local d="$1" f
+  shift
+  for f in "$@"; do
+    mkdir -p "$d/$(dirname "$f")"
+    : >"$d/$f"
+  done
+}

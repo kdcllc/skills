@@ -108,6 +108,39 @@ m_p() { use_it '```text
 ### Fenced one
 ### Fenced two
 ```'; }
+m_q() { use_it '```text
+## Foo
+```
+
+### One
+
+### Two'; }
+m_r() { use_it '````text
+```
+### inner
+````
+
+### One
+
+### Two'; }
+crlf() { awk '{ printf "%s\r\n", $0 }' "$README" > "$README.new"; mv "$README.new" "$README"; }
+m_u() { use_it '````text
+```
+### inner
+````
+
+### One'; }
+m_s() { crlf; }
+m_t() { m_m; crlf; }
+
+# pass_case <name> <mutation-function>: the guard must exit 0.
+pass_case() {
+  local name="$1" mutate="$2" d rc=0 err
+  d="$(fresh "$name")"
+  (cd "$d" && "$mutate")
+  err="$(bash "$d/$GUARD_REL" "$d" 2>&1 >/dev/null)" || rc=$?
+  if [ "$rc" -eq 0 ]; then pass "guard $name"; else fail "guard $name" "rc=$rc $err"; fi
+}
 
 # True negative on the real tree.
 rc=0
@@ -135,6 +168,11 @@ guard_case "m one scenario"            "needs a '## Use it' section with at leas
 guard_case "n no Use it section"       "needs a '## Use it' section with at least two '### ' scenarios" m_n
 guard_case "o Use it has TODO"         "'## Use it' still has TODO"   m_o
 guard_case "p scenarios only in fence" "needs a '## Use it' section with at least two '### ' scenarios" m_p
+pass_case  "q fenced ## Foo keeps section"  m_q
+pass_case  "r 4-backtick nested fence"      m_r
+pass_case  "s CRLF README passes"           m_s
+guard_case "t CRLF README one scenario"     "needs a '## Use it' section with at least two '### ' scenarios" m_t
+guard_case "u nested fence one scenario"    "needs a '## Use it' section with at least two '### ' scenarios" m_u
 
 # Guard on absent docs/ names the missing path.
 d="$(fresh nodocs)"

@@ -26,7 +26,7 @@ hash=$(
   { printf '%s\n' "$stacks"
     find . -maxdepth 4 \( -name node_modules -o -name .git -o -name bin -o -name obj -o -name .venv -o -name dist \) -prune -o -type f \
       \( -name '*.sln' -o -name '*.slnx' -o -name '*.csproj' -o -name Directory.Build.props -o -name packages.lock.json \
-         -o -name pyproject.toml -o -name 'requirements*.txt' -o -name setup.cfg -o -name poetry.lock -o -name uv.lock \
+         -o -name pyproject.toml -o -name 'requirements*.txt' -o -name .importlinter -o -name setup.cfg -o -name poetry.lock -o -name uv.lock \
          -o -name package.json -o -name package-lock.json -o -name pnpm-lock.yaml -o -name yarn.lock -o -name 'tsconfig*.json' \) -print 2>/dev/null \
       | LC_ALL=C sort | while IFS= read -r f; do printf '%s\n' "$f"; cat "$f" 2>/dev/null; done
   } | cksum | tr -s ' ' '-' | sed 's/-[0-9]*$//'

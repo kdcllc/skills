@@ -234,7 +234,7 @@ filter_baselined() {
     [ -f "$f" ] && sed -e 's/^[^|]*|//' "$f" >>"$TMP/bl.keys"
   done
   LC_ALL=C awk '{ printf "%d\001%s\n", NR, $0 }' "$in" | sd_fingerprint_normalize k >"$TMP/in.norm"
-  counts="$(LC_ALL=C awk -v out="$out" '
+  counts="$(out="$out" LC_ALL=C awk '
     FILENAME == ARGV[1] { bl[$0] = 1; next }
     FILENAME == ARGV[2] {
       k = substr($0, 3)
@@ -249,7 +249,7 @@ filter_baselined() {
     }
     {
       if (FNR in drop) dropped++
-      else { print > out; kept++ }
+      else { print > ENVIRON["out"]; kept++ }
     }
     END { printf "%d %d\n", dropped, kept }
   ' "$TMP/bl.keys" "$TMP/in.norm" "$in")"
@@ -264,7 +264,7 @@ strip_unit_prefix() {
 }
 
 run_unit() { # name timeout cmd...
-  local name="$1" secs="$2" out err rc reason r kept
+  local name="$1" secs="$2" out err rc reason r kept skipped=0
   shift 2
   UNIT=$((UNIT + 1))
   out="$TMP/u$UNIT.out"
@@ -280,10 +280,12 @@ run_unit() { # name timeout cmd...
         case "$r" in
           "software-design: skipped "*)
             r="$(strip_unit_prefix "$name" "${r#software-design: skipped }")"
-            [ -n "$r" ] && add_skip "$name" "$r"
+            if [ -n "$r" ]; then add_skip "$name" "$r"; skipped=1; fi
             ;;
         esac
       done <"$err"
+      # skip-only exit 2 (skip line, empty stdout): a skip, not an empty violation list
+      if [ "$skipped" -eq 1 ] && [ ! -s "$out" ]; then return 0; fi
       if [ -n "$BASE_STACK" ] && baselined "$BASE_STACK"; then
         filter_baselined "$BASE_STACK" "$out" "$kept"
         if [ "$FILTER_DROPPED" -gt 0 ] && [ "$FILTER_KEPT" -eq 0 ]; then
@@ -358,6 +360,19 @@ if [ -z "$SKIPS" ] && [ "$SKIP_ALL" = 0 ]; then
   fi
   if [ "$SCOPE" = full ] && [ -d design/baseline ] && [ -f "$SD_SCRIPTS/ratchet.sh" ]; then
     run_unit ratchet "$T" bash "$SD_SCRIPTS/ratchet.sh"
+  fi
+  # layout unit (contract section 3): runs in every scope, only when design/layout.txt exists.
+  # --stack reaches layout.sh only when the user gave it explicitly, not for detected stacks.
+  if [ -f design/layout.txt ] && [ -f "$SD_SCRIPTS/layout.sh" ]; then
+    LAYOUT_ARGS=()
+    if [ ${#STACKS[@]} -gt 0 ]; then
+      lst=""
+      for s in "${STACKS[@]}"; do lst="$lst${lst:+,}$s"; done
+      LAYOUT_ARGS=(--stack "$lst")
+    fi
+    BASE_STACK=layout
+    run_unit layout "$T" bash "$SD_SCRIPTS/layout.sh" check --scope "$SCOPE" ${LAYOUT_ARGS[@]+"${LAYOUT_ARGS[@]}"} ${FILES[@]+"${FILES[@]}"}
+    BASE_STACK=""
   fi
 fi
 

@@ -49,7 +49,7 @@ bash <this-skill>/scripts/skill-status.sh my-skill
 
 **What the agent does:**
 
-1. Lists the touched skills with `git status --porcelain -- skills/` (Workflow 1: record a change).
+1. Lists the touched skills with `git status --porcelain -- skills/`.
 2. Opens `skills/foo/CHANGELOG.md` and adds one line under `## [Unreleased]`, inside the right heading (`### Added`, `### Changed`, `### Fixed` and so on).
 3. Adds or extends `### Upgrade notes` if people who installed the skill must act.
 4. Leaves `metadata.version` alone. It bumps nothing here.
@@ -62,7 +62,7 @@ bash <this-skill>/scripts/skill-status.sh my-skill
 
 **What the agent does:**
 
-1. Runs `bash <this-skill>/scripts/skill-status.sh` from the repo root (Check the current state).
+1. Runs `bash <this-skill>/scripts/skill-status.sh` from the repo root.
 2. Reads the `NEXT` column and tells you which skills need a release, a first tag or a changelog entry.
 
 **What you get:** the table the script prints. Its columns are `SKILL`, `VERSION`, `LAST_TAG`, `CHANGED`, `DIRTY`, `UNRELEASED` and `NEXT`. A one-skill run (`skill-status.sh skill-versioning`) looks like this. The version, tag and `NEXT` values are illustrative and vary with the repo state:
@@ -80,7 +80,7 @@ skill-versioning             0.1.3     skill-versioning/v0.1.3            0     
 
 **What the agent does:**
 
-1. Runs the status script and releases only a skill with entries under Unreleased, or a first release whose version is already recorded (Workflow 2: release a skill).
+1. Runs the status script and releases only a skill with entries under Unreleased, or a first release whose version is already recorded.
 2. Picks the bump from the highest-impact entry: MAJOR for `### Upgrade notes`, `### Removed` or a breaking `### Changed`; MINOR for `### Added`; PATCH for `### Fixed` or `### Security`. Below `1.0.0` a breaking change bumps MINOR.
 3. States the proposed `foo X.Y.Z` with the reason and waits for your confirmation.
 4. Makes sure the changelog notes are committed and the tree is clean, on the default branch.

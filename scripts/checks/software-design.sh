@@ -2,11 +2,13 @@
 set -euo pipefail
 
 # Usage: scripts/checks/software-design.sh [repo-root]
-# Content-contract guards for the software-design skill: SKILL.md size and
-# "Do not" section, required files, executable entry scripts, no Python or
-# Node sources (.py .js .mjs .cjs .ts .mts .cts) under scripts/, no nested SKILL.md under assets/, and a
-# "## Verified" section in every stack reference, and a reference for every
-# stack script.
+# Content-contract guards for the software-design skill:
+#   - SKILL.md size and "Do not" section
+#   - required files and executable entry scripts
+#   - no Python or Node sources (.py .js .mjs .cjs .ts .mts .cts) under scripts/
+#   - no nested SKILL.md under assets/
+#   - a "## Verified" section in every stack reference
+#   - a reference for every stack script
 # Run by scripts/validate-skills.sh.
 
 ROOT="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
@@ -35,6 +37,7 @@ REQUIRED_PATHS=(
   "${SKILL_DIR}/scripts/diff-guard.sh"
   "${SKILL_DIR}/scripts/baseline.sh"
   "${SKILL_DIR}/scripts/ratchet.sh"
+  "${SKILL_DIR}/scripts/layout.sh"
   "${SKILL_DIR}/scripts/install.sh"
   "${SKILL_DIR}/scripts/postmortem.sh"
   "${SKILL_DIR}/scripts/stacks/python.sh"
@@ -44,7 +47,7 @@ REQUIRED_PATHS=(
 
 # Entry points run directly; lib/ and stacks/ are sourced and need no x bit.
 EXECUTABLE_SCRIPTS=(
-  detect.sh preflight.sh gate diff-guard.sh baseline.sh ratchet.sh install.sh postmortem.sh
+  detect.sh preflight.sh gate diff-guard.sh baseline.sh ratchet.sh layout.sh install.sh postmortem.sh
 )
 
 check_required_paths() {
