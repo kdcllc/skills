@@ -429,7 +429,7 @@ runin "$R" SD_EXAMPLE_LINES="$S/L" bash "$GATE" --scope full --stack _example
 has "baseline filter: ratchet finding kept under full" "$OUT" "ratchet/new example|X2"
 # B77: 2000 baselined violations through a stub adapter finish fast (the per-line filter took ~20 s)
 R="$(mkrepo bf77)"; mkdir -p "$R/design/baseline"
-awk -v d="$S" -v r="$R" 'BEGIN{for(i=1;i<=2000;i++){printf "src/f%d.py:%d R%d message number %d\n", i, i, i, i > d "/big.txt"; printf "x|R%d|src/f%d.py|message number %d\n", i, i, i > r "/design/baseline/stubx-x.txt"}}'
+awk -v d="$S" -v r="$R" 'BEGIN{for(i=1;i<=2000;i++){printf "src/f%d.py:%d R%d message number %d\n", i, i, i, i > (d "/big.txt"); printf "x|R%d|src/f%d.py|message number %d\n", i, i, i > (r "/design/baseline/stubx-x.txt")}}'
 t0="$(date +%s)"
 runin "$R" SD_STUB_LINES="$S/big.txt" SD_STUB_RC=2 bash "$CG" --scope closure --stack stubx --harness none
 t1="$(date +%s)"
