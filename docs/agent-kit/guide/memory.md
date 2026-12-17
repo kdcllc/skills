@@ -180,6 +180,8 @@ _kit/memory.sh check [--staged] [--root <dir>] [<path>…]
 
 **Per-file failures** (stdout `memory: check failed <reason> <repo-relative path>`, then exit **3**): `malformed` · `id-mismatch` · `sha256-mismatch` · `secret` (redaction would change content) · `admission` (`records/` only) · **`--staged` only:** `immutable` for modifications/deletions under tracked memory paths (deletions under `quarantine/` are allowed for human cleanup). All pass ⇒ stdout `memory: check ok <n> file(s)`, exit **0**.
 
+`check` validates all selected files in one batch, so a run makes a fixed number of process launches rather than a few dozen per record (with `--staged` it adds one `git show` per staged file). A whole-store `check` with no paths is therefore practical even where starting a process is slow, such as Windows Git Bash with real-time antivirus. Output, failure reasons, their order and exit codes are the same as before, and a record containing a NUL byte cannot hide other records' results (since agent-kit 2.7.2).
+
 Opt-in pre-commit hook (never installed by the kit):
 
 ```bash
