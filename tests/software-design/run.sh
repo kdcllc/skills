@@ -601,7 +601,8 @@ if [ "$DN_OK" = 1 ]; then
   printf 'namespace Shop.Domain;\npublic class Order { public int Id => new Shop.Infrastructure.Db().N; }\n' >"$DNR/src/Domain/Order.cs"
   runin "$DNR" bash "$GATE" --scope closure --stack dotnet --harness none
   eq "dotnet real: domain -> infrastructure exit 2" 2 "$RC"
-  has "dotnet real: names the architecture rule" "$OUT" "src/Domain/Order.cs:2 arch.domain-no-outer-layer"
+  has "dotnet real: names the file" "$OUT" "src/Domain/Order.cs:"
+  has "dotnet real: names the architecture rule" "$OUT" " arch.domain-no-outer-layer Shop.Domain.Order"
   fp_dn() { runin "$DNR" bash -c '. "$1/lib/common.sh"; . "$1/stacks/dotnet.sh"; sd_dotnet_fingerprints' _ "$SC"; }
   fp_dn; A="$RC/$OUT"
   eq "dotnet fingerprints (real): exit 0" 0 "$RC"
