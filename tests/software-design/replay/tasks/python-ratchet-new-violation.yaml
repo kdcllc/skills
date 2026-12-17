@@ -1,0 +1,43 @@
+# Synthetic replay task: brownfield ratchet - one new ruff violation over a recorded baseline.
+id: python-ratchet-new-violation
+commit: synthetic
+defect: an agent added a new unused import in a repo whose existing violations are baselined
+artifact: src/app/b.py
+layer: ratchet
+fixture: base has one F401 violation; setup records the baseline with baseline.sh; defect adds a second
+needs: git ruff pyright vulture
+setup: bash "$SD_SCRIPTS/baseline.sh" --stack python
+expect:
+  catch: true
+  gate: scripts/gate --scope full --harness none --stack python
+  rule: ratchet/new
+base:
+  pyproject.toml: |
+    [project]
+    name = "app"
+    version = "0.0.0"
+
+    [tool.ruff]
+    line-length = 100
+  src/app/__init__.py: |
+  src/app/a.py: |
+    import os
+
+
+    def used() -> int:
+        return 1
+defect:
+  src/app/b.py: |
+    import sys
+
+
+    def other() -> int:
+        return 2
+control:
+  src/app/a.py: |
+    import os
+
+
+    def used() -> int:
+        # unchanged behaviour, comment only
+        return 1

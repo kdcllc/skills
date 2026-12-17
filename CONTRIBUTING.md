@@ -85,6 +85,14 @@ bash tests/orchestration-advisor/run.sh
 bash tests/ollama-local-setup/run.sh
 ```
 
+## Working on software-design
+
+`scripts/checks/software-design.sh` guards that `skills/software-design/SKILL.md` stays within 150 lines and keeps its "Do not" section, that every required reference, script and stack adapter exists, that the entry scripts are executable, that `scripts/` holds no Python or Node sources, that no file named `SKILL.md` sits under `assets/`, and that each stack reference has a `## Verified` section. The guard runs inside `scripts/validate-skills.sh`. `tests/software-design/run.sh` is the suite: it covers detect, preflight, the gate (silence, trim, exit codes, fail-open, Cursor caller skip, baseline filter), diff-guard, baseline and ratchet, install, postmortem and the guard's true negative and true positives, using the `_example` adapter, generated stub adapters and canned tool output, and it runs the deterministic replay harness `tests/software-design/replay/run.sh` as its last case. Cases that need a real stack tool print SKIP when it is absent; `.github/workflows/software-design.yml` installs ruff, pyright, import-linter, Node 22 with typescript, biome and dependency-cruiser, and the .NET 9 SDK, so nothing is skipped in CI. Set `SOFTWARE_DESIGN_SKILL_DIR` to point the suite at another copy of the skill. Run it before opening a pull request that touches `skills/software-design/`:
+
+```bash
+bash tests/software-design/run.sh
+```
+
 ## Domain bundles (Claude Code, Copilot CLI, Codex)
 
 The `kdcllc-skills` plugin in [.claude-plugin/marketplace.json](.claude-plugin/marketplace.json) has no `skills` list, so it loads every folder under `skills/`. Smaller bundles are extra entries that list skills explicitly. Paths must start with `./`, and plugin names must not start with `claude-`, `anthropic-`, or `cc-plugin-`. The `kdcllc-azure` bundle is one example (`kdcllc-local-ai` is another):

@@ -1,0 +1,17 @@
+# software-design Python job: the same gate as the pre-push hook, on every pull request.
+name: software-design-python
+on: [pull_request]
+# Action versions (checkout@v4, setup-python@v5) are unverified against GitHub docs.
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install ruff pyright import-linter vulture pytest
+      - run: pip install -e .
+      # Set GATE to where the software-design scripts live in this repo.
+      - run: bash "$GATE" --scope full --harness git
+        env: { GATE: skills/software-design/scripts/gate }

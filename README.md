@@ -86,6 +86,7 @@ Open **Customize** in the sidebar, choose **From GitHub Repository**, paste `htt
 | [agent-composer](skills/agent-composer/) | Agent orchestration | Design a custom crew of agents from an interview, write a YAML crew spec, and generate validated Claude Code and Cursor agents plus an orchestrator skill. | `npx skills add kdcllc/skills --skill agent-composer` |
 | [orchestration-advisor](skills/orchestration-advisor/) | Agent orchestration | Inspect a project and its workload in one of two modes: a recommended orchestration shape (single agent plus skills by default), with evidence, ruled-out shapes, and a next step; or an audit of an existing orchestration system with a current-vs-recommended comparison. Read-only; installs nothing. | `npx skills add kdcllc/skills --skill orchestration-advisor` |
 | [autonomous-parallel-delivery](skills/autonomous-parallel-delivery/) | Agent orchestration | Build a feature with minimal follow-up: take low-risk default decisions reported as Decision/Reason/Other options, delegate to parallel agents where useful, and control token cost without cutting validation. | `npx skills add kdcllc/skills --skill autonomous-parallel-delivery` |
+| [software-design](skills/software-design/) | Software design | Detect a repo's stack and hosting, install and ratchet deterministic design gates behind silent hooks, and review critical changes; use for a new project or bounded context, an architecture refactor, a gate failure, or an escaped defect. | `npx skills add kdcllc/skills --skill software-design` |
 | [skill-versioning](skills/skill-versioning/) | Skill authoring | Keep each skill in a multi-skill repo on its own version and changelog: record changes under Unreleased, pick the bump, and tag `<name>/vX.Y.Z` releases. | `npx skills add kdcllc/skills --skill skill-versioning` |
 | [youtube-download](skills/youtube-download/) | Media | Download YouTube video or audio, metadata, and English transcripts via yt-dlp; Copilot CLI extension with webview UI. | `npx skills add kdcllc/skills --skill youtube-download` |
 | [mp3-normalize](skills/mp3-normalize/) | Media | Lossless MP3 loudness normalization with mp3gain; Copilot CLI extension with webview UI. | `npx skills add kdcllc/skills --skill mp3-normalize` |
@@ -141,6 +142,7 @@ tests/agent-kit/                   # agent-kit test suites; run-all.sh runs ever
 tests/agent-composer/              # agent-composer fixture suite (run.sh; python3, plus PyYAML for most cases)
 tests/orchestration-advisor/       # orchestration-advisor script and guard suite (run.sh; bash only)
 tests/ollama-local-setup/          # ollama-local-setup script and guard suite (run.sh; bash 4 and GNU tools)
+tests/software-design/             # software-design script, guard and replay suite (run.sh; bash, stack tools optional)
 tests/release/                     # suite for the release scripts (tagging, version check and status states; run.sh; bash and git only)
 tests/site/                        # docs site tooling suite (run.sh; bash, git, and python3)
 _memory/                           # agent-kit memory store for this repo (immutable records)

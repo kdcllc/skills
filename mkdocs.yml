@@ -67,6 +67,8 @@ nav:
           - agent-composer: skills/agent-composer.md
           - orchestration-advisor: skills/orchestration-advisor.md
           - autonomous-parallel-delivery: skills/autonomous-parallel-delivery.md
+      - Software design:
+          - software-design: skills/software-design.md
       - Skill authoring:
           - skill-versioning: skills/skill-versioning.md
       - Media:

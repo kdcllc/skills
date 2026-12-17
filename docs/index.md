@@ -116,6 +116,14 @@ The AI Orchestration Kit and companion skills for designing, advising on, and ru
 | [orchestration-advisor](skills/orchestration-advisor.md) | Recommend an orchestration shape for a project, or audit an existing one. Read-only; installs nothing. |
 | [autonomous-parallel-delivery](skills/autonomous-parallel-delivery.md) | Build a feature with minimal follow-up questions, parallel agents where useful, and controlled token cost. |
 
+### Software design
+
+Deterministic design gates for .NET, Python and TypeScript behind silent hooks for Claude Code, Cursor, Copilot and git.
+
+| Skill | What it does |
+| --- | --- |
+| [software-design](skills/software-design.md) | Detects stack and hosting, installs deterministic design gates behind silent hooks for Claude Code, Cursor, Copilot and git, and reviews critical changes. |
+
 ### Skill authoring
 
 Tools for maintaining multi-skill repositories: per-skill versions, changelogs, and releases.

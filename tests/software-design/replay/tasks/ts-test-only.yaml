@@ -1,0 +1,39 @@
+# Synthetic replay task: a focused test (.only) silently disables the rest of the suite.
+id: ts-test-only
+commit: synthetic
+defect: an agent added .only( to a test, so the suite stopped running the other tests
+artifact: tests/math.test.ts
+layer: tests
+fixture: built at run time from the base/defect/control sections below
+needs: git
+expect:
+  catch: true
+  gate: scripts/gate --scope closure --harness none --stack _example
+  rule: diff-guard/added-only
+base:
+  tests/math.test.ts: |
+    import { add } from "../src/math";
+    describe("add", () => {
+      it("adds", () => {
+        expect(add(1, 2)).toBe(3);
+      });
+    });
+defect:
+  tests/math.test.ts: |
+    import { add } from "../src/math";
+    describe("add", () => {
+      it.only("adds", () => {
+        expect(add(1, 2)).toBe(3);
+      });
+    });
+control:
+  tests/math.test.ts: |
+    import { add } from "../src/math";
+    describe("add", () => {
+      it("adds", () => {
+        expect(add(1, 2)).toBe(3);
+      });
+      it("adds zero", () => {
+        expect(add(0, 0)).toBe(0);
+      });
+    });
