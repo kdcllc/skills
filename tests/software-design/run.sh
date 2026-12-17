@@ -3,10 +3,16 @@
 # scripts/checks/software-design.sh. Last case: tests/software-design/replay/run.sh.
 #
 # Env: SOFTWARE_DESIGN_SKILL_DIR  skill copy under test (default: skills/software-design of this repo).
-# Every fixture is built at run time under one `mktemp -d` root that is removed on exit. Offline.
+# Every fixture is built at run time under one `mktemp -d` root that is removed on exit. Two groups use
+# the network: [typescript real adapter] (npm install) and [dotnet real adapter] (dotnet restore).
 # Bash-only cases always run; cases that need a real stack tool (ruff, pyright) print SKIP when it
-# is absent. CI installs the tools so nothing is skipped there. Stack adapters are exercised through
-# the `_example` adapter, generated stub adapters and canned tool output, never the network.
+# is absent. CI installs the tools so nothing is skipped there.
+# Env: SD_FAST=1 (default 0) skips the groups that need real stack tools or the network
+#      ([python real tool], [adapter fingerprints, real tools], [typescript real adapter],
+#      [dotnet real adapter], [replay runner] setup case, [replay]), one `SKIP ... (SD_FAST=1)` line each.
+#      SD_STRICT_NETWORK=1 (default 0; CI sets 1) makes a failed `npm install` or `dotnet restore` a FAIL.
+# Other stack-adapter cases use the `_example` adapter, generated stub adapters and canned tool output,
+# without the network.
 #
 # Acceptance-criterion map (task NN, AC n -> case group below):
 #  02 detect/preflight: AC1 fixtures -> [detect]; AC2 valid JSON -> [detect json]; AC3 silent preflight
@@ -28,6 +34,12 @@
 #  08/08a install: AC1 fresh, AC2 idempotent, AC3 merge snippet, AC4 profiles, AC5 facts, portability,
 #     lefthook names, validation -> [install]
 #  09 postmortem: AC1-AC3 -> [postmortem]
+#  follow-ups (rows B<n>): B77 2000 baselined lines, B78 timed-out unit -> [gate baseline filter];
+#     B58 one `ratchet: ` -> [gate infra]; B29 .sln/.slnx -> [detect]; B50 lint-imports -> [preflight];
+#     B72/B59/B82 -> [install]; B24 -> [diff-guard]; B73 -> [import-linter converter];
+#     B60-B62 -> [typescript adapter, tool-free]; B80 -> [content guard]; B66/B79 -> [replay runner];
+#     B91 -> [dotnet real adapter]; B84 SD_FAST, B85 SD_STRICT_NETWORK, B51 TS fixture, B37 portability
+#     (timeout/gtimeout probe in lib/helpers.sh, no GNU-only flags)
 #  11 content guard: AC1 TN, AC2 TPs -> [content guard]
 set -uo pipefail
 
@@ -39,6 +51,8 @@ SC="$SKILL_DIR/scripts"
 GATE="$SC/gate"
 GUARD="$REPO/scripts/checks/software-design.sh"
 BASH_BIN="${BASH:-$(type -P bash)}"
+SD_FAST="${SD_FAST:-0}"
+SD_STRICT_NETWORK="${SD_STRICT_NETWORK:-0}"
 
 PASS=0
 FAIL=0
@@ -131,6 +145,21 @@ has "detect: go-only has no gated stack" "$OUT" '"stacks":[]'
 has "detect: go-only is unsupported" "$OUT" '"unsupported":["go"]'
 has "detect: go-only is brownfield" "$OUT" '"mode":"brownfield"'
 
+# B29: a solution file listing every project is not a monorepo; an unlisted .csproj is
+sln_fx() { # DIR: two projects on disk
+  mkdir -p "$1/src/A" "$1/tests/T"; : >"$1/src/A/A.csproj"; : >"$1/tests/T/T.csproj"
+}
+d="$S/f-sln"; sln_fx "$d"
+printf 'Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "A", "src\\A\\A.csproj", "{1}"\nEndProject\nProject("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "T", "tests\\T\\T.csproj", "{2}"\nEndProject\n' >"$d/App.sln"
+D "$d"; has "detect: .sln listing all projects -> monorepo false" "$OUT" '"monorepo":false'
+mkdir -p "$d/tools/X"; : >"$d/tools/X/X.csproj"
+D "$d"; has "detect: .sln plus an unlisted .csproj -> monorepo true" "$OUT" '"monorepo":true'
+d="$S/f-slnx"; sln_fx "$d"
+printf '<Solution>\n  <Project Path="src/A/A.csproj" />\n  <Project Path="tests/T/T.csproj" />\n</Solution>\n' >"$d/App.slnx"
+D "$d"; has "detect: .slnx listing all projects -> monorepo false" "$OUT" '"monorepo":false'
+mkdir -p "$d/tools/X"; : >"$d/tools/X/X.csproj"
+D "$d"; has "detect: .slnx plus an unlisted .csproj -> monorepo true" "$OUT" '"monorepo":true'
+
 d="$S/f-wr"; mkdir -p "$d"; : >"$d/pyproject.toml"; : >"$d/a.py"
 D --write "$d"
 if [ -f "$d/design/profile.json" ] && [ "$(cat "$d/design/profile.json")" = "$OUT" ]; then pass "detect: --write bytes equal stdout"; else fail "detect: --write bytes equal stdout"; fi
@@ -177,6 +206,15 @@ runin "$d" "PATH=$MIN" bash "$SC/preflight.sh"
 eq "preflight: no stacks silent exit 0" "0/0" "$RC/$OB"
 run "$BASH_BIN" "$SC/preflight.sh" "$S/nope"
 eq "preflight: missing root exit 1" 1 "$RC"
+# B50: an .importlinter config needs lint-imports
+PB2="$S/stubs2"; mkdir -p "$PB2"
+for t in python3 ruff pyright; do printf '#!/bin/sh\nexit 0\n' >"$PB2/$t"; chmod +x "$PB2/$t"; done
+d="$S/pf4"; mkdir -p "$d"; : >"$d/pyproject.toml"; : >"$d/a.py"; : >"$d/.importlinter"
+runin "$d" "PATH=$PB2:$MIN" bash "$SC/preflight.sh"
+has "preflight: .importlinter without lint-imports -> missing line" "$OUT" "missing: lint-imports ("
+d="$S/pf5"; mkdir -p "$d"; : >"$d/pyproject.toml"; : >"$d/a.py"
+runin "$d" "PATH=$PB2:$MIN" bash "$SC/preflight.sh"
+hasno "preflight: no .importlinter -> lint-imports not required" "$OUT$ERR" "lint-imports"
 
 # ---------------------------------------------------------------------------------------------
 echo "# [gate silence]"
@@ -249,8 +287,38 @@ G bash "$CG" --scope closure --harness claude --stack nosuchstack
 eq "gate: unknown --stack without adapter is skipped under claude" "0/software-design: skipped nosuchstack: no adapter for nosuchstack" "$RC/$ERR"
 G bash "$CG" --scope closure --harness git --stack nosuchstack
 eq "gate: unknown --stack without adapter exits 1 under git" 1 "$RC"
+# a configurable stub: lines, stderr line, sleep, exit code from the environment
+cat >"$SK/stubx.sh" <<'EOS'
+sd_stubx_applies() { return 0; }
+sd_stubx_fix() { return 0; }
+sd_stubx_run() {
+  [ -n "${SD_STUB_LINES:-}" ] && cat "$SD_STUB_LINES"
+  [ -n "${SD_STUB_ERR:-}" ] && echo "$SD_STUB_ERR" >&2
+  [ -n "${SD_STUB_SLEEP:-}" ] && sleep "$SD_STUB_SLEEP"
+  return "${SD_STUB_RC:-0}"
+}
+sd_stubx_check_file() { sd_stubx_run; }
+sd_stubx_check_closure() { sd_stubx_run; }
+sd_stubx_check_full() { sd_stubx_run; }
+sd_stubx_fingerprints() { return 0; }
+EOS
+# B58: the ratchet infra notice carries its unit prefix once
+R58="$(mkrepo rt58)"; mkdir -p "$R58/design/baseline"; printf 'ghost|R|src/g.py|m\n' >"$R58/design/baseline/ghost-x.txt"
+runin "$R58" bash "$CG" --scope full --stack stubx --harness claude
+eq "gate infra: ratchet notice exit 0 under claude" 0 "$RC"
+has "gate infra: ratchet notice text" "$ERR" "software-design: skipped ratchet: ghost: no adapter"
+eq "gate infra: ratchet notice has 'ratchet: ' exactly once" 1 "$(printf '%s' "$ERR" | grep -o 'ratchet: ' | wc -l | tr -d ' ')"
+# B62 (gate level): all violations baselined but the adapter reported a skipped reason -> never silent 0
+R62="$(mkrepo sk62)"; mkdir -p "$R62/design/baseline"; printf 'x|R1|a.py|m1\n' >"$R62/design/baseline/stubx-x.txt"
+printf 'a.py:1 R1 m1\n' >"$S/Lb62"
+runin "$R62" SD_STUB_LINES="$S/Lb62" SD_STUB_RC=2 "SD_STUB_ERR=software-design: skipped eslint failed to run (exit 2)" bash "$CG" --scope closure --stack stubx --harness claude
+eq "gate infra: fully baselined + skipped reason under claude -> exit 0, notice only" "0/software-design: skipped stubx: eslint failed to run (exit 2)/0" "$RC/$ERR/$OB"
+runin "$R62" SD_STUB_LINES="$S/Lb62" SD_STUB_RC=2 "SD_STUB_ERR=software-design: skipped eslint failed to run (exit 2)" bash "$CG" --scope closure --stack stubx --harness none
+eq "gate infra: fully baselined + skipped reason under none -> exit 1, not silent" 1 "$RC"
+runin "$R62" SD_STUB_LINES="$S/Lb62" SD_STUB_RC=2 bash "$CG" --scope closure --stack stubx --harness none
+eq "gate infra: fully baselined without a reason -> clean exit 0" "0/0" "$RC/$OB"
 
-if command -v timeout >/dev/null 2>&1; then
+if [ -n "$TIMEOUT_BIN" ]; then
   mkstub "$CP" stubslow 2 "a.py:1 R1 m1
 a.py:2 R2 m2" 5
   G bash "$CG" --scope closure --harness claude --timeout 1 --stack stubslow
@@ -260,7 +328,7 @@ a.py:2 R2 m2" 5
   G bash "$CG" --scope closure --harness claude --timeout 1 --stack stubhang
   eq "gate timeout: no output -> infra, exit 0 under claude" "0/software-design: skipped stubhang: timeout after 1s" "$RC/$ERR"
 else
-  skip "gate timeout" "no timeout binary"
+  skip "gate timeout" "no timeout or gtimeout binary"
 fi
 
 echo "# [gate arguments]"
@@ -359,6 +427,28 @@ eq "baseline filter: diff-guard finding survives a clean baselined stack" 2 "$RC
 has "baseline filter: diff-guard line kept" "$OUT" "diff-guard/removed-assertion"
 runin "$R" SD_EXAMPLE_LINES="$S/L" bash "$GATE" --scope full --stack _example
 has "baseline filter: ratchet finding kept under full" "$OUT" "ratchet/new example|X2"
+# B77: 2000 baselined violations through a stub adapter finish fast (the per-line filter took ~20 s)
+R="$(mkrepo bf77)"; mkdir -p "$R/design/baseline"
+awk -v d="$S" -v r="$R" 'BEGIN{for(i=1;i<=2000;i++){printf "src/f%d.py:%d R%d message number %d\n", i, i, i, i > (d "/big.txt"); printf "x|R%d|src/f%d.py|message number %d\n", i, i, i > (r "/design/baseline/stubx-x.txt")}}'
+t0="$(date +%s)"
+runin "$R" SD_STUB_LINES="$S/big.txt" SD_STUB_RC=2 bash "$CG" --scope closure --stack stubx --harness none
+t1="$(date +%s)"
+eq "baseline filter: 2000 baselined lines -> exit 0, zero bytes" "0/0/0" "$RC/$OB/$EB"
+le "baseline filter: 2000 baselined lines finish under 5 s" "$((t1 - t0))" 4
+# B78: a timed-out unit is filtered too
+if [ -n "$TIMEOUT_BIN" ]; then
+  R="$(mkrepo bf78)"; mkdir -p "$R/design/baseline"; printf 'x|X1|src/a.py|old problem\n' >"$R/design/baseline/stubx-x.txt"
+  runin "$R" SD_STUB_LINES="$S/L" SD_STUB_SLEEP=5 SD_STUB_RC=2 bash "$CG" --scope closure --stack stubx --timeout 1 --harness none
+  eq "baseline filter: timed-out unit keeps the new line -> exit 2" 2 "$RC"
+  has "baseline filter: timed-out unit keeps new line" "$OUT" "src/b.py:9 X2"
+  hasno "baseline filter: timed-out unit drops baselined line" "$OUT" "src/a.py:3 X1"
+  has "baseline filter: timed-out unit still records the timeout" "$OUT" "timeout after 1s"
+  runin "$R" SD_STUB_LINES="$S/L2" SD_STUB_SLEEP=5 SD_STUB_RC=2 bash "$CG" --scope closure --stack stubx --timeout 1 --harness none
+  hasno "baseline filter: timed-out, only baselined lines -> no violation output" "$OUT" "src/a.py:"
+  has "baseline filter: timed-out, only baselined lines -> timeout notice" "$OUT" "timeout after 1s"
+else
+  skip "baseline filter: timed-out unit" "no timeout or gtimeout binary"
+fi
 
 echo "# [diff-guard]"
 R="$(mkrepo dg)"
@@ -387,6 +477,15 @@ mkdir -p "$R/design/baseline"; printf 'ruff 1\n' >"$R/design/baseline/counts.txt
 printf 'ruff 5\n' >"$R/design/baseline/counts.txt"
 runin "$R" bash "$SC/diff-guard.sh"
 has "diff-guard: baseline count growth flagged" "$OUT" "diff-guard/baseline-grew"
+# B24: a newly added counts.txt is not a rise from 0
+R="$(mkrepo dg3)"
+mkdir -p "$R/design/baseline"; printf 'x\n' >"$R/design/baseline/ruff.txt"; printf 'ruff 1\n' >"$R/design/baseline/other.txt"; (cd "$R" && git add -A && git commit -q -m b)
+printf 'ruff 3\n' >"$R/design/baseline/counts.txt"; (cd "$R" && git add -A)
+runin "$R" bash "$SC/diff-guard.sh"
+hasno "diff-guard: new counts.txt is not 'rose from 0'" "$OUT" "rose from 0"
+(cd "$R" && git commit -q -m c); printf 'ruff 5\n' >"$R/design/baseline/counts.txt"
+runin "$R" bash "$SC/diff-guard.sh"
+has "diff-guard: raised existing count flagged" "$OUT" "baseline-grew"
 
 # ---------------------------------------------------------------------------------------------
 echo "# [baseline refuses] and [ratchet]"
@@ -474,6 +573,8 @@ eq "import-linter: indented detail line ignored" "$EXPECT" "$(CV "$S/ili")"
 printf 'Contracts\n---------\n\nAll kept.\n' >"$S/ilk"
 eq "import-linter: no broken contract -> no output" "" "$(CV "$S/ilk")"
 RF() { (. "$SC/lib/common.sh"; . "$SC/stacks/python.sh"; sd_python__conv_ruff); }
+FL() { (. "$SC/lib/common.sh"; . "$SC/stacks/python.sh"; sd_python__conv_flake8); }
+eq "flake8 converter: leading ./ stripped (B73)" "src/x.py:3 F401 'os' imported but unused" "$(printf "./src/x.py:3:1: F401 'os' imported but unused\n" | FL)"
 eq "ruff converter: concise line" "a.py:1 F401 os imported but unused" "$(printf 'a.py:1:8: F401 [*] os imported but unused\n' | RF)"
 
 # ---------------------------------------------------------------------------------------------
@@ -493,7 +594,9 @@ for st in python typescript dotnet; do
 done
 
 echo "# [python real tool]"
-if command -v ruff >/dev/null 2>&1 && command -v pyright >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
+if [ "$SD_FAST" = 1 ]; then
+  skip "python real tool: ruff violation reported" "(SD_FAST=1)"
+elif command -v ruff >/dev/null 2>&1 && command -v pyright >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
   R="$(mkrepo pyreal)"
   printf '[tool.ruff]\nline-length = 100\n' >"$R/pyproject.toml"; printf 'print(undefined_name)\n' >"$R/a.py"
   runin "$R" bash "$GATE" --scope file --stack python --harness none a.py
@@ -520,7 +623,9 @@ runin "$R" "PATH=$MIN" bash -c '. "$1/lib/common.sh"; . "$1/stacks/python.sh"; s
 eq "python fingerprints: missing tools -> infra exit 1" 1 "$RC"
 
 echo "# [adapter fingerprints, real tools]"
-if command -v ruff >/dev/null 2>&1 && command -v pyright >/dev/null 2>&1 && command -v vulture >/dev/null 2>&1; then
+if [ "$SD_FAST" = 1 ]; then
+  skip "python fingerprints (real tools)" "(SD_FAST=1)"
+elif command -v ruff >/dev/null 2>&1 && command -v pyright >/dev/null 2>&1 && command -v vulture >/dev/null 2>&1; then
   R="$(mkrepo pyfpreal)"; printf '[tool.ruff]\nline-length = 100\n' >"$R/pyproject.toml"; printf 'import os\n' >"$R/a.py"
   fp_py "$R" "$PATH" 1; A="$RC/$OUT"
   eq "python fingerprints (real): exit 0" 0 "$RC"; has "python fingerprints (real): ruff F401 line" "$OUT" "ruff|F401|a.py|"
@@ -531,23 +636,74 @@ else
   skip "python fingerprints (real tools)" "ruff, pyright or vulture absent"
 fi
 
+# ---------------------------------------------------------------------------------------------
+echo "# [typescript adapter, tool-free] (PATH stubs of node and npx; B60 B61 B62)"
+TB="$S/tsbin"; mkdir -p "$TB"; TBN="$S/tsbin-nonpx"; mkdir -p "$TBN"
+printf '#!/bin/sh\nexit 0\n' >"$TBN/node"; chmod +x "$TBN/node"
+cp "$TBN/node" "$TB/node"
+cat >"$TB/npx" <<'STUB'
+#!/bin/sh
+# npx --no-install TOOL ARGS: biome prints $STUB_BIOME (exit $STUB_BIOME_RC), tsc prints $STUB_TSC (exit $STUB_TSC_RC)
+shift
+case "$1" in
+  biome) [ -n "${STUB_BIOME:-}" ] && cat "$STUB_BIOME"; exit "${STUB_BIOME_RC:-0}" ;;
+  tsc) [ -n "${STUB_TSC:-}" ] && cat "$STUB_TSC"; exit "${STUB_TSC_RC:-0}" ;;
+esac
+exit 0
+STUB
+chmod +x "$TB/npx"
+TSF="$(mkrepo tsfake)"; mkdir -p "$TSF/src" "$TSF/node_modules/.bin"
+echo '{}' >"$TSF/package.json"; echo '{}' >"$TSF/tsconfig.json"; echo 'export const a = 1;' >"$TSF/src/a.ts"
+printf 'node_modules\n' >"$TSF/.gitignore"
+for t in biome tsc; do printf '#!/bin/sh\nexit 0\n' >"$TSF/node_modules/.bin/$t"; chmod +x "$TSF/node_modules/.bin/$t"; done
+(cd "$TSF" && git add -A && git commit -q -m fx); echo 'export const a = 2;' >"$TSF/src/a.ts"
+# B60: node present, runner missing -> the reason names the runner, not node
+runin "$TSF" "PATH=$TBN:$MIN" bash "$GATE" --scope closure --stack typescript --harness git
+eq "typescript tool-free: runner missing exits 1 under git" 1 "$RC"
+has "typescript tool-free: reason names npx, not node" "$OUT" "software-design: skipped typescript: npx not found (install npx)"
+runin "$TSF" "PATH=$MIN" bash "$GATE" --scope closure --stack typescript --harness git
+has "typescript tool-free: node missing keeps the node reason" "$OUT" "node not found (install Node.js)"
+# B61: location-less TS5083 is kept, attributed to tsconfig.json:1 (closure and file scope)
+printf "error TS5083: Cannot read file '/x/tsconfig.base.json'.\n" >"$S/tsc5083"
+runin "$TSF" "PATH=$TB:$MIN" "STUB_TSC=$S/tsc5083" STUB_TSC_RC=2 bash "$GATE" --scope closure --stack typescript --harness none
+eq "typescript tool-free: location-less tsc error exit 2 (closure)" 2 "$RC"
+has "typescript tool-free: tsconfig.json:1 TS5083 (closure)" "$OUT" "tsconfig.json:1 TS5083 Cannot read file"
+runin "$TSF" "PATH=$TB:$MIN" "STUB_TSC=$S/tsc5083" STUB_TSC_RC=2 bash "$GATE" --scope file src/a.ts --stack typescript --harness none
+eq "typescript tool-free: location-less tsc error exit 2 (file scope, tsconfig not in file list)" 2 "$RC"
+has "typescript tool-free: tsconfig.json:1 TS5083 (file scope)" "$OUT" "tsconfig.json:1 TS5083 Cannot read file"
+printf "src/a.ts(3,5): error TS2322: Type 'x' is not assignable.\n" >"$S/tsc2322"
+runin "$TSF" "PATH=$TB:$MIN" "STUB_TSC=$S/tsc2322" STUB_TSC_RC=2 bash "$GATE" --scope closure --stack typescript --harness none
+has "typescript tool-free: located diagnostic unchanged" "$OUT" "src/a.ts:3 TS2322 Type 'x' is not assignable."
+# B62: violation lines plus a tool that fails without output -> adapter exit 2 with a skipped line
+printf '::error title=lint/style,file=src/a.ts,line=1::bad style\n' >"$S/biome1"
+adapter_ts() { runin "$TSF" "PATH=$TB:$MIN" "STUB_BIOME=$S/biome1" STUB_BIOME_RC=1 STUB_TSC_RC=3 SD_CHANGED_FILES=src/a.ts bash -c '. "$1/lib/common.sh"; . "$1/stacks/typescript.sh"; sd_typescript_check_closure' _ "$SC"; }
+adapter_ts
+eq "typescript tool-free: adapter exit 2 with violation and failed tool" 2 "$RC"
+has "typescript tool-free: adapter prints the violation" "$OUT" "src/a.ts:1 lint/style bad style"
+eq "typescript tool-free: adapter stderr is one skipped line" "software-design: skipped tsc failed to run (exit 3; check its config)" "$ERR"
+runin "$TSF" "PATH=$TB:$MIN" "STUB_BIOME=$S/biome1" STUB_BIOME_RC=1 STUB_TSC_RC=3 bash "$GATE" --scope closure --stack typescript --harness claude
+eq "typescript tool-free: gate exit 2" 2 "$RC"
+eq "typescript tool-free: gate notice precedes the violation, rerun last" "software-design: skipped typescript: tsc failed to run (exit 3; check its config)|src/a.ts:1 lint/style bad style|rerun: scripts/gate --scope closure --harness claude --stack typescript" "$(printf '%s\n' "$ERR" | tr '\n' '|' | sed 's/|$//')"
+
 # --- typescript: real tools installed into a fixture (network: npm registry) -----------------
 echo "# [typescript real adapter]"
-TS_OK=0; TS_WHY=""
-if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then TS_WHY="node/npm absent"
-elif ! command -v timeout >/dev/null 2>&1; then TS_WHY="no timeout binary"
+TS_OK=0; TS_WHY=""; TS_NET=0
+if [ "$SD_FAST" = 1 ]; then TS_WHY="(SD_FAST=1)"
+elif ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then TS_WHY="node/npm absent"
+elif [ -z "$TIMEOUT_BIN" ]; then TS_WHY="no timeout or gtimeout binary"
 else
   TSR="$(mkrepo tsfx)"; mkdir -p "$TSR/src/domain" "$TSR/src/infrastructure"
   TT="$SKILL_DIR/assets/templates/typescript"
   cp "$TT/biome.json" "$TSR/biome.json"; cp "$TT/tsconfig.strict.json" "$TSR/tsconfig.json"; cp "$TT/.dependency-cruiser.cjs" "$TSR/"
-  echo '{"name":"fx","version":"1.0.0","private":true,"type":"module"}' >"$TSR/package.json"
+  # biome's multi-line JSON form (2-space indent), so no `biome format --write` is needed
+  printf '{\n  "name": "fx",\n  "version": "1.0.0",\n  "private": true,\n  "type": "module"\n}\n' >"$TSR/package.json"
   printf 'node_modules\n' >"$TSR/.gitignore"
   printf 'export const ID = 1;\n' >"$TSR/src/infrastructure/db.ts"; printf 'export const order = 2;\n' >"$TSR/src/domain/order.ts"
   # typescript 5: dependency-cruiser does not support 7
-  if (cd "$TSR" && timeout 240 npm install --no-audit --no-fund --silent typescript@5 @biomejs/biome dependency-cruiser knip >"$S/npm.log" 2>&1); then
-    (cd "$TSR" && ./node_modules/.bin/biome format --write . >/dev/null 2>&1; git add -A && git commit -q -m fx)
+  if (cd "$TSR" && run_timeout 240 npm install --no-audit --no-fund --silent typescript@5 @biomejs/biome dependency-cruiser knip >"$S/npm.log" 2>&1); then
+    (cd "$TSR" && git add -A && git commit -q -m fx)
     TS_OK=1
-  else TS_WHY="npm install failed (offline?)"; fi
+  else TS_WHY="npm install failed (offline?)"; TS_NET=1; fi
 fi
 if [ "$TS_OK" = 1 ]; then
   runin "$TSR" bash "$GATE" --scope closure --stack typescript --harness none
@@ -572,14 +728,16 @@ if [ "$TS_OK" = 1 ]; then
   rm -f "$TSR/node_modules/.bin/stryker"
   mutts survive; eq "typescript mutation: tool missing -> infra exit 1" 1 "$RC"
 else
-  skip "typescript real adapter (clean, violation, fingerprints, mutation)" "$TS_WHY"
+  if [ "$TS_NET" = 1 ] && [ "$SD_STRICT_NETWORK" = 1 ]; then fail "typescript real adapter (clean, violation, fingerprints, mutation)" "$TS_WHY (SD_STRICT_NETWORK=1: see $(tail -3 "$S/npm.log" 2>/dev/null | tr '\n' ' '))"
+  else skip "typescript real adapter (clean, violation, fingerprints, mutation)" "$TS_WHY"; fi
 fi
 
 # --- dotnet: real SDK, NuGet restore of xunit/NetArchTest, NetArchTest template ---------------
 echo "# [dotnet real adapter]"
-DN_OK=0; DN_WHY=""
-if ! command -v dotnet >/dev/null 2>&1; then DN_WHY="dotnet absent"
-elif ! command -v timeout >/dev/null 2>&1; then DN_WHY="no timeout binary"
+DN_OK=0; DN_WHY=""; DN_NET=0
+if [ "$SD_FAST" = 1 ]; then DN_WHY="(SD_FAST=1)"
+elif ! command -v dotnet >/dev/null 2>&1; then DN_WHY="dotnet absent"
+elif [ -z "$TIMEOUT_BIN" ]; then DN_WHY="no timeout or gtimeout binary"
 else
   DT="$SKILL_DIR/assets/templates/dotnet"
   DNR="$(mkrepo dnfx)"; mkdir -p "$DNR/src/Domain" "$DNR/src/Infrastructure" "$DNR/tests"
@@ -593,7 +751,7 @@ else
   printf 'bin/\nobj/\n' >"$DNR/.gitignore"
   (cd "$DNR" && git add -A && git commit -q -m fx)
   export DOTNET_ROLL_FORWARD=LatestMajor DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
-  if (cd "$DNR/tests/Architecture.Tests" && timeout 180 dotnet restore >"$S/dn.log" 2>&1); then DN_OK=1; else DN_WHY="dotnet restore failed (NuGet offline?)"; fi
+  if (cd "$DNR/tests/Architecture.Tests" && run_timeout 180 dotnet restore >"$S/dn.log" 2>&1); then DN_OK=1; else DN_WHY="dotnet restore failed (NuGet offline?)"; DN_NET=1; fi
 fi
 if [ "$DN_OK" = 1 ]; then
   runin "$DNR" bash "$GATE" --scope closure --stack dotnet --harness none
@@ -601,8 +759,7 @@ if [ "$DN_OK" = 1 ]; then
   printf 'namespace Shop.Domain;\npublic class Order { public int Id => new Shop.Infrastructure.Db().N; }\n' >"$DNR/src/Domain/Order.cs"
   runin "$DNR" bash "$GATE" --scope closure --stack dotnet --harness none
   eq "dotnet real: domain -> infrastructure exit 2" 2 "$RC"
-  has "dotnet real: names the file" "$OUT" "src/Domain/Order.cs:"
-  has "dotnet real: names the architecture rule" "$OUT" " arch.domain-no-outer-layer Shop.Domain.Order"
+  if printf '%s\n' "$OUT" | grep -Eq '^src/Domain/Order\.cs:[0-9]+ arch\.domain-no-outer-layer Shop\.Domain\.Order'; then pass "dotnet real: file, line and architecture rule on one line"; else fail "dotnet real: file, line and architecture rule on one line" "$OUT"; fi
   fp_dn() { runin "$DNR" bash -c '. "$1/lib/common.sh"; . "$1/stacks/dotnet.sh"; sd_dotnet_fingerprints' _ "$SC"; }
   fp_dn; A="$RC/$OUT"
   eq "dotnet fingerprints (real): exit 0" 0 "$RC"
@@ -621,7 +778,8 @@ if [ "$DN_OK" = 1 ]; then
   runin "$DNR" "PATH=$MIN:$(dirname "$(command -v dotnet)")" "SD_CHANGED_FILES=src/Domain/Order.cs" bash -c '. "$1/lib/common.sh"; . "$1/stacks/dotnet.sh"; sd_dotnet_mutation' _ "$SC"
   eq "dotnet mutation: stryker missing -> infra exit 1" 1 "$RC"
 else
-  skip "dotnet real adapter (clean, violation, fingerprints, mutation)" "$DN_WHY"
+  if [ "$DN_NET" = 1 ] && [ "$SD_STRICT_NETWORK" = 1 ]; then fail "dotnet real adapter (clean, violation, fingerprints, mutation)" "$DN_WHY (SD_STRICT_NETWORK=1)"
+  else skip "dotnet real adapter (clean, violation, fingerprints, mutation)" "$DN_WHY"; fi
 fi
 
 echo "# [python mutation] (stub mutmut, real adapter)"
@@ -698,6 +856,34 @@ R="$(fx in5)"; IN="$R/.agents/skills/software-design/scripts/install.sh"
 : >"$R/.lefthook.yml"
 run bash "$IN" "$R"
 [ -e "$R/lefthook.yml" ] && fail "install: existing .lefthook.yml -> no second lefthook.yml" || pass "install: existing .lefthook.yml -> no second lefthook.yml"
+# B82: an existing lefthook.yaml (not .yml) gets the merge snippet and no second config
+R="$(fx in5b)"; IN="$R/.agents/skills/software-design/scripts/install.sh"
+: >"$R/lefthook.yaml"
+run bash "$IN" "$R"
+has "install: existing lefthook.yaml -> merge line" "$OUT" "merge: lefthook.yaml"
+[ -e "$R/lefthook.yml" ] && fail "install: existing lefthook.yaml -> no lefthook.yml created" || pass "install: existing lefthook.yaml -> no lefthook.yml created"
+# (B82 unknown --hooks value exits 1 and writes nothing: covered by the [install validation] loop below)
+# B72: design/profile.json is created when absent, never rewritten, merge: when it differs
+R="$(fx in5c)"; IN="$R/.agents/skills/software-design/scripts/install.sh"
+run bash "$IN" "$R"
+has "install profile: absent -> created: design/profile.json" "$OUT" "created: design/profile.json"
+run bash "$IN" "$R"
+hasno "install profile: identical on re-run -> no output for it" "$OUT$ERR" "design/profile.json"
+printf '{"stacks":["python"],"edited":1}\n' >"$R/design/profile.json"; c0="$(cksum <"$R/design/profile.json")"
+run bash "$IN" "$R"
+has "install profile: differing -> merge: design/profile.json" "$OUT" "merge: design/profile.json"
+eq "install profile: differing file left unchanged" "$c0" "$(cksum <"$R/design/profile.json")"
+# B59: rendered stack workflows carry the gate path, scope, harness, stack and current action pins
+for st in python typescript dotnet; do
+  R="$(fx in59-$st)"; IN="$R/.agents/skills/software-design/scripts/install.sh"
+  run bash "$IN" --stack "$st" "$R"
+  wf="$(cat "$R/.github/workflows/software-design-$st.yml" 2>/dev/null)"
+  has "install B59: $st workflow runs the rendered gate" "$wf" "bash \".agents/skills/software-design/scripts/gate\" --scope full --harness git --stack $st"
+  hasno "install B59: $st workflow has no {{GATE}} placeholder" "$wf" "{{GATE}}"
+  has "install B59: $st workflow pins checkout@v7" "$wf" "actions/checkout@v7"
+  case "$st" in python) pin="actions/setup-python@v6" ;; typescript) pin="actions/setup-node@v7" ;; dotnet) pin="actions/setup-dotnet@v6" ;; esac
+  has "install B59: $st workflow pins $pin" "$wf" "$pin"
+done
 R="$(fx in6)"; IN="$R/.agents/skills/software-design/scripts/install.sh"
 b0="$(cd "$R" && git status --porcelain --untracked-files=all)"
 for a in "--hooks claude,bogus" "--hooks" "--profile" "--profile max" "--stack ruby" "--stack" "--nope"; do
@@ -762,15 +948,46 @@ fresh; chmod -x "$TREE/skills/software-design/scripts/gate"; tp "gate not execut
 fresh; echo "# nested" >"$TREE/skills/software-design/assets/templates/SKILL.md"; tp "nested SKILL.md under assets/"
 fresh; sed -i.bak 's/^## Verified/## Checked/' "$TREE/skills/software-design/references/stacks/python.md"; rm -f "$TREE/skills/software-design/references/stacks/python.md.bak"; tp "python.md without ## Verified"
 fresh; rm "$TREE/skills/software-design/scripts/stacks/dotnet.sh"; tp "missing dotnet adapter"
+fresh; echo 'sd_zig_applies() { return 1; }' >"$TREE/skills/software-design/scripts/stacks/zig.sh"; tp "stack script without a reference (B80)"
+fresh; echo "module.exports = {};" >"$TREE/skills/software-design/scripts/x.cjs"; tp "scripts/*.cjs file (B80)"
+fresh; run bash "$GUARD" "$TREE"
+eq "content guard: true negative again after the TPs" "0/0" "$RC/$EB"
 
 # ---------------------------------------------------------------------------------------------
+echo "# [replay runner] (B66 B79)"
+# a copy of the runner with only the two python tasks (they need ruff, pyright ...); the other bundled
+# tasks need no tool and would always run
+RP="$S/rpcopy"; mkdir -p "$RP/tasks"
+cp "$HERE/replay/run.sh" "$RP/run.sh"; cp "$HERE/replay/tasks/python-ratchet-new-violation.yaml" "$HERE/replay/tasks/python-domain-imports-infra.yaml" "$RP/tasks/"
+# all tasks skipped (PATH without ruff, node, dotnet) -> exit 1 and a clear line, never a green 0/0
+run env PATH="$MIN" SD_GATE="$GATE" "$BASH_BIN" "$RP/run.sh"
+eq "replay runner: all tasks skipped exits 1" 1 "$RC"
+has "replay runner: all-skipped line" "$OUT" "replay: no task ran"
+# a gate dir without baseline.sh: the setup failure is a SETUP line, exit 1, no wc noise on stderr
+if [ "$SD_FAST" = 1 ]; then
+  skip "replay runner: setup error" "(SD_FAST=1)"
+elif command -v ruff >/dev/null 2>&1 && command -v pyright >/dev/null 2>&1 && command -v lint-imports >/dev/null 2>&1 && command -v vulture >/dev/null 2>&1; then
+  rm -f "$RP/tasks/python-domain-imports-infra.yaml"; mkdir -p "$RP/gate"
+  cp -R "$SC"/. "$RP/gate/"; rm -f "$RP/gate/baseline.sh"
+  run env SD_GATE="$RP/gate/gate" "$BASH_BIN" "$RP/run.sh"
+  eq "replay runner: missing baseline.sh -> exit 1" 1 "$RC"
+  has "replay runner: SETUP line" "$OUT" "SETUP python-ratchet-new-violation:"
+  hasno "replay runner: no wc error on stderr" "$ERR" "wc:"
+else
+  skip "replay runner: setup error" "ruff, pyright, lint-imports or vulture absent"
+fi
+
 echo "# [replay] (last case)"
-run env SD_GATE="$GATE" bash "$HERE/replay/run.sh"
-printf '%s\n' "$OUT" | sed 's/^/  | /'
-eq "replay: exit 0" 0 "$RC"
-case "$OUT" in *"replay: "*" caught, 0 false blocks, "*) pass "replay: summary shows 0 false blocks" ;; *) fail "replay: summary shows 0 false blocks" ;; esac
-n="$(printf '%s\n' "$OUT" | grep -c '^SKIP ')"
-[ "$n" -gt 0 ] && skip "replay: $n task(s) skipped" "stack tools absent (CI installs them)"
+if [ "$SD_FAST" = 1 ]; then
+  skip "replay" "(SD_FAST=1)"
+else
+  run env SD_GATE="$GATE" bash "$HERE/replay/run.sh"
+  printf '%s\n' "$OUT" | sed 's/^/  | /'
+  eq "replay: exit 0" 0 "$RC"
+  case "$OUT" in *"replay: "*" caught, 0 false blocks, "*) pass "replay: summary shows 0 false blocks" ;; *) fail "replay: summary shows 0 false blocks" ;; esac
+  n="$(printf '%s\n' "$OUT" | grep -c '^SKIP ')"
+  [ "$n" -gt 0 ] && skip "replay: $n task(s) skipped" "stack tools absent (CI installs them)"
+fi
 
 print_summary
 [ "$FAIL" -eq 0 ]

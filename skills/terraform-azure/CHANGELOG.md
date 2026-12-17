@@ -6,6 +6,12 @@ Before re-adding with a new tag, read the target version's entry, especially its
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-17
+
+### Fixed
+
+- The README now has usage walkthroughs under `## Use it`: naming convention, state bootstrap, stamp list.
+
 ## [2.0.0] - 2026-12-16
 
 ### Added

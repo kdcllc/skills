@@ -5,7 +5,6 @@
 # Tools resolve from the project's node_modules (never downloaded). Missing tool: one stderr
 # line and return 1. Bash 3.2-compatible, POSIX tools only.
 
-SD_TS_EXT='ts tsx mts cts js jsx mjs cjs'
 SD_TS_REASON=""
 
 sd_ts_is_code() { # path -> 0 for a TS/JS source file
@@ -36,16 +35,24 @@ sd_ts_run() { # TOOL ARGS... : run a local tool through the package manager, nev
   esac
 }
 
+sd_ts_runner() { # the package-manager runner binary for this repo
+  case "$(sd_ts_pm)" in pnpm) echo pnpm ;; yarn) echo yarn ;; bun) echo bunx ;; *) echo npx ;; esac
+}
+
 sd_ts_runner_ok() { # node and the package-manager runner are on PATH
-  local r
   command -v node >/dev/null 2>&1 || return 1
-  case "$(sd_ts_pm)" in pnpm) r=pnpm ;; yarn) r=yarn ;; bun) r=bunx ;; *) r=npx ;; esac
-  command -v "$r" >/dev/null 2>&1
+  command -v "$(sd_ts_runner)" >/dev/null 2>&1
 }
 
 sd_ts_need() { # TOOL -> 0 when installed; else records the reason and returns 1
   if ! sd_ts_runner_ok; then
-    [ -z "$SD_TS_REASON" ] && SD_TS_REASON="node not found (install Node.js)"
+    if [ -z "$SD_TS_REASON" ]; then
+      if command -v node >/dev/null 2>&1; then
+        SD_TS_REASON="$(sd_ts_runner) not found (install $(sd_ts_runner))"
+      else
+        SD_TS_REASON="node not found (install Node.js)"
+      fi
+    fi
     return 1
   fi
   sd_ts_have "$1" && return 0
@@ -97,6 +104,7 @@ sd_ts_fmt_lines() { # PATH... (empty = whole repo)
   case "$mode" in
     *biome*)
       sd_ts_need biome || { rm -f "$raw" "$par"; return 1; }
+      # reason: intentional word splitting of a trusted space-separated list
       # shellcheck disable=SC2086
       sd_ts_run biome check --reporter=github --max-diagnostics=none --colors=off --no-errors-on-unmatched $paths >"$raw" 2>/dev/null
       rc=$?
@@ -122,6 +130,7 @@ sd_ts_fmt_lines() { # PATH... (empty = whole repo)
   case "$mode" in
     *eslint*)
       sd_ts_need eslint || { rm -f "$raw" "$par"; return 1; }
+      # reason: intentional word splitting of a trusted space-separated list
       # shellcheck disable=SC2086
       sd_ts_run eslint --no-color -f stylish $paths >"$raw" 2>/dev/null
       rc=$?
@@ -135,6 +144,7 @@ sd_ts_fmt_lines() { # PATH... (empty = whole repo)
   case "$mode" in
     *prettier*)
       sd_ts_need prettier || { rm -f "$raw" "$par"; return 1; }
+      # reason: intentional word splitting of a trusted space-separated list
       # shellcheck disable=SC2086
       sd_ts_run prettier --check $paths >"$raw" 2>&1
       rc=$?
@@ -156,7 +166,13 @@ sd_ts_tsc_lines() { # [PATH...] filter output to these paths when given
   par="$(mktemp "${TMPDIR:-/tmp}/sd-ts.XXXXXX")" || return 1
   sd_ts_run tsc --noEmit -p tsconfig.json --pretty false >"$raw" 2>/dev/null
   rc=$?
-  awk '
+  awk -v cfg="tsconfig.json" '
+      /^error TS[0-9]+: / { # no (line,col) location: attribute to the tsconfig the run used
+        r = $0; sub(/^error /, "", r); sub(/:.*/, "", r)
+        m = $0; sub(/^error TS[0-9]+: /, "", m)
+        print cfg ":1 " r " " m
+        next
+      }
       match($0, /^[^(]+\([0-9]+,[0-9]+\): (error|warning) TS[0-9]+: /) {
         p = $0; sub(/\(.*/, "", p)
         ln = $0; sub(/^[^(]+\(/, "", ln); sub(/,.*/, "", ln)
@@ -168,7 +184,7 @@ sd_ts_tsc_lines() { # [PATH...] filter output to these paths when given
   awk -v filt="$filt" '
       BEGIN { n = split(filt, F, " ") }
       { p = $0; sub(/:[0-9]+ .*/, "", p)
-        if (n > 0) { ok = 0; for (i = 1; i <= n; i++) if (F[i] == p) ok = 1; if (!ok) next }
+        if (n > 0) { ok = (p == "tsconfig.json"); for (i = 1; i <= n; i++) if (F[i] == p) ok = 1; if (!ok) next }
         print }' "$par"
   rm -f "$raw" "$par"
   return 0
@@ -181,6 +197,7 @@ sd_ts_depcruise_lines() {
   tmp="$(mktemp "${TMPDIR:-/tmp}/sd-ts.XXXXXX")" || return 1
   local known=""
   [ -f .dependency-cruiser-known-violations.json ] && known="--ignore-known .dependency-cruiser-known-violations.json"
+  # reason: intentional word splitting of a trusted space-separated list
   # shellcheck disable=SC2086
   sd_ts_run depcruise "$(sd_ts_src)" -c "$cfg" -T err $known 2>/dev/null | sd_ts_strip >"$tmp"
   rc=$?
@@ -225,7 +242,7 @@ sd_ts_knip_lines() {
 
 # --- affected tests (closure) ----------------------------------------------------------------
 sd_ts_tests_lines() { # uses SD_CHANGED_FILES
-  local files="" f first="" out cmd=""
+  local files="" f first="" cmd=""
   while IFS= read -r f; do
     if [ -n "$f" ] && [ -e "$f" ] && sd_ts_is_code "$f"; then
       files="$files $f"
@@ -242,6 +259,7 @@ EOF
   else return 0; fi
   local tmp rc
   tmp="$(mktemp "${TMPDIR:-/tmp}/sd-ts.XXXXXX")" || return 1
+  # reason: intentional word splitting of a trusted space-separated list
   # shellcheck disable=SC2086
   sd_ts_run $cmd </dev/null >"$tmp" 2>&1
   rc=$?
@@ -256,7 +274,12 @@ EOF
 
 # --- collectors -------------------------------------------------------------------------------
 sd_ts_finish() { # LINESFILE -> prints lines, returns 2 | 1 | 0
-  if [ -s "$1" ]; then cat "$1"; return 2; fi
+  # a tool that failed without diagnostics must not vanish behind other tools' violations: report it as a skip
+  if [ -s "$1" ]; then
+    cat "$1"
+    [ -n "$SD_TS_REASON" ] && echo "software-design: skipped $SD_TS_REASON" >&2
+    return 2
+  fi
   if [ -n "$SD_TS_REASON" ]; then echo "$SD_TS_REASON" >&2; return 1; fi
   return 0
 }
@@ -284,18 +307,21 @@ sd_typescript_fix() {
   case "$mode" in
     *biome*)
       sd_ts_need biome || { echo "$SD_TS_REASON" >&2; return 1; }
+      # reason: intentional word splitting of a trusted space-separated list
       # shellcheck disable=SC2086
       sd_ts_run biome check --write --colors=off $fl >/dev/null 2>&1 ;;
   esac
   case "$mode" in
     *eslint*)
       sd_ts_need eslint || { echo "$SD_TS_REASON" >&2; return 1; }
+      # reason: intentional word splitting of a trusted space-separated list
       # shellcheck disable=SC2086
       sd_ts_run eslint --fix $fl >/dev/null 2>&1 ;;
   esac
   case "$mode" in
     *prettier*)
       sd_ts_need prettier || { echo "$SD_TS_REASON" >&2; return 1; }
+      # reason: intentional word splitting of a trusted space-separated list
       # shellcheck disable=SC2086
       sd_ts_run prettier --write $fl >/dev/null 2>&1 ;;
   esac
@@ -308,8 +334,10 @@ sd_typescript_check_file() {
   fl="$(sd_ts_files_in "$@" | tr '\n' ' ')"
   [ -z "$fl" ] && return 0
   tmp="$(mktemp "${TMPDIR:-/tmp}/sd-ts.XXXXXX")" || return 1
+  # reason: intentional word splitting of a trusted space-separated list
   # shellcheck disable=SC2086
   sd_ts_fmt_lines $fl >"$tmp"
+  # reason: intentional word splitting of a trusted space-separated list
   # shellcheck disable=SC2086
   sd_ts_tsc_lines $fl >>"$tmp"
   sd_ts_finish "$tmp"
@@ -328,6 +356,7 @@ ${SD_CHANGED_FILES:-}
 EOF
   [ -z "$fl" ] && return 0
   tmp="$(mktemp "${TMPDIR:-/tmp}/sd-ts.XXXXXX")" || return 1
+  # reason: intentional word splitting of a trusted space-separated list
   # shellcheck disable=SC2086
   sd_ts_fmt_lines $fl >"$tmp"
   sd_ts_tsc_lines >>"$tmp"

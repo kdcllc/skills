@@ -53,6 +53,49 @@ On Claude Code, Cursor and Codex the Node extension does not load. An agent can 
 
 Known limits: one active download at a time in the webview, playlists and live streams are not fully supported, transcripts cover English tracks only, and region-locked or private videos may fail.
 
+### Download audio as MP3
+
+**You say:** "Download this video as MP3 into ~/Music: <url>"
+
+**What the agent does:**
+
+1. Calls `youtube_download` with `url`, `outputPath` `~/Music` and `format` `audio`.
+2. The extension runs yt-dlp with `-f ba -x --audio-format mp3`, and saves metadata because `metadata` defaults to true.
+
+**What you get:** files in `~/Music` as in the output layout above: `Title.mp3`, `Title.info.json` and `Title.jpg`.
+
+**Run it yourself:** on Claude Code, Cursor or Codex, run yt-dlp with the flags from `references/development.md`:
+
+```bash
+python3 -m yt_dlp --js-runtimes node:"$(command -v node)" \
+  -o ~/Music/'%(title)s.%(ext)s' \
+  -f ba -x --audio-format mp3 \
+  --write-info-json --write-thumbnail --write-auto-subs \
+  "https://www.youtube.com/watch?v=VIDEO_ID"
+```
+
+### Get a transcript only
+
+**You say:** "Get the English transcript of this video as Markdown, no media: <url>"
+
+**What the agent does:**
+
+1. Calls `youtube_download` with `transcriptEnabled` true, `transcriptOnly` true and `transcriptOutput` `md`.
+2. yt-dlp runs with `--skip-download` and no format flags, plus `--write-info-json --write-thumbnail --write-auto-subs` (because `metadata` defaults to true) and `--write-auto-subs --write-subs --sub-langs en.* --sub-format vtt`, then the extension converts the English subtitles to Markdown. Timestamps are stripped because `removeTimestamps` defaults to true.
+
+**What you get:** `Title.en.vtt`, `Title.en.md` and, because `metadata` defaults to true, `Title.info.json` and `Title.jpg` in your output directory, but no video or audio file. Only English tracks are covered.
+
+### Save a 720p video
+
+**You say:** "Download this at 720p into ~/Videos: <url>"
+
+**What the agent does:**
+
+1. Calls `youtube_download` with `format` `720p` and `outputPath` `~/Videos`.
+2. yt-dlp runs with `-f "bv[height<=720]+ba/b[height<=720]"`, which caps the video at 720p.
+
+**What you get:** `Title.ext` plus the metadata files in `~/Videos`.
+
 ## Requirements
 
 - GitHub Copilot CLI with extension support, and Node 20+.

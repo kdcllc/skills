@@ -4,6 +4,12 @@ All notable changes to the `skill-versioning` skill. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-17
+
+### Fixed
+
+- The README now has usage walkthroughs: record a change, check status, release a skill.
+
 ## [0.1.3] - 2026-11-13
 
 ### Fixed

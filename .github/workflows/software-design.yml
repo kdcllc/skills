@@ -21,9 +21,22 @@ permissions:
 
 jobs:
   suite:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+
+      # The system bash: 3.2 on the macOS runner.
+      - name: bash version
+        run: /bin/bash --version | head -1
+
+      # gtimeout, which the gate's sd_timeout falls back to on macOS.
+      - name: install GNU coreutils
+        if: runner.os == 'macOS'
+        run: brew install coreutils
 
       # Installed so no stack case (and no replay task) is skipped.
       - uses: actions/setup-python@v6
@@ -58,4 +71,25 @@ jobs:
           dotnet --version
 
       - name: software-design test suite
-        run: bash tests/software-design/run.sh
+        env:
+          SD_STRICT_NETWORK: '1'
+        run: /bin/bash tests/software-design/run.sh
+
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: install shellcheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          shellcheck --version
+
+      - name: shellcheck the gate scripts
+        run: |
+          shellcheck -S warning -x \
+            skills/software-design/scripts/gate \
+            skills/software-design/scripts/*.sh \
+            skills/software-design/scripts/lib/*.sh \
+            skills/software-design/scripts/stacks/*.sh

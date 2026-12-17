@@ -4,6 +4,12 @@ All notable changes to the `youtube-download` skill. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-17
+
+### Fixed
+
+- The README now has usage walkthroughs: MP3 audio, transcript only, 720p video, each with the equivalent yt-dlp command.
+
 ## [1.0.1] - 2026-11-13
 
 ### Fixed

@@ -6,7 +6,7 @@ guarded (`[ -f "$g" ] || exit 0`) so a fresh clone without the skill path stays 
 
 | Harness | Target | lean | strict adds |
 | --- | --- | --- | --- |
-| Claude Code | `.claude/settings.json` | `Stop` closure gate | `PostToolUse` matcher `Edit\|Write\|MultiEdit`, file gate |
+| Claude Code | `.claude/settings.json` | `Stop` closure gate | `PostToolUse` on `Edit\|Write\|MultiEdit`, file gate |
 | Cursor | `.cursor/hooks.json` | `stop` closure gate, `loop_limit` 2 | `afterFileEdit` auto-fix only |
 | Copilot | `.github/hooks/software-design.json` | `agentStop` closure gate | nothing |
 | git | `lefthook.yml` | `pre-push` full gate | `pre-commit` file gate on `{staged_files}` |
@@ -35,8 +35,8 @@ guarded (`[ -f "$g" ] || exit 0`) so a fresh clone without the skill path stays 
   `cursor-hooks.strict.json`) capture stdin once, take `file_path` from it, and pipe the same
   bytes on to the gate, so the stdin check still works. They decode the JSON escapes `\\`, `\"`,
   `\/` and `\u0000`-`\u007F` in `file_path` with POSIX tools; any other escape makes the hook exit
-  0 without calling the gate (so does `\u0000`, which a shell argument cannot hold). The stop hook prints `{}` when clean, because
-  Cursor expects a JSON reply.
+  0 without calling the gate (so does `\u0000`, which a shell argument cannot hold). The stop hook
+  prints `{}` when clean, because Cursor expects a JSON reply.
 - Copilot (checked 2026-12-16, code.visualstudio.com/docs/copilot/customization/hooks and
   docs.github.com/en/copilot/reference/hooks-configuration): repo hook files are
   `.github/hooks/*.json` (`{"version":1,"hooks":{"agentStop":[{"type":"command","bash":...,
@@ -51,8 +51,9 @@ guarded (`[ -f "$g" ] || exit 0`) so a fresh clone without the skill path stays 
   `decision`/`reason` JSON. Never `preToolUse`: it would fail closed on infrastructure errors.
 - lefthook (checked 2026-12-16, lefthook.dev/configuration/): the main config may be named
   `lefthook.yml`, `lefthook.yaml`, `.lefthook.yml`, `.lefthook.yaml`, the `.toml`, `.json` and
-  `.jsonc` variants of the same names, or any of those under `.config/`; `install.sh` treats
-  every one of them as existing and creates no second file. `parallel: true` runs a hook's
+  `.jsonc` variants of the same names, or `lefthook.{yml,yaml,toml,json,jsonc}` under `.config/`
+  (`install.sh` checks exactly these names, and treats every one of them as existing and creates
+  no second file). `parallel: true` runs a hook's
   commands concurrently (default sequential); `{staged_files}` expands to staged files,
   `{push_files}` to committed-not-pushed files; `glob` limits which files reach the template;
   `stage_fixed: true` re-stages files a command changed and works only on `pre-commit`.
@@ -70,5 +71,8 @@ line. The gate path in the configs is repo-relative (behind `${CLAUDE_PROJECT_DI
 Claude). If the skill sits outside the target root, it writes nothing and exits 1 unless
 `--allow-absolute` is given, which writes the absolute path and warns that it is not portable.
 
-`install.sh` never edits an existing file. It prints `merge: <path>` and the snippet; the user
-merges it. Re-running on an installed repo prints nothing.
+`install.sh` never edits an existing file, with one exception: it appends `design/.preflight-*` to
+`.gitignore` when that line is absent. For any other existing file whose rendered content differs, it
+prints `merge: <path>` and the snippet; the user merges it. It creates missing files, and writes
+`design/profile.json` only when absent (otherwise it prints `merge: design/profile.json` when the
+detected profile differs). Re-running on an installed repo prints nothing.

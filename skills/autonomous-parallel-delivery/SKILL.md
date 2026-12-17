@@ -3,7 +3,7 @@ name: autonomous-parallel-delivery
 description: "Apply autonomous decision-making, efficient parallel agent delegation, and token-aware quality controls during feature implementation and multi-step delivery tasks. Use when the user asks to build or complete a feature with minimal follow-up questions, maximum useful parallelism, and controlled token cost."
 license: MIT
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # Autonomous Parallel Delivery

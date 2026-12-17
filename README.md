@@ -18,7 +18,7 @@ The [documentation site](https://kdcllc.github.io/skills/) has a page for every 
 
 3. Ask your agent for the task in plain words, or name the skill ("Use skill agent-kit …").
 
-Each skill name in the table opens that skill's README, which lists every way to install it, example prompts, and what it needs on your machine. The sections below cover installing the whole pack per agent.
+Each skill name in the table opens that skill's README, which lists every way to install it, example prompts, `## Use it` walkthroughs, and what it needs on your machine. The sections below cover installing the whole pack per agent.
 
 ## Install
 

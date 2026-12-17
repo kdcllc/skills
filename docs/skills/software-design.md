@@ -6,7 +6,8 @@ Detects a repository's stack (.NET, Python, TypeScript) and hosting, installs de
 
 ```mermaid
 flowchart TD
-    A["detect.sh --write: stacks, hosting, mode"] --> B{"Greenfield or brownfield?"}
+    A["detect.sh --write: stacks, hosting, mode"] --> P["preflight.sh lists missing tools"]
+    P --> B{"Greenfield or brownfield?"}
     B -- "Greenfield" --> C["Pick style, write ADR in design/adr"]
     B -- "Brownfield" --> D["baseline.sh records current violations"]
     C --> E["install.sh --dry-run, then install.sh"]
@@ -26,7 +27,7 @@ flowchart TD
 2. `scripts/preflight.sh` lists missing tools, one `missing: <tool> (<hint>)` line each.
 3. For a new project or bounded context, the style comes from `references/architecture-styles.md` and the choice, contexts and allowed cross-context imports go into an ADR under `design/adr/`.
 4. For an existing project, `scripts/baseline.sh` records current violations once into `design/baseline/`; `--hotspots` previews the worst files and writes nothing, and a baselined stack is not overwritten without `--force`.
-5. `scripts/install.sh --dry-run` shows the plan, then `scripts/install.sh` installs it. `--profile lean|strict`, `--stack` and `--hooks` narrow it. A file that already exists is never edited: it prints `merge: <path>` and a snippet to merge.
+5. `scripts/install.sh --dry-run` shows the plan, then `scripts/install.sh` installs it. `--profile lean|strict`, `--stack` and `--hooks` narrow it. `install.sh` creates missing files; for an existing file that differs it prints `merge: <path>` and a snippet to merge (it prints nothing when everything is already installed from the templates), appends `design/.preflight-*` to `.gitignore`, and writes `design/profile.json` only when absent (when it exists, `install.sh` prints `merge: design/profile.json` and the detected profile only if the detected profile differs from the existing file; rerun `detect.sh --write`).
 6. `scripts/gate --scope file|closure|full` fixes, then checks. Clean means zero bytes of output. Failures print `path:line rule message` lines and a final `rerun:` line; exit 2 is actionable, and a `software-design: skipped <reason>` notice means the gate could not run, not that the code passed.
 7. Under `--scope full` the gate calls `scripts/ratchet.sh`: new violations fail, fixed ones lower the baseline, and the baseline never goes up.
 8. Critical surfaces get one pass of `references/review-checklist.md`. After an escaped defect, `scripts/postmortem.sh <slug> --artifact <path> [--layer 1..5]` writes `design/replay/<slug>.yaml`; a prose-only fix is refused.
@@ -43,8 +44,8 @@ flowchart TD
 ## Walkthrough: greenfield .NET Functions app
 
 1. Run `bash <skill-dir>/scripts/detect.sh --write` in the new repo. With a `host.json` it reports `"hosting":"functions"` and, with no source yet, `"mode":"greenfield"`.
-2. Pick the architecture style for Functions from `references/architecture-styles.md` (the modular monolith is the default) and record it in `design/adr/` from the ADR template.
-3. Run `bash <skill-dir>/scripts/install.sh --dry-run --stack dotnet`, then `bash <skill-dir>/scripts/install.sh --stack dotnet --profile strict` if a lower-tier model does the work; `strict` adds the post-edit file gate and a pre-commit file gate.
+2. Pick the architecture style for Functions from `references/architecture-styles.md` (Functions apps use thin trigger adapters, not a modular monolith) and record it in `design/adr/` from the ADR template.
+3. Run `bash <skill-dir>/scripts/install.sh --dry-run --stack dotnet`, then `bash <skill-dir>/scripts/install.sh --stack dotnet --profile strict` if a lower-tier model does the work; `strict` adds the post-edit hook (Claude Code: file gate; Cursor: auto-fix only; Copilot: nothing beyond lean) and, with lefthook, a pre-commit file gate.
 4. There is nothing to baseline, so every violation fails from the first commit. Run `bash <skill-dir>/scripts/gate --scope closure` to check a change on demand.
 
 The skill folder must sit inside the target repo. If it does not, `install.sh` refuses and suggests `npx skills add kdcllc/skills --skill software-design`; `--allow-absolute` writes machine-specific hook paths and warns.

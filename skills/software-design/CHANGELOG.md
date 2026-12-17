@@ -4,6 +4,36 @@ All notable changes to the `software-design` skill. Format: [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
+### Added
+
+- Opt-in mutation testing: `SD_MUTATION=1` with `gate --scope full` runs mutmut (Python) and StrykerJS (TypeScript) on changed files and reports surviving mutants, and Stryker.NET on code changed since HEAD, failing when a test project's mutation score is below `SD_MUTATION_MIN` (default 60). Off by default; available since 0.1.0, missing from its notes.
+- A `<unit>: <reason>` skip entry when an adapter prints `software-design: skipped <reason>` and exits 2, so a skipped check is reported instead of looking clean.
+- Preflight checks `lint-imports` when the repo has an `.importlinter` file.
+- The TypeScript adapter reports location-less tsc errors as `tsconfig.json:1 TSnnnn ...` and writes a `skipped` line when a tool fails alongside other violations.
+- The README lists optional tools and the .NET SDK 8 minimum; the docs page diagram shows preflight and thin trigger adapters for Functions.
+
+### Changed
+
+- Stack CI fragments run the gate through the path `install.sh` renders, with `--harness git --stack <stack>`, and pin current action majors (`checkout@v7`, `setup-python@v6`, `setup-node@v7`, `setup-dotnet@v6`).
+- The gate normalises a unit's output in one pass, so a baseline of 2000 lines filters in under 1 s instead of up to about 20 seconds.
+- The baseline filter now also applies to timed-out units, keeping only non-baselined lines.
+- A unit whose violations are all baselined but which reported a skip reason counts as an infrastructure result, not clean.
+- `install.sh` no longer rewrites an existing `design/profile.json`; it prints `merge: design/profile.json` when the detected profile differs. Rerun `detect.sh --write` after that notice.
+- `contract.md` and `hooks.md` document per-stack preflight tools, outside-git closure and full behaviour, baseline-filtered timeout output and the exit-2 `skipped <reason>` line; the write set covers everything `install.sh` writes, and `hooks.md` qualifies "never edits an existing file" with the `.gitignore` append.
+- Docs say `baseline.sh --force` is for the user to run, qualify the strict profile per harness, and note the TypeScript 7 limit (pin `typescript@5` for dependency-cruiser and knip 5) and both missing-runner messages.
+- Every script passes `shellcheck -S warning -x`, with a stated reason on each remaining `shellcheck disable`; no behaviour change.
+
+### Fixed
+
+- `detect.sh` reads `.sln` and `.slnx` project lists, so a solution plus an unlisted `.csproj` is a monorepo.
+- A doubled unit prefix in skip notices (`ratchet: ratchet:`) is stripped to `ratchet:`.
+- `diff-guard.sh` no longer flags a newly added `design/baseline/counts.txt` as a rise from 0.
+- The TypeScript adapter names the missing package-manager runner (`npx`, `pnpm`, `yarn` or `bunx`) instead of blaming node.
+- The Python adapter strips the leading `./` from flake8 paths so they match baseline keys.
+- The README now has usage walkthroughs under `## Use it`: set up gates, adopt in an existing repo, fix a failing gate, turn an escaped defect into a rule.
+
 ## [0.1.0] - 2026-12-16
 
 ### Added

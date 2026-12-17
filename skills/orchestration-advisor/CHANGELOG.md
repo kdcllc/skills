@@ -4,6 +4,12 @@ All notable changes to the `orchestration-advisor` skill. Format: [Keep a Change
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-17
+
+### Fixed
+
+- The README now has usage walkthroughs: design mode, audit mode, choosing between agent-kit, agent-composer and nothing.
+
 ## [0.3.1] - 2026-11-13
 
 ### Fixed

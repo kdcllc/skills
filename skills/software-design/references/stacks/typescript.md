@@ -6,7 +6,7 @@ found by lockfile (`pnpm-lock.yaml` pnpm, `yarn.lock` yarn, `bun.lock`/`bun.lock
 `npx --no-install`); nothing is ever downloaded. A missing tool makes the adapter return 1 with one
 stderr line (`biome not found (install it as a devDependency)`), which the gate turns into a skip
 notice or exit 1 per contract section 3. Node or the runner missing from `PATH` returns 1
-(`node not found (install Node.js)`); a tool that exits non-zero without diagnostics returns 1
+(`node not found (install Node.js)`, or `<runner> not found (install <runner>)` when node exists but the runner does not); a tool that exits non-zero without diagnostics returns 1
 (`biome failed to run`). Known limitation: Yarn PnP has no `node_modules/.bin`, so every tool is
 reported as not found; use `nodeLinker: node-modules` for the gate. Prefer what the repo already uses: the adapter detects an
 existing config and never adds a second tool.
@@ -39,6 +39,7 @@ existing config and never adds a second tool.
   `domain-not-to-outer-layers` (domain imports no application, infrastructure or interfaces code) and
   `application-not-to-adapters`. Rename the `^src/...` paths to the repo's layers; a rule per bounded
   context (`from: ^src/billing`, `to: ^src/shipping`) covers invariant 3 together with the ADR.
+- dependency-cruiser needs `typescript` below 7 (pin `typescript@5` as a devDependency until it supports 7).
 - Output line: `from-path:1 rule-name from → to` (depcruise reports no line numbers, so line is 1).
 - Native ratchet: `depcruise src -c .dependency-cruiser.cjs --baseline` writes
   `.dependency-cruiser-known-violations.json`; the adapter passes it as `--ignore-known`, so only new
@@ -52,7 +53,7 @@ existing config and never adds a second tool.
 - `knip --no-progress --reporter compact --include files,exports,types,duplicates`, in `full` and in
   fingerprints only. Dependency findings are excluded on purpose (the gate's own devDependencies would
   show up as unused). Template `knip.json` sets `entry`/`project`; adjust `entry` to the real entry
-  points or every file is reported unused. knip 5 needs `typescript` below 7; on a crash the adapter
+  points or every file is reported unused. knip 5 and dependency-cruiser need `typescript` below 7; pin `typescript@5` as a devDependency until they support 7. On a crash the adapter
   returns 1 (`knip failed to run`), never a violation.
 - Skipped tests (`.skip`, `.only`, `fit`, `xit`) are caught by the diff guard (see Cross-cutting).
 
@@ -101,7 +102,7 @@ fake clock (`vi.useFakeTimers`, `jest.useFakeTimers`).
 - Codemods for repeated fixes: `jscodeshift` (or `ast-grep`) scripts committed under `design/` notes,
   run once and reviewed as a diff; never run from the gate.
 - Hooks: `lefthook-typescript.yml` (pre-commit biome and tsc) and
-  `.github/workflows/software-design-typescript.yml` are fragments to merge, not replace.
+  `.github/workflows/software-design-typescript.yml` are fragments to merge, not replace. Install renders the gate path into the CI fragment.
 - Tools preflight should check: `npx` only is checked today (`preflight.sh:46`); follow-up: warn
   when `node_modules/.bin/{tsc,biome}` is absent.
 

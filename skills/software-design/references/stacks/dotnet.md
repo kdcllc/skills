@@ -93,7 +93,7 @@ and `dotnet-netarchtest.txt`. Failing unit tests are not fingerprinted. Codemods
 through `dotnet format style|analyzers --diagnostics <ID>`.
 
 Fragments: `.github/workflows/software-design-dotnet.yml` (full gate on pull requests) and
-`lefthook-dotnet.yml` (staged-file `dotnet format --verify-no-changes`, to merge by hand).
+`lefthook-dotnet.yml` (staged-file `dotnet format --verify-no-changes`, to merge by hand). Install renders the gate path into the CI fragment.
 
 ## Verified
 

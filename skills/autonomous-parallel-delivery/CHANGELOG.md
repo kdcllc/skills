@@ -4,6 +4,12 @@ All notable changes to the `autonomous-parallel-delivery` skill. Format: [Keep a
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-17
+
+### Fixed
+
+- The README now has usage walkthroughs: build without asking, parallel work, token cost.
+
 ## [0.1.0] - 2026-12-14
 
 ### Added

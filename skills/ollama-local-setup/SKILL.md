@@ -4,7 +4,7 @@ description: "Detect the machine's NVIDIA GPU (or lack of one), RAM and disk, th
 license: MIT
 compatibility: "Linux with systemd (Ubuntu 22.04+, WSL2 with systemd). bash, curl, git. NVIDIA proprietary driver for GPU tiers. sudo for configure. macOS and AMD GPUs are detected and planned as CPU, not tuned."
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
   argument-hint: "optional: profile (all|code|chat), a project folder to bootstrap, or a symptom to diagnose"
 ---
 

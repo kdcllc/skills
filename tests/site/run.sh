@@ -82,6 +82,33 @@ m_k() {
   printf -- '---\nname: zz-new\ndescription: x\n---\n# zz\n' > skills/zz-new/SKILL.md
 }
 
+README="skills/mp3-normalize/README.md"
+# Replace the README's `## Use it` section body with $1 (printf format string).
+use_it() {
+  awk -v body="$1" '
+    /^## / { if (skip) skip = 0 }
+    $0 == "## Use it" { print; print ""; printf "%s\n\n", body; skip = 1; next }
+    !skip { print }
+  ' "$README" > "$README.new"
+  mv "$README.new" "$README"
+}
+m_m() { use_it "One scenario only.
+
+### Only one
+
+**You say:** hi"; }
+m_n() { grep -vxF '## Use it' "$README" > "$README.new"; mv "$README.new" "$README"; }
+m_o() { use_it "TODO: fill in.
+
+### One
+
+### Two"; }
+m_p() { use_it '```text
+## Use it
+### Fenced one
+### Fenced two
+```'; }
+
 # True negative on the real tree.
 rc=0
 bash "$REPO/$GUARD_REL" "$REPO" >/dev/null 2>"$TMP/tn.err" || rc=$?
@@ -104,6 +131,10 @@ guard_case "h TODO(site)"              "TODO(site)"                   m_h
 guard_case "i pie diagram"             "mermaid"                      m_i
 guard_case "j init directive"          "mermaid"                      m_j
 guard_case "k skill without page"      "zz-new"                       m_k
+guard_case "m one scenario"            "needs a '## Use it' section with at least two '### ' scenarios" m_m
+guard_case "n no Use it section"       "needs a '## Use it' section with at least two '### ' scenarios" m_n
+guard_case "o Use it has TODO"         "'## Use it' still has TODO"   m_o
+guard_case "p scenarios only in fence" "needs a '## Use it' section with at least two '### ' scenarios" m_p
 
 # Guard on absent docs/ names the missing path.
 d="$(fresh nodocs)"

@@ -5,7 +5,7 @@ defect: an agent made app.domain import app.infrastructure, inverting the depend
 artifact: src/app/domain/model.py
 layer: architecture
 fixture: built at run time from the base/defect/control sections below
-needs: git ruff pyright lint-imports
+needs: git ruff pyright lint-imports vulture
 expect:
   catch: true
   gate: scripts/gate --scope closure --harness none --stack python

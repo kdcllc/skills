@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # install.sh [--profile lean|strict] [--stack S] [--hooks claude,cursor,copilot,git] [--dry-run]
 #            [--allow-absolute] [root]
-# Idempotent installer (contract sections 8-9). Never edits an existing file: it prints
-# `merge: <path>` plus the snippet instead. Silent when everything is already installed.
+# Idempotent installer (contract sections 8-9). It creates missing files, prints `merge: <path>`
+# plus the snippet for an existing file whose rendered content differs, appends the
+# `design/.preflight-*` line to .gitignore, and writes design/profile.json only when absent.
+# Silent when everything is already installed.
 # Bash 3.2-compatible, POSIX tools only.
 set -u
 
@@ -72,11 +74,16 @@ install_file() {
   rm -f "$tmp"
 }
 
-[ "$dry" = 1 ] || "$HERE/detect.sh" --write "$root" >/dev/null 2>&1
+newprof="$("$HERE/detect.sh" "$root" 2>/dev/null)"
+prof="$root/design/profile.json"
 
 # Stack templates: assets/templates/<stack>/** -> same relative path in the repo.
 if [ -z "$stacks" ]; then
-  stacks="$(sed -n 's/.*"stacks":\[\([^]]*\)\].*/\1/p' "$root/design/profile.json" 2>/dev/null | tr -d '"' | tr ',' ' ')"
+  if [ -e "$prof" ]; then
+    stacks="$(sed -n 's/.*"stacks":\[\([^]]*\)\].*/\1/p' "$prof" 2>/dev/null | tr -d '"' | tr ',' ' ')"
+  else
+    stacks="$(printf '%s' "$newprof" | sed -n 's/.*"stacks":\[\([^]]*\)\].*/\1/p' | tr -d '"' | tr ',' ' ')"
+  fi
 fi
 for s in $stacks; do
   [ -d "$TPL/$s" ] || continue
@@ -105,6 +112,19 @@ for h in $(echo "$hooks" | tr ',' ' '); do
     *) die "unknown hook target: $h" ;;
   esac
 done
+
+# design/profile.json: created when absent; an existing file is never rewritten.
+# detected after the templates exist, so a rerun sees the same state and stays silent
+newprof="$("$HERE/detect.sh" "$root" 2>/dev/null)"
+if [ ! -e "$prof" ]; then
+  if [ "$dry" = 1 ]; then echo "would create: design/profile.json"
+  elif [ -n "$newprof" ] && mkdir -p "$root/design" && printf '%s\n' "$newprof" >"$prof"; then
+    echo "created: design/profile.json"
+  fi
+elif [ -n "$newprof" ] && [ "$(printf '%s\n' "$newprof")" != "$(cat "$prof" 2>/dev/null)" ]; then
+  echo "merge: design/profile.json"
+  printf '%s\n' "$newprof"
+fi
 
 # ADR from the template only when design/adr/ is empty.
 if [ -z "$(ls -A "$root/design/adr" 2>/dev/null)" ]; then

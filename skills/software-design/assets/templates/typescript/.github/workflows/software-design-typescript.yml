@@ -4,9 +4,9 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - run: npm ci
-      - run: bash "$(find . -path ./node_modules -prune -o -path "*/software-design/scripts/gate" -print | head -1)" --scope full --harness none
+      - run: bash "{{GATE}}" --scope full --harness git --stack typescript

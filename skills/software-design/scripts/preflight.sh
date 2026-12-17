@@ -42,7 +42,8 @@ need() { # tool hint
 for s in $stacks; do
   case "$s" in
     dotnet) need dotnet "install the .NET SDK: https://dot.net" ;;
-    python) need python3 "install Python 3"; need ruff "pip install ruff"; need pyright "pip install pyright" ;;
+    python) need python3 "install Python 3"; need ruff "pip install ruff"; need pyright "pip install pyright"
+      [ -f .importlinter ] && need lint-imports "pip install import-linter" ;;
     typescript) need node "install Node.js"; need npx "install Node.js (ships npx)" ;;
   esac
 done

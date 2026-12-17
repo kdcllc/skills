@@ -26,6 +26,74 @@ npx skills add kdcllc/skills --skill agent-kit
 That's it. `/agent-kit` reads your repo, asks only what it can't infer, and writes agents,
 skills, and an architecture doc tailored to your stack.
 
+## Use it
+
+Type `/agent-kit` in a session inside your project to install or upgrade the kit. Once it
+is installed, type `/feature` to build something, or `/feature resume <goal>` to continue
+unfinished work. The three steps in [Quick start](#quick-start) are the shortest path; the
+scenarios below show what happens behind each one.
+
+### Install the kit into a project
+
+**You say:** `/agent-kit`
+
+**What the agent does:**
+
+1. Detects the harnesses in the repo and asks you which to target (Claude Code, Cursor, Copilot, Codex), then inspects the repo for stack, test commands, layers and existing agents.
+2. Asks only what it cannot infer (project name, model tiers, QA surfaces, research workflow, autonomous loop, delivery forge) and offers skill suggestions from skills.sh; nothing installs unless you pick it.
+3. Writes `orchestration-kit.answers.json` and runs `bash .claude/skills/agent-kit/bin/emit.sh --answers orchestration-kit.answers.json` (the emitter exits 4 and lists files instead of overwriting pre-existing ones until you confirm `--force`).
+4. Deletes the answers file and reports what was written, pruned and warned about.
+
+**What you get:** the agents, skills, `ORCHESTRATION.md` and `orchestration-kit.manifest.json` listed under [What gets generated](#what-gets-generated), plus one emitter summary line of this documented form (values shortened with `...`):
+
+```text
+emit: written N · unchanged M · pruned P · seeds-kept S · migrated U · warnings W · manifest orchestration-kit.manifest.json · kit ...
+```
+
+**Run it yourself:** `bash .claude/skills/agent-kit/bin/emit.sh --answers orchestration-kit.answers.json` (use `--dry-run` first when a manifest already exists).
+
+### Build a feature with /feature
+
+**You say:** `/feature add rate limiting to the upload endpoint`
+
+**What the agent does:**
+
+1. Aligns with you on the problem (Phase 1, no files written), then writes a goal and task files with acceptance criteria into `_memory/work/goals/<goal>/` (Phase 2).
+2. Has an independent evaluator review the plan, and loops until it passes (Phase 3).
+3. Runs each task through a fresh-context worker, then an evaluator, with up to three fix cycles before the continuation ladder takes over (Phase 4).
+4. Runs a final audit and the full test suites once (Phase 5), then optionally syncs docs (Phase 6) and prepares a pull request that waits for your approval (Phase 7).
+
+**What you get:** a goal folder with `goal.md`, task files, `progress.md` and an append-only `orchestration-log.md`, every spawn's context package and report under `spawns/`, and the finished change. See [How a feature flows](#how-a-feature-flows).
+
+### Resume an unfinished goal
+
+**You say:** `/feature resume <goal>`
+
+**What the agent does:**
+
+1. Reads `progress.md`, `goal.md`, every task file and `orchestration-log.md` for that goal.
+2. Cross-checks the log against `progress.md` and checks the branch, HEAD, base commit and working tree against what was recorded.
+3. Stops and escalates to you if anything does not match; it never edits `progress.md` to hide a mismatch.
+4. When every check passes, logs `RESUMED: <goal> at <phase> — <next step>`, rewrites `progress.md` and continues at the next step. Every evaluator gate still applies.
+
+**What you get:** the goal continues from its checkpoint instead of starting over. A plain `/feature` also lists unfinished goals and lets you pick one; it never resumes on its own.
+
+### Upgrade an installed project
+
+**You do first:** re-pull the kit with `npx skills add kdcllc/skills --skill agent-kit`.
+
+**You say:** `/agent-kit` (or run the emitter directly)
+
+**What the agent does:**
+
+1. Uses the kit you re-pulled and finds the existing `orchestration-kit.manifest.json`.
+2. Re-emits from the manifest with `bash .claude/skills/agent-kit/bin/emit.sh --upgrade`; your answers come from the manifest, so `--answers` is needed only when the interview changed. An interactive `/agent-kit` re-run still offers skill suggestions and asks if the detected forge changed; the direct emitter run skips both.
+3. If you edited a kit file, the emitter stops with exit code 4 and lists it; it overwrites only after you confirm with `--force`. `--dry-run` previews the plan.
+
+**What you get:** changed kit files rewritten, stale unchanged files pruned, and seed files such as `_memory/loop/backlog.md` left alone. Details in [Upgrading an installed project](#upgrading-an-installed-project).
+
+**Run it yourself:** `bash .claude/skills/agent-kit/bin/emit.sh --upgrade --dry-run`
+
 ## Why agent-kit
 
 A single long AI session that plans, builds, and checks its own work fails in three

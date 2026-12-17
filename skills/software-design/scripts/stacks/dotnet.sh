@@ -58,14 +58,14 @@ sd_dotnet__proj_of() {
 sd_dotnet__is_source() { # path: C# source or build config that can change diagnostics
   case "$1" in
     */bin/* | */obj/* | bin/* | obj/*) return 1 ;;
-    *.cs | *.csproj | *.props | *.targets | *.editorconfig | .editorconfig | *.sln | *.slnx | *.razor) return 0 ;;
+    *.cs | *.csproj | *.props | *.targets | *.editorconfig | *.sln | *.slnx | *.razor) return 0 ;;
   esac
   return 1
 }
 
 sd_dotnet__is_config() { # changes that affect every project
   case "$1" in
-    *.props | *.targets | *.editorconfig | .editorconfig | *.sln | *.slnx) return 0 ;;
+    *.props | *.targets | *.editorconfig | *.sln | *.slnx) return 0 ;;
   esac
   return 1
 }
@@ -267,6 +267,7 @@ sd_dotnet_fix() {
       [ "$p" = "$proj" ] && files="$files $f"
     done
     [ -n "$files" ] || continue
+    # reason: intentional word splitting of a trusted space-separated list
     # shellcheck disable=SC2086
     dotnet format "$proj" --include $files >&2 2>&1
     rc=$?
@@ -320,6 +321,7 @@ sd_dotnet_check_file() {
   done
   projs="$(printf '%s' "$projs" | LC_ALL=C sort -u | sed '/^$/d')"
   if [ -z "$projs" ]; then rm -f "$keep"; return 0; fi
+  # reason: intentional word splitting of a trusted space-separated list
   # shellcheck disable=SC2046
   SD_DN_KEEP="$keep" sd_dotnet__check_targets files $(printf '%s\n' "$projs")
   rc=$?
@@ -330,7 +332,7 @@ sd_dotnet_check_file() {
 # Runs the architecture tests and, for `closure`/`full`, the affected test projects.
 # $1 = tests-mode: all | list (affected projects on stdin of the caller via $2 file).
 sd_dotnet__tests() {
-  local mode="$1" affected="$2" p rc worst=0 out any=0
+  local mode="$1" affected="$2" p rc worst=0 out
   out="$(sd_dotnet__tmp)" || return 1
   for p in $(sd_dotnet__arch_projects); do
     sd_dotnet__run_test "$p" "Category=Architecture" >>"$out"
@@ -351,7 +353,7 @@ sd_dotnet__tests() {
 }
 
 sd_dotnet_check_closure() {
-  local f p changed proj_all aff keep rc worst=0 relevant=0 config=0 out
+  local f p changed aff keep rc worst=0 relevant=0 config=0 out
   sd_dotnet__need || return 1
   changed="$(sd_dotnet__tmp)" || return 1
   aff="$(sd_dotnet__tmp)" || { rm -f "$changed"; return 1; }
@@ -376,6 +378,7 @@ EOF
   if [ "$config" = 1 ]; then sd_dotnet__projects >"$changed"; fi
   sd_dotnet__affected <"$changed" >"$aff"
   if [ -s "$aff" ]; then
+    # reason: intentional word splitting of a trusted space-separated list
     # shellcheck disable=SC2046
     SD_DN_KEEP="$keep" sd_dotnet__check_targets files $(cat "$aff") >>"$out"
     rc=$?
@@ -395,6 +398,7 @@ sd_dotnet_check_full() {
   local out rc worst=0 t
   sd_dotnet__need || return 1
   out="$(sd_dotnet__tmp)" || return 1
+  # reason: intentional word splitting of a trusted space-separated list
   # shellcheck disable=SC2046
   sd_dotnet__check_targets all $(sd_dotnet__all_targets) >"$out"
   rc=$?
@@ -450,6 +454,7 @@ sd_dotnet_mutation() {
   tps="$(sd_dotnet__test_projects)"
   [ -n "$tps" ] || tps="./none.csproj" # no test project: let Stryker discover from the repo root
   for tp in $tps; do
+    # reason: intentional word splitting of a trusted space-separated list
     # shellcheck disable=SC2086
     (cd "$(dirname "$tp")" && $runner --since:"$sha" --break-at 0 --reporter cleartext \
       --skip-version-check -O "$outdir") >"$out" 2>&1

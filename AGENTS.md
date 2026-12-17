@@ -4,7 +4,7 @@ This repository is **kdcllc/skills**, a multi-skill pack distributed through [sk
 
 ## Layout rules
 
-- Each skill lives in exactly one folder: `skills/<name>/SKILL.md`, with a `CHANGELOG.md` and a user-facing `README.md` beside it. The README's `## Install` section must contain `npx skills add kdcllc/skills --skill <name>` (the validator checks it); start from `templates/README.md.tmpl`. Optional subfolders are `scripts/`, `references/`, and `assets/`.
+- Each skill lives in exactly one folder: `skills/<name>/SKILL.md`, with a `CHANGELOG.md` and a user-facing `README.md` beside it. The README's `## Install` section must contain `npx skills add kdcllc/skills --skill <name>` (the validator checks it); start from `templates/README.md.tmpl`. The README also needs a `## Use it` section with at least two `###` scenarios and no TODO; `scripts/checks/site.sh` checks it. Optional subfolders are `scripts/`, `references/`, and `assets/`.
 - Never put a `SKILL.md` at the repository root. The Skills CLI treats it as a single-skill repo and stops looking.
 - Never commit `.agents/skills/`, `.claude/skills/`, `.cursor/skills/`, `.github/skills/`, or similar agent skill folders at the root. The Skills CLI scans those too and would publish them. The gitignored agent-kit dogfood instance (see below) is the only thing that may exist there.
 - Don't add new top-level folders containing `SKILL.md` files. `templates/SKILL.md.tmpl` is deliberately not named `SKILL.md`.

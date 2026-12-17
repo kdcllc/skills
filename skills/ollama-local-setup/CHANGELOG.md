@@ -4,6 +4,12 @@ All notable changes to the `ollama-local-setup` skill. Format: [Keep a Changelog
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-17
+
+### Fixed
+
+- The README now has usage walkthroughs: full setup, free disk space, fix `Error: EOF`, bootstrap a project.
+
 ## [0.1.1] - 2026-12-11
 
 ### Fixed

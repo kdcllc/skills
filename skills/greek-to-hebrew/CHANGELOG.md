@@ -6,6 +6,12 @@ Before re-adding with a new tag, read the target version's entry, especially its
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-17
+
+### Fixed
+
+- The README now has usage walkthroughs: trace a verse word, an English-only word, a concise trace from a Strong's number.
+
 ## [1.0.1] - 2026-11-13
 
 ### Fixed

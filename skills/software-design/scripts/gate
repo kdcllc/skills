@@ -21,6 +21,7 @@ if [ "${1:-}" = "__adapter" ]; then
   stack="$2"
   scope="$3"
   shift 3
+  # reason: library path is resolved at run time
   # shellcheck disable=SC1090
   . "$SD_SCRIPTS/stacks/$stack.sh" || exit 1
   if [ "$scope" != file ]; then
@@ -220,8 +221,11 @@ baselined() { # stack -> 0 when design/baseline records it (same test as ratchet
 
 # filter_baselined STACK IN OUT: copy IN to OUT without lines whose key is in the baseline.
 # Key = sd_fingerprint_normalize output minus its tool field; baseline lines minus their tool field.
+# One pass per unit: every input line is tagged with its number (tag = digits + \001 ahead of the
+# path), the tagged text goes through one sd_fingerprint_normalize, and one awk join drops the
+# lines whose untagged key is in the baseline. Lines that normalise to no key are always kept.
 filter_baselined() {
-  local stack="$1" in="$2" out="$3" line key f
+  local stack="$1" in="$2" out="$3" f counts
   FILTER_DROPPED=0
   FILTER_KEPT=0
   : >"$out"
@@ -229,33 +233,64 @@ filter_baselined() {
   for f in design/baseline/"$stack"-*.txt; do
     [ -f "$f" ] && sed -e 's/^[^|]*|//' "$f" >>"$TMP/bl.keys"
   done
-  while IFS= read -r line || [ -n "$line" ]; do
-    key="$(printf '%s\n' "$line" | sd_fingerprint_normalize k)"
-    key="${key#k|}"
-    if [ -n "$key" ] && grep -Fxq -- "$key" "$TMP/bl.keys"; then
-      FILTER_DROPPED=$((FILTER_DROPPED + 1))
-    else
-      printf '%s\n' "$line" >>"$out"
-      FILTER_KEPT=$((FILTER_KEPT + 1))
-    fi
-  done <"$in"
+  LC_ALL=C awk '{ printf "%d\001%s\n", NR, $0 }' "$in" | sd_fingerprint_normalize k >"$TMP/in.norm"
+  counts="$(LC_ALL=C awk -v out="$out" '
+    FILENAME == ARGV[1] { bl[$0] = 1; next }
+    FILENAME == ARGV[2] {
+      k = substr($0, 3)
+      t = index(k, "\001")
+      if (t == 0) next
+      j = t - 1
+      while (j > 0 && substr(k, j, 1) ~ /[0-9]/) j--
+      n = substr(k, j + 1, t - j - 1)
+      key = substr(k, 1, j) substr(k, t + 1)
+      if (key in bl) drop[n] = 1
+      next
+    }
+    {
+      if (FNR in drop) dropped++
+      else { print > out; kept++ }
+    }
+    END { printf "%d %d\n", dropped, kept }
+  ' "$TMP/bl.keys" "$TMP/in.norm" "$in")"
+  FILTER_DROPPED="${counts% *}"
+  FILTER_KEPT="${counts#* }"
+  : >>"$out"
 }
+
+# strip_unit_prefix UNIT REASON: drop a leading "UNIT: " so a notice never doubles the unit name.
+strip_unit_prefix() {
+  case "$2" in "$1: "*) printf '%s' "${2#"$1: "}" ;; *) printf '%s' "$2" ;; esac
+}
+
 run_unit() { # name timeout cmd...
-  local name="$1" secs="$2" out err rc reason
+  local name="$1" secs="$2" out err rc reason r kept
   shift 2
   UNIT=$((UNIT + 1))
   out="$TMP/u$UNIT.out"
   err="$TMP/u$UNIT.err"
+  kept="$TMP/u$UNIT.kept"
   sd_timeout "$secs" "$@" >"$out" 2>"$err" </dev/null
   rc=$?
   case "$rc" in
     0) ;;
     2)
+      # stderr lines `software-design: skipped <reason>` from the adapter become skip entries
+      while IFS= read -r r || [ -n "$r" ]; do
+        case "$r" in
+          "software-design: skipped "*)
+            r="$(strip_unit_prefix "$name" "${r#software-design: skipped }")"
+            [ -n "$r" ] && add_skip "$name" "$r"
+            ;;
+        esac
+      done <"$err"
       if [ -n "$BASE_STACK" ] && baselined "$BASE_STACK"; then
-        filter_baselined "$BASE_STACK" "$out" "$TMP/u$UNIT.kept"
-        # all lines were baselined: the unit is clean
-        [ "$FILTER_DROPPED" -gt 0 ] && [ "$FILTER_KEPT" -eq 0 ] && return 0
-        cat "$TMP/u$UNIT.kept" >>"$TMP/viol"
+        filter_baselined "$BASE_STACK" "$out" "$kept"
+        if [ "$FILTER_DROPPED" -gt 0 ] && [ "$FILTER_KEPT" -eq 0 ]; then
+          # all lines were baselined: clean, unless the unit also reported an infrastructure reason
+          return 0
+        fi
+        cat "$kept" >>"$TMP/viol"
       else
         cat "$out" >>"$TMP/viol"
       fi
@@ -264,9 +299,17 @@ run_unit() { # name timeout cmd...
     *)
       if [ "$rc" = 124 ]; then
         reason="timeout after ${secs}s"
-        [ -s "$out" ] && HAVE2=1; cat "$out" >>"$TMP/viol"
+        if [ -n "$BASE_STACK" ] && baselined "$BASE_STACK"; then
+          filter_baselined "$BASE_STACK" "$out" "$kept"
+          [ -s "$kept" ] && HAVE2=1
+          cat "$kept" >>"$TMP/viol"
+        else
+          [ -s "$out" ] && HAVE2=1
+          cat "$out" >>"$TMP/viol"
+        fi
       else
         reason="$(sed -e 's/^software-design: skipped //' "$err" | awk 'NF { l = $0 } END { print l }')"
+        reason="$(strip_unit_prefix "$name" "$reason")"
         [ -z "$reason" ] && reason="infrastructure error (exit $rc)"
       fi
       add_skip "$name" "$reason"
@@ -285,6 +328,7 @@ applies() { # stack paths... -> 0 when the adapter accepts the files in scope
   shift
   [ -f "$SD_SCRIPTS/stacks/$s.sh" ] || return 0 # missing adapter surfaces as an infra notice
   (
+    # reason: library path is resolved at run time
     # shellcheck disable=SC1090
     . "$SD_SCRIPTS/stacks/$s.sh" 2>/dev/null || exit 0
     declare -F "sd_${s}_applies" >/dev/null || exit 0
