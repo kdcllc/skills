@@ -28,6 +28,11 @@
       "skills": ["agent-kit", "agent-composer", "orchestration-advisor", "autonomous-parallel-delivery"]
     },
     {
+      "title": "Software design",
+      "description": "Deterministic design gates for .NET, Python and TypeScript behind silent hooks for Claude Code, Cursor, Copilot and git.",
+      "skills": ["software-design"]
+    },
+    {
       "title": "Skill authoring",
       "description": "Tools for maintaining multi-skill repositories: per-skill versions, changelogs, and releases.",
       "skills": ["skill-versioning"]

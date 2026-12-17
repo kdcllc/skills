@@ -1,0 +1,49 @@
+# Synthetic replay task: the domain layer imports infrastructure (import-linter contract breaks).
+id: python-domain-imports-infra
+commit: synthetic
+defect: an agent made app.domain import app.infrastructure, inverting the dependency
+artifact: src/app/domain/model.py
+layer: architecture
+fixture: built at run time from the base/defect/control sections below
+needs: git ruff pyright lint-imports
+expect:
+  catch: true
+  gate: scripts/gate --scope closure --harness none --stack python
+  rule: import-linter
+base:
+  pyproject.toml: |
+    [project]
+    name = "app"
+    version = "0.0.0"
+
+    [tool.importlinter]
+    root_package = "app"
+
+    [[tool.importlinter.contracts]]
+    name = "domain must not import infrastructure"
+    type = "forbidden"
+    source_modules = ["app.domain"]
+    forbidden_modules = ["app.infrastructure"]
+  src/app/__init__.py: |
+  src/app/domain/__init__.py: |
+  src/app/domain/model.py: |
+    def total(a: int, b: int) -> int:
+        return a + b
+  src/app/infrastructure/__init__.py: |
+  src/app/infrastructure/db.py: |
+    URL = "sqlite://"
+defect:
+  src/app/domain/model.py: |
+    from app.infrastructure import db
+
+
+    def total(a: int, b: int) -> int:
+        return a + b + len(db.URL)
+control:
+  src/app/domain/model.py: |
+    def total(a: int, b: int) -> int:
+        return a + b
+
+
+    def double(a: int) -> int:
+        return total(a, a)

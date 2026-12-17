@@ -1,0 +1,5 @@
+{
+  "formatter": { "enabled": true, "indentStyle": "space" },
+  "linter": { "enabled": true },
+  "files": { "ignoreUnknown": true }
+}

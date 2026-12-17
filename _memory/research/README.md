@@ -20,6 +20,7 @@ update brief status; **worker tasks never write here** — only orchestrator-own
 | [agent-automations.md](agent-automations.md) | ingested | 2026-10-30 | — | Anthropic's six unattended-run rules mapped to the loop (documented in 2.2.0); candidates: confirm commit and merge before `passes: true`, screen outbox learnings/escalations, flag unavailable recall, post-merge check, run-end notify hook. |
 | [coordination-patterns.md](coordination-patterns.md) | shipped | 2026-11-10 | 2027-02-10 | Single agent plus skills is the default; type-of-work splits are the anti-pattern and both kits' test-writers read the implementation first; agent-kit's black-box evaluator is confirmed; candidates: codebase-and-workload advisor skill, composer crew test and skill output, kit eval set and right-sizing gate. |
 | [freehand-dispatch-budget.md](freehand-dispatch-budget.md) | shipped | 2026-12-14 | 2027-03-14 | FreeHand (arXiv 2612.02442v2, microsoft/FreeHand): hybrid adoption in agent-kit 2.6.0 — dispatch-budget skill, package budgets and context contracts, scaffold by tier, terminal waits; single-bash/transcript editing not portable. |
+| [software-design.md](software-design.md) | shipped | 2026-12-16 | 2027-03-16 | Stack-agnostic design skill: detect stack/hosting, install and ratchet deterministic L1–6 gates behind silent-on-success hooks; prose limited to a "do not" list and failure-mechanism review. |
 
 Scratch reports and prompts stay gitignored under `_memory/work/research/<topic>/`
 (for example `<topic>/report.md`, `<topic>/prompt.md`).

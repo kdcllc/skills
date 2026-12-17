@@ -1,0 +1,12 @@
+name: software-design-typescript
+on: [pull_request]
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: bash "$(find . -path ./node_modules -prune -o -path "*/software-design/scripts/gate" -print | head -1)" --scope full --harness none
