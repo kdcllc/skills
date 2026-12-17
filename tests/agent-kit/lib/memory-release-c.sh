@@ -269,6 +269,9 @@ run_release_c_mutations() {
     else
       sed "$sedscript" "$MEMORY_SH" > "$mutsh"
     fi
+    if cmp -s "$mutsh" "$MEMORY_SH"; then
+      rm -f "$mutsh"; report FAIL "$assert" "mutation did not apply"; return 0
+    fi
     chmod +x "$mutsh"
     Rm="$T/mut-$cname"; mkdir -p "$Rm"; _mrc_assert "$Rm"; _mrc_git_at "$Rm" init -q
     assert_fixture_repo "$Rm" || exit 1
@@ -327,19 +330,19 @@ run_release_c_mutations() {
     fi
   }
 
-  rc_mut_logic 's/if \[ "$body_sha" != "$FM_SHA256" \]; then/if false; then # skip sha/' \
+  rc_mut_logic 's/if \[ "$sha_got" != "$sha_want" \]; then/if false; then # skip sha/' \
     'mutation-check-skip-sha: rc_chk sha256-mismatch' sha256-mismatch sha256
-  rc_mut_logic 's/if \[ "$in_records" -eq 1 \] && admission_violation/if false \&\& admission_violation/' \
+  rc_mut_logic 's/if \[ "$adm_hit" -eq 1 \]; then/if false; then # skip admission/' \
     'mutation-check-skip-admission: rc_chk admission-records' admission-records admission
-  rc_mut_logic 's/_memory\/quarantine\/\*) continue ;;/_memory\/quarantine\/*) check_emit_fail immutable "$rel"; fail=1; continue ;;/' \
+  rc_mut_logic 's/_memory\/quarantine\/\*) continue ;;/_memory\/quarantine\/*) cb_add "" "$rel" "" 0 1 0; continue ;;/' \
     'mutation-check-quarantine-D-immutable: rc_chk staged-D-quarantine-ok' staged-D-quarantine-ok quar-del staged
-  rc_mut_logic 'perl:s/A\|M\) ;;\n        \*\)\n          check_emit_fail immutable "\$rel"\n          fail=1\n          continue\n          ;;/A|M) ;;\n        X) continue # unknown disabled\n          ;;/s' \
+  rc_mut_logic 'perl:s/A\|M\) ;;\n        \*\)\n          cb_add "" "\$rel" "" 0 1 0\n          continue\n          ;;/A|M) ;;\n        X) continue # unknown disabled\n          ;;/s' \
     'mutation-check-skip-unknown-status: rc_chk staged-unknown-immutable' staged-unknown-immutable immutable staged
   rc_mut_logic 's/if \[ "$stem" != "$FM_ID" \]; then/if false; then # skip id/; s/\[ "$abs" = "$expected" \] || id_bad=1/true # skip id path/' \
     'mutation-check-skip-id: rc_chk id-mismatch-xmd' id-mismatch-xmd id
-  rc_mut_logic 's/if ! read_frontmatter "$content_file"; then/if false; then # skip fm/' \
+  rc_mut_logic 's/if ! read_frontmatter "$src"; then/if false; then # skip fm/' \
     'mutation-check-skip-malformed: rc_chk malformed-truncated' malformed-truncated malformed
-  rc_mut_logic 's/if \[ "$secret_hit" -eq 1 \]; then/if false; then # skip secret/' \
+  rc_mut_logic 's/if \[ "$sec_hit" -eq 1 \]; then/if false; then # skip secret/' \
     'mutation-check-skip-secret: rc_chk secret-assignment' secret-assignment secret
 
   rc_cap_cursor() { # <cu2> <session-id> <user-text> <touch-mode>

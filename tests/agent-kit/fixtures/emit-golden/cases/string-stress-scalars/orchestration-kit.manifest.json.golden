@@ -1,6 +1,6 @@
 {
   "kit": "agent-kit",
-  "kitVersion": "2.7.1",
+  "kitVersion": "2.7.2",
   "installedAt": "2026-09-03",
   "harnesses": [
     "claude-code"
@@ -69,7 +69,7 @@
     "_kit/log-spawn.cmd": "ae9541294a03f741311ff8bc0d5c6f9985d6947fb42f7aaeaf6613088e34bf7e",
     "_kit/log-spawn.sh": "b17e739c9ebb703cd640c2c3482b69c5239490b725e473fd5b2406d330831b5b",
     "_kit/memory.cmd": "ae9541294a03f741311ff8bc0d5c6f9985d6947fb42f7aaeaf6613088e34bf7e",
-    "_kit/memory.sh": "1989b225686fc1fd071f093789e60fc5c9650594d4e340b9653107d95fac4733",
+    "_kit/memory.sh": "1086c42f2e8dbb9005fea03b677ad3b19f2ab71da79a6d5d504d3b50106dfe1a",
     "_kit/trace-lint.cmd": "ae9541294a03f741311ff8bc0d5c6f9985d6947fb42f7aaeaf6613088e34bf7e",
     "_kit/trace-lint.sh": "59f4dab86dbf0f985402ce8c02ccb362dabf5fd575a39f0dfdebec46f34b6713",
     "_loop/PROMPT.md": "b1d5e2dde377179fa67edddd5a2d42981965bcc31f99762d9db298e39724a00c",
