@@ -6,8 +6,10 @@
 #   diff-guard/added-skip         an added .skip( / [Fact(Skip / @pytest.mark.skip
 #   diff-guard/added-only         an added .only(
 #   diff-guard/baseline-grew      a changed file under design/baseline/ whose counts rose
-#                                 (a new file is exempt when the base has no baseline at all,
-#                                 and a new counts.txt is always exempt)
+#                                 (a counts.txt key is compared with the base's whole counts.txt,
+#                                 or its legacy `<tool>` line when the base has no stem line; a new
+#                                 baseline file is exempt only when the base has no design/baseline
+#                                 at all, while a new counts.txt is exempt regardless)
 # Output: `path:line diff-guard/<rule> message` on stdout. Exit 0 clean, 2 findings, 1 infra
 # (not a git repo or bad base ref; reason on stderr). Bash 3.2, POSIX tools only.
 
@@ -24,17 +26,31 @@ elif ! git rev-parse --verify -q "$base^{commit}" >/dev/null 2>&1 && [ "$base" !
   exit 1
 fi
 
-# A new file under design/baseline/ is exempt when the base has no baseline at all; a new
-# design/baseline/counts.txt is exempt regardless (it records counts, it cannot grow one).
+# A new baseline file under design/baseline/ is exempt only when the base has no baseline at all;
+# a new design/baseline/counts.txt is exempt regardless (it records counts, it cannot grow one).
 nobase=0
 git cat-file -e "$base:design/baseline" 2>/dev/null || nobase=1
 
+# The base's whole counts.txt (absent -> no base counts), so unchanged base lines are visible.
+basecounts="$(mktemp "${TMPDIR:-/tmp}/sd-diffguard.XXXXXX")" || exit 1
+trap 'rm -f "${basecounts:?}"' EXIT
+git show "$base:design/baseline/counts.txt" >"$basecounts" 2>/dev/null || : >"$basecounts"
+
 out="$(git -c core.quotepath=off diff --no-color --no-ext-diff -M -U0 "$base" -- 2>/dev/null |
-  LC_ALL=C awk -v nobase="$nobase" '
+  basecounts="$basecounts" LC_ALL=C awk -v nobase="$nobase" '
     function norm(s) { gsub(/[ \t]+/, " ", s); sub(/^ /, "", s); sub(/ $/, "", s); return s }
     function is_assert(s) {
       return (s ~ /(^|[^A-Za-z0-9_])assert/ || s ~ /Assert\./ || s ~ /expect\(/ || s ~ /Should(\(|\.|[A-Z])/)
     }
+    function basecount(k,   i) { # base count for key k: stem line, else legacy <tool> line, else 0
+      if (k in basec) return basec[k] + 0
+      i = index(k, "-")
+      if (i > 0 && (substr(k, i + 1) in basec)) return basec[substr(k, i + 1)] + 0
+      return 0
+    }
+    BEGIN { bcf = ENVIRON["basecounts"]
+            while ((getline ln < bcf) > 0) if (ln ~ /^[A-Za-z0-9_.-]+ [0-9]+$/) { split(ln, bc, " "); basec[bc[1]] = bc[2] }
+            close(bcf) }
     function flush(   i, k) {
       if (file == "") return
       for (i = 1; i <= nrem; i++) {
@@ -44,14 +60,14 @@ out="$(git -c core.quotepath=off diff --no-color --no-ext-diff -M -U0 "$base" --
       }
       if (file ~ /^design\/baseline\// && !(isnew && (nobase == 1 || file ~ /(^|\/)counts\.txt$/))) {
         if (file ~ /(^|\/)counts\.txt$/) {
-          for (k in newc) if ((newc[k] + 0) > (oldc[k] + 0))
-            print file ":1 diff-guard/baseline-grew count for " k " rose from " (oldc[k] + 0) " to " newc[k]
+          for (k in newc) if ((newc[k] + 0) > basecount(k))
+            print file ":1 diff-guard/baseline-grew count for " k " rose from " basecount(k) " to " newc[k]
         } else if (nadd > nrm) {
           print file ":1 diff-guard/baseline-grew baseline grew by " (nadd - nrm) " line(s)"
         }
       }
       nrem = 0; nadd = 0; nrm = 0
-      split("", remtext); split("", remline); split("", addcnt); split("", oldc); split("", newc)
+      split("", remtext); split("", remline); split("", addcnt); split("", newc)
     }
     /^diff --git / { flush(); file = ""; oldfile = ""; isnew = 0; hdr = 1; next }
     hdr && /^--- / { if ($0 ~ /^--- \/dev\/null/) isnew = 1; p = substr($0, 5); sub(/\t.*$/, "", p); oldfile = (p == "/dev/null") ? "" : substr(p, 3); next }
@@ -67,7 +83,6 @@ out="$(git -c core.quotepath=off diff --no-color --no-ext-diff -M -U0 "$base" --
     /^-/ {
       t = substr($0, 2)
       nrm++
-      if (file ~ /^design\/baseline\// && t ~ /^[A-Za-z0-9_.-]+ [0-9]+$/) { split(t, c, " "); oldc[c[1]] = c[2] }
       if (is_assert(t)) { nrem++; remtext[nrem] = t; remline[nrem] = (newl > 0 ? newl : 1) }
       oldl++
       next

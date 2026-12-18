@@ -4,6 +4,12 @@ All notable changes to the `skill-versioning` skill. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-17
+
+### Fixed
+
+- The README's Use it walkthroughs no longer cite internal SKILL.md step names.
+
 ## [0.1.4] - 2026-12-17
 
 ### Fixed

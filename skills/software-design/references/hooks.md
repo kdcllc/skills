@@ -53,7 +53,8 @@ guarded (`[ -f "$g" ] || exit 0`) so a fresh clone without the skill path stays 
   `lefthook.yml`, `lefthook.yaml`, `.lefthook.yml`, `.lefthook.yaml`, the `.toml`, `.json` and
   `.jsonc` variants of the same names, or `lefthook.{yml,yaml,toml,json,jsonc}` under `.config/`
   (`install.sh` checks exactly these names, and treats every one of them as existing and creates
-  no second file). `parallel: true` runs a hook's
+  no second file). When the repo already has a TOML or JSON lefthook config, `install.sh` prints
+  the snippet in that format (`.toml`, `.json`), otherwise YAML. `parallel: true` runs a hook's
   commands concurrently (default sequential); `{staged_files}` expands to staged files,
   `{push_files}` to committed-not-pushed files; `glob` limits which files reach the template;
   `stage_fixed: true` re-stages files a command changed and works only on `pre-commit`.
@@ -74,5 +75,6 @@ Claude). If the skill sits outside the target root, it writes nothing and exits 
 `install.sh` never edits an existing file, with one exception: it appends `design/.preflight-*` to
 `.gitignore` when that line is absent. For any other existing file whose rendered content differs, it
 prints `merge: <path>` and the snippet; the user merges it. It creates missing files, and writes
-`design/profile.json` only when absent (otherwise it prints `merge: design/profile.json` when the
-detected profile differs). Re-running on an installed repo prints nothing.
+`design/profile.json` and `design/layout.txt` only when absent (otherwise it prints
+`merge: design/profile.json` when the detected profile differs; an existing `design/layout.txt` is the
+user's and is never reported). Re-running on an installed repo prints nothing.

@@ -2,13 +2,15 @@
 # detect.sh [--write] [root] - print the software-design profile (contract section 1) as JSON.
 # Bash 3.2 + POSIX tools only; no jq. --write also writes <root>/design/profile.json.
 set -u
+SD_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 write=0
 root=""
 for a in "$@"; do
   case "$a" in
     --write) write=1 ;;
-    *) root="$a" ;;
+    *) if [ -n "$root" ]; then echo "usage: detect.sh [--write] [root] (got more than one root)" >&2; exit 1; fi
+       root="$a" ;;
   esac
 done
 [ -n "$root" ] || root="."
@@ -33,7 +35,7 @@ for n in 2 3 4 5 6 7 8 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 
   ctl_sed="$ctl_sed -e s/$(printf "\\$(printf %03o "$n")")/\\\\u$(printf %04x "$n")/g"
 done
 jesc() {
-  # reason: intentional word splitting of a trusted space-separated list
+  # reason: intentional word splitting of ctl_sed, a trusted list of sed -e arguments
   # shellcheck disable=SC2086
   printf '%s' "$1" | tr '\n' '\001' | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' \
     -e "s/$(printf '\001')/\\\\n/g" -e "s/$(printf '\t')/\\\\t/g" -e "s/$(printf '\r')/\\\\r/g" \
@@ -204,5 +206,12 @@ json=$(printf '{"stacks":%s,"unsupported":%s,"hosting":"%s","mode":"%s","signals
 printf '%s\n' "$json"
 if [ "$write" = 1 ]; then
   mkdir -p design 2>/dev/null && printf '%s\n' "$json" > design/profile.json
+  # design/layout.txt: written from the layout proposal only when absent, never overwritten.
+  if [ ! -e design/layout.txt ] && [ -f "$SD_DIR/layout.sh" ]; then
+    prop="$(bash "$SD_DIR/layout.sh" detect . 2>/dev/null)"
+    if [ -n "$prop" ] && printf '%s\n' "$prop" > design/layout.txt; then
+      echo "wrote: design/layout.txt" >&2
+    fi
+  fi
 fi
 exit 0

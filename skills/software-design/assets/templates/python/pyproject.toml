@@ -5,7 +5,7 @@
 line-length = 100
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "SIM"]
+select = ["E", "F", "I", "B", "UP", "SIM", "N"]
 
 [tool.pyright]
 typeCheckingMode = "strict"

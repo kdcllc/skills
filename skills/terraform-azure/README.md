@@ -60,12 +60,12 @@ The skill never runs `terraform apply`, `terraform destroy` or `azd`. After writ
 
 **What the agent does:**
 
-1. Shows the menu and waits for you to pick 0 (SKILL.md, "Step 0 - Ask which menu item").
-2. Asks for the source of truth and three to five labelled real names, then splits each into tokens, for example `rg-acme-webapp-dev` becomes `abbr=rg org=acme workload=webapp env=dev`, and asks you to confirm (SKILL.md, "Menu 0 - Naming convention (intake)", "Intake").
-3. Copies `assets/templates/naming/` to `modules/naming/` in your repository, writes a draft `convention.json`, and previews names with `terraform init -backend=false` and `terraform plan -var organization_name=<org> -var resource=<longest workload> -var environment=<env> -var location=<location>`. Every entry of `violations` is resolved explicitly; nothing is truncated (SKILL.md, "Preview, resolve, write").
-4. Writes `modules/naming/convention.json`, `modules/naming/naming-decision.md` and `modules/naming/tests/convention.tftest.hcl`, then runs tier 1: `terraform fmt -check -recursive`, `terraform init -backend=false`, `terraform validate`, `terraform test` (SKILL.md, "Validation (tier 1)").
+1. Shows the menu and waits for you to pick 0.
+2. Asks for the source of truth and three to five labelled real names, then splits each into tokens, for example `rg-acme-webapp-dev` becomes `abbr=rg org=acme workload=webapp env=dev`, and asks you to confirm.
+3. Copies `assets/templates/naming/` to `modules/naming/` in your repository, writes a draft `convention.json`, and previews names with `terraform init -backend=false` and `terraform plan -var organization_name=<org> -var resource=<longest workload> -var environment=<env> -var location=<location>`. Every entry of `violations` is resolved explicitly; nothing is truncated.
+4. Writes `modules/naming/convention.json`, `modules/naming/naming-decision.md` and `modules/naming/tests/convention.tftest.hcl`, then runs tier 1: `terraform fmt -check -recursive`, `terraform init -backend=false`, `terraform validate`, `terraform test`.
 
-**What you get:** the three files above in your consumer repository. Once `modules/naming/convention.json` exists the intake is closed; later changes are additive only (SKILL.md, "Gate").
+**What you get:** the three files above in your consumer repository. Once `modules/naming/convention.json` exists the intake is closed; later changes are additive only.
 
 ### Bootstrap remote state storage
 
@@ -73,7 +73,7 @@ The skill never runs `terraform apply`, `terraform destroy` or `azd`. After writ
 
 **What the agent does:**
 
-1. Picks menu 4 and does not inline any bootstrap logic (SKILL.md, "Menu 4 - Bootstrap state storage").
+1. Picks menu 4 and does not inline any bootstrap logic.
 2. Checks that `az` is on PATH and that you ran `az login` and `az account set` to the target subscription.
 3. Runs the script in the skill folder with your values, for example `./scripts/bootstrap-tfstate.sh --resource-group-name rg-acme-tfstate-dev --location eastus --storage-account-name stacmetfstatedev --container-name tfstate --resource webapp --environment dev`.
 4. Prints the suggested `terraform init -backend-config` flags (Entra ID auth, no access keys) for you to record in your host's secrets or variables.
@@ -88,7 +88,7 @@ The skill never runs `terraform apply`, `terraform destroy` or `azd`. After writ
 
 **What the agent does:**
 
-1. Runs `python3 scripts/stamp.py list` in the skill folder (SKILL.md, "Menu 7 - New stamp (solution)", step 1 "Choose").
+1. Runs `python3 scripts/stamp.py list` in the skill folder.
 2. If no stamp fits, composes `stamps/<name>/stamp.json` with you and runs `stamp.py validate` on it before anything is written.
 3. Asks the six stack questions once, runs `stamp.py render` to print the decomposition for you to confirm, then continues with menu 1 for missing modules and menu 2 per domain in tier order.
 

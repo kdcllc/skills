@@ -4,6 +4,12 @@ All notable changes to the `orchestration-advisor` skill. Format: [Keep a Change
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-17
+
+### Fixed
+
+- The README's Use it walkthroughs no longer cite internal SKILL.md step names.
+
 ## [0.3.2] - 2026-12-17
 
 ### Fixed

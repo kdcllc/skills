@@ -10,7 +10,7 @@ description: >-
   consumer Azure Terraform repository.
 license: MIT
 metadata:
-  version: "2.0.1"
+  version: "2.0.2"
 ---
 
 # Terraform Azure (`terraform-azure`)

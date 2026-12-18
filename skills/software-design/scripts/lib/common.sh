@@ -78,13 +78,13 @@ sd_trim() {
   local rerun="$1" tmp
   tmp="$(mktemp "${TMPDIR:-/tmp}/sd-trim.XXXXXX")" || return 1
   sd_sort_dedupe >"$tmp"
-  LC_ALL=C awk -v maxl="$SD_MAX_LINES" -v maxb="$SD_MAX_BYTES" -v rerun="$rerun" '
+  rerun="$rerun" LC_ALL=C awk -v maxl="$SD_MAX_LINES" -v maxb="$SD_MAX_BYTES" '
     { total++ }
     !stop && shown < maxl && bytes + length($0) + 1 <= maxb { print; shown++; bytes += length($0) + 1; next }
     { stop = 1 }
     END {
       if (total > shown) printf "\342\200\246 %d more\n", total - shown
-      print "rerun: " rerun
+      print "rerun: " ENVIRON["rerun"]
     }' "$tmp"
   rm -f "$tmp"
 }

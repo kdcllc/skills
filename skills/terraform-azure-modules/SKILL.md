@@ -8,7 +8,7 @@ description: >-
   validation, or wrap an azurerm resource as a library module.
 license: MIT
 metadata:
-  version: "2.0.1"
+  version: "2.0.2"
 ---
 
 # Terraform Azure modules

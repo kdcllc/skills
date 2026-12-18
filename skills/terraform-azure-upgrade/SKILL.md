@@ -9,7 +9,7 @@ description: >-
   target folders. Never apply.
 license: MIT
 metadata:
-  version: "1.1.1"
+  version: "1.1.2"
 ---
 
 # Terraform Azure upgrade

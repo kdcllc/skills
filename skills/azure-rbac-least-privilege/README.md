@@ -37,10 +37,10 @@ Ask in plain language for the smallest built-in role that covers one or more Azu
 
 **What the agent does:**
 
-1. Takes the permission string as input (SKILL.md, "Inputs").
-2. Runs `node scripts/match-roles.js Microsoft.Support/services/read` from the skill folder (SKILL.md, "Install and Run").
-3. Keeps only roles that grant the permission, ranks them by `matchingPermissionsTotal` ascending, and flags privileged ones (SKILL.md, "Workflow").
-4. Reports the best candidates and the snapshot date, noting the result is guidance, not an enforcement decision (SKILL.md, "Boundaries").
+1. Takes the permission string as input.
+2. Runs `node scripts/match-roles.js Microsoft.Support/services/read` from the skill folder.
+3. Keeps only roles that grant the permission, ranks them by `matchingPermissionsTotal` ascending, and flags privileged ones.
+4. Reports the best candidates and the snapshot date, noting the result is guidance, not an enforcement decision.
 
 **What you get:** JSON like this (copied from a local run on Node 22; the list is shortened with `...`):
 
@@ -79,9 +79,9 @@ The matcher lists up to ten roles. The snapshot changes when it is refreshed, so
 
 **What the agent does:**
 
-1. Passes both permissions to the matcher: `node scripts/match-roles.js Microsoft.Web/sites/read Microsoft.Web/sites/write` (SKILL.md, "Install and Run").
-2. Keeps only roles that grant every requested permission (SKILL.md, "Workflow", step 4).
-3. Ranks the rest and marks any role that also grants `Microsoft.Authorization/roleAssignments/write` as privileged (SKILL.md, "Workflow", steps 5 and 6).
+1. Passes both permissions to the matcher: `node scripts/match-roles.js Microsoft.Web/sites/read Microsoft.Web/sites/write`.
+2. Keeps only roles that grant every requested permission.
+3. Ranks the rest and marks any role that also grants `Microsoft.Authorization/roleAssignments/write` as privileged.
 
 **What you get:** the same JSON shape, with only roles that cover both operations. In a local run the first entry was:
 

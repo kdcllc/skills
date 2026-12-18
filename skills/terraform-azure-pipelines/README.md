@@ -53,10 +53,10 @@ Defaults the skill enforces:
 
 **What the agent does:**
 
-1. Confirms the stack path `resources/networking/` and an empty `backend "azurerm" {}` (SKILL.md, "Stack path and backend").
-2. Copies `assets/tf-deploy-base.yaml` to `.github/workflows/tf-deploy-base.yaml` and `assets/examples/terraform-domain.yaml` to `.github/workflows/terraform-networking.yaml` (SKILL.md, "GitHub Actions (`workflow_call`)").
-3. Sets the caller's `working_directory` to `resources/networking`, its trigger paths to `resources/networking/**`, and its `backend_state_key` (SKILL.md, "Per-domain caller").
-4. Keeps the default action `plan` and `terraform fmt -check -recursive` as a hard failure before init (SKILL.md, "Apply policy (all hosts)", "Format check is mandatory").
+1. Confirms the stack path `resources/networking/` and an empty `backend "azurerm" {}`.
+2. Copies `assets/tf-deploy-base.yaml` to `.github/workflows/tf-deploy-base.yaml` and `assets/examples/terraform-domain.yaml` to `.github/workflows/terraform-networking.yaml`.
+3. Sets the caller's `working_directory` to `resources/networking`, its trigger paths to `resources/networking/**`, and its `backend_state_key`.
+4. Keeps the default action `plan` and `terraform fmt -check -recursive` as a hard failure before init.
 
 **What you get:** two workflow files in your repository, laid out as in SKILL.md:
 
@@ -74,9 +74,9 @@ A pull request can only plan. Backend settings come from `TFSTATE_*` variables, 
 
 **What the agent does:**
 
-1. Copies `assets/azure-pipelines.yaml` to `pipelines/azure_dev_ops/shared/azure-pipelines.yaml` (SKILL.md, "Azure DevOps (shared template)").
-2. Copies `assets/examples/dev-azure-pipelines.yaml` to `pipelines/azure_dev_ops/dev/` and points `workingDirectory` at `resources/storage` with `tfvarsFile` `envs/dev.tfvars` (SKILL.md, "Environment pipeline (extends template)").
-3. Leaves the service connection and state storage as parameters you fill in when you queue the run; no org, project, key or subscription ID is written into the YAML (SKILL.md, "Secrets").
+1. Copies `assets/azure-pipelines.yaml` to `pipelines/azure_dev_ops/shared/azure-pipelines.yaml`.
+2. Copies `assets/examples/dev-azure-pipelines.yaml` to `pipelines/azure_dev_ops/dev/` and points `workingDirectory` at `resources/storage` with `tfvarsFile` `envs/dev.tfvars`.
+3. Leaves the service connection and state storage as parameters you fill in when you queue the run; no org, project, key or subscription ID is written into the YAML.
 
 **What you get:** the shared template plus one environment pipeline whose default `terraformAction` is `plan`.
 
@@ -86,11 +86,11 @@ A pull request can only plan. Backend settings come from `TFSTATE_*` variables, 
 
 **What the agent does:**
 
-1. Checks that `destroy` is in the action list but never the default (SKILL.md, "Destroy policy (all hosts)").
+1. Checks that `destroy` is in the action list but never the default.
 2. Adds the separate confirmation input for your host: `confirm_destroy` on GitHub Actions, `confirmDestroy` on Azure DevOps, `CONFIRM_DESTROY` equal to `DESTROY` on GitLab. The run fails fast if it is unset: GitHub Actions and Azure DevOps fail at the first step, and GitLab fails at the first script line of `terraform_destroy`.
 3. Makes a destroy run plan with `terraform plan -destroy -out=...` and apply that saved plan.
 
-**What you get:** a pipeline where destroy needs two deliberate choices. The agent itself never runs `terraform apply` or `terraform destroy` (SKILL.md, "Agent checklist", item 11).
+**What you get:** a pipeline where destroy needs two deliberate choices. The agent itself never runs `terraform apply` or `terraform destroy`.
 
 ## Requirements
 

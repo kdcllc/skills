@@ -6,7 +6,7 @@
 #   control -> exit 0 and zero bytes                            (no false block)
 # Env: SD_GATE          gate to test (default: this repo's skills/software-design/scripts/gate)
 #      REPLAY_TASKS_DIR extra directory whose *.yaml tasks run in addition to the bundled tasks/
-# Summary: `replay: <catch>/<total> caught, <fb> false blocks, <skip> skipped[, <n> setup errors]`; exit 1 on a miss,
+# Summary: `replay: <catch>/<total> caught, <fb> false blocks, <skip> skipped[, 1 setup error | , <n> setup errors]`; exit 1 on a miss,
 # a false block, a setup error, or when no task ran (all skipped).
 # Task format: see README.md. Bash 3.2-compatible, POSIX tools only.
 
@@ -150,7 +150,8 @@ $TASKS
 EOT
 
 SUMMARY="replay: $CATCH/$TOTAL caught, $FB false blocks, $SKIP skipped"
-[ "$SETUP" -gt 0 ] && SUMMARY="$SUMMARY, $SETUP setup errors"
+if [ "$SETUP" = 1 ]; then SUMMARY="$SUMMARY, 1 setup error"
+elif [ "$SETUP" -gt 1 ]; then SUMMARY="$SUMMARY, $SETUP setup errors"; fi
 echo "$SUMMARY"
 if [ "$TOTAL" = 0 ] && [ "$SETUP" = 0 ]; then echo "replay: no task ran (all skipped)"; exit 1; fi
 [ "$SETUP" = 0 ] && [ "$CATCH" = "$TOTAL" ] && [ "$FB" = 0 ] && exit 0

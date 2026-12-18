@@ -6,10 +6,11 @@ found by lockfile (`pnpm-lock.yaml` pnpm, `yarn.lock` yarn, `bun.lock`/`bun.lock
 `npx --no-install`); nothing is ever downloaded. A missing tool makes the adapter return 1 with one
 stderr line (`biome not found (install it as a devDependency)`), which the gate turns into a skip
 notice or exit 1 per contract section 3. Node or the runner missing from `PATH` returns 1
-(`node not found (install Node.js)`, or `<runner> not found (install <runner>)` when node exists but the runner does not); a tool that exits non-zero without diagnostics returns 1
-(`biome failed to run`). Known limitation: Yarn PnP has no `node_modules/.bin`, so every tool is
-reported as not found; use `nodeLinker: node-modules` for the gate. Prefer what the repo already uses: the adapter detects an
-existing config and never adds a second tool.
+(`node not found (install Node.js)`, or `<runner> not found (install <runner>)` when node exists but the runner
+does not); a tool that exits non-zero without diagnostics returns 1 (`biome failed to run`).
+Known limitation: Yarn PnP has no `node_modules/.bin`, so every
+tool is reported as not found; use `nodeLinker: node-modules` for the gate. Prefer what the repo already
+uses: the adapter detects an existing config and never adds a second tool.
 
 ## Format and lint
 
@@ -19,6 +20,12 @@ existing config and never adds a second tool.
   `-f stylish`); Prettier when `.prettierrc*`/`prettier.config.*` exists (`--write`; check with
   `--check`). Both run when both are configured. Biome wins when its config exists.
 - `check_file` formats and lints only the named files and filters `tsc` output to them.
+- Identifier naming: the template `biome.json` enables `style/useNamingConvention` at error level with
+  default options (camelCase, PascalCase, CONSTANT_CASE; kebab-case file names are a layout concern, not
+  checked here). The defaults also flag snake_case object and interface properties and CONSTANT_CASE
+  enum members. The gate's fix step (`biome check --write`) auto-renames non-exported locals, so only
+  exported and global names are reported. Existing violations are baselined through the shared baseline (contract section 7):
+  the biome fingerprints in `design/baseline/` hold them, so only new violations fail.
 - Invariant 13 (no direct clock call in domain code): Biome has no per-call ban; with ESLint add
   `no-restricted-properties` for `Date.now`. Invariant 14: `noUselessCatch` and `noUnsafeFinally`
   (Biome, on by default) plus review.
@@ -37,7 +44,9 @@ existing config and never adds a second tool.
 - `depcruise src -c .dependency-cruiser.cjs -T err`, run in `closure` and `full` when a
   `.dependency-cruiser.{cjs,js,mjs,json}` exists. Template rules: `no-circular`,
   `domain-not-to-outer-layers` (domain imports no application, infrastructure or interfaces code) and
-  `application-not-to-adapters`. Rename the `^src/...` paths to the repo's layers; a rule per bounded
+  `application-not-to-adapters` (application imports only domain). Together they encode the 4-layer
+  rule (contract section 10): infrastructure and interfaces may import application, domain and each
+  other, so there is no rule between the two adapters. Rename the `^src/...` paths to the repo's layers; a rule per bounded
   context (`from: ^src/billing`, `to: ^src/shipping`) covers invariant 3 together with the ADR.
 - dependency-cruiser needs `typescript` below 7 (pin `typescript@5` as a devDependency until it supports 7).
 - Output line: `from-path:1 rule-name from → to` (depcruise reports no line numbers, so line is 1).
@@ -53,8 +62,9 @@ existing config and never adds a second tool.
 - `knip --no-progress --reporter compact --include files,exports,types,duplicates`, in `full` and in
   fingerprints only. Dependency findings are excluded on purpose (the gate's own devDependencies would
   show up as unused). Template `knip.json` sets `entry`/`project`; adjust `entry` to the real entry
-  points or every file is reported unused. knip 5 and dependency-cruiser need `typescript` below 7; pin `typescript@5` as a devDependency until they support 7. On a crash the adapter
-  returns 1 (`knip failed to run`), never a violation.
+  points or every file is reported unused. knip 5 and dependency-cruiser need `typescript` below 7; pin
+  `typescript@5` as a devDependency until they support 7. On a crash the adapter returns 1
+  (`knip failed to run`), never a violation.
 - Skipped tests (`.skip`, `.only`, `fit`, `xit`) are caught by the diff guard (see Cross-cutting).
 
 ## Mutation
@@ -116,6 +126,8 @@ unverified were never run or read against current docs.
 | --- | --- | --- | --- |
 | typescript | 5.9.3 (`--help`, fixture run) | `--noEmit -p --pretty false`; `strict`, `noUncheckedIndexedAccess` | 2026-12-16 |
 | biome | 2.6.11 (`--help`, fixture run) | `check --write`, `--reporter=github`, `--max-diagnostics=none`, `--colors=off` | 2026-12-16 |
+| biome `style/useNamingConvention` | 2.6.11 (`biome lint` on the template, fixture run) | `linter.rules.style.useNamingConvention: "error"`; reports `Bad_Name`, `class lowercase` | 2026-12-17 |
+| dependency-cruiser layer rules | 18.9.1 (fixture run, 4 layer dirs) | the three template rules fail domain to outer layers and application to adapters; adapter to adapter passes | 2026-12-17 |
 | dependency-cruiser | 18.9.1 (`--help`, fixture run) | `-c`, `-T err`, `--baseline`, `--baseline-mode shrink-only`, `--ignore-known` | 2026-12-16 |
 | knip | 5.88.1 (`--help`, fixture run) | `--no-progress`, `--reporter compact`, `--include files,exports,types,duplicates` | 2026-12-16 |
 | StrykerJS | 10.1.1 (`--help`; a stub `npx` ran, the real tool did not) | `run --incremental --mutate --reporters`; the clear-text parse was written from the source and docs only, never run | 2026-12-16 |

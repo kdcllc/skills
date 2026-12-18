@@ -11,6 +11,7 @@ installed only when the target file is absent, and `install.sh` prints a `merge:
 | Format (fix) | `dotnet format` | `file`/`closure`: `--include <changed .cs files>` per owning project; `full`: every target |
 | Types + lint | `dotnet build --no-incremental` diagnostics | `file`: file's project, diagnostics for that file only; `closure`: affected projects; `full`: solution or every project |
 | Architecture | NetArchTest test project | `dotnet test --filter Category=Architecture` when any C# or project file changed |
+| Naming | IDE1006 | reported by the build diagnostics |
 | Dead code | IDE0051 / IDE0052 | reported by the build diagnostics |
 | Affected tests | `dotnet test --filter "Category!=Architecture"` | `closure`: test projects that reference a changed project; `full`: all |
 
@@ -20,6 +21,14 @@ installed only when the target file is absent, and `install.sh` prints a `merge:
 the run because code is unfixable: a nonzero exit is left to the check step. Only exit 126/127 returns 1.
 `--include` takes repo-relative paths. A format run costs about 4-6 s, so it belongs to `fix`, not to
 `sd_dotnet_check_file`, which is a single-project build (about 1.2 s in the fixture).
+
+Naming: the template `.editorconfig` declares `dotnet_naming_rule`/`symbols`/`style` entries at severity
+`warning`: types, methods, properties and public members PascalCase; interfaces `I`-prefixed PascalCase;
+private fields `_camelCase`; parameters and locals camelCase. The naming rules alone do not make the build
+report; the line `dotnet_diagnostic.IDE1006.severity = warning` does, because `EnforceCodeStyleInBuild` is
+on. A violation arrives as `path:line IDE1006 Naming rule violation: ...`. Code that predates the rules is
+baselined like any other build diagnostic (fingerprint `msbuild|IDE1006|path|message`, shared baseline,
+`references/contract.md` section 7), so only new violations fail the gate.
 
 Build output lines `path(line,col): warning CODE: message [project]` become `path:line CODE message`.
 Warnings from NuGet restore (`NU*`) and MSBuild (`MSB*`) are dropped so results do not depend on restore
@@ -40,13 +49,28 @@ keep building and the baseline ratchet (below) carries the existing warnings. Se
 
 Template: `tests/Architecture.Tests/` (xUnit + `NetArchTest.Rules`). The csproj references every
 project under `src/**` and passes the names to the test as assembly metadata, because the compiler drops
-a project reference that no code uses. `LayeringTests` holds one rule: types in a `Domain` namespace
-must not depend on an `Infrastructure`, `Application`, `Presentation`, `Web` or `Api` namespace.
+a project reference that no code uses. `LayeringTests` enforces the contract's 4-layer rule
+(`references/contract.md` section 10) with one shared classifier. The root is the longest common
+dot-prefix of the production namespaces that contain a layer segment, cut before the first layer-naming
+segment: `App` for `App.Domain` and `App.Domain.Interfaces`, empty for unprefixed `Domain` and `Application`
+(then segment 0 is the layer). A type's layer is the first namespace segment after the root that
+names a layer (`Domain`; `Application`; `Infrastructure`;
+`Presentation`, `Web`, `Api` or `Interfaces` for interfaces). So `App.Domain.Interfaces.IRepo` is domain
+and `App.Application.Interfaces.IClock` is application. Two rules use it:
+
+| Rule id | Test | Meaning |
+| --- | --- | --- |
+| `domain-no-outer-layer` | `Domain_does_not_depend_on_outer_layers` | domain types depend on no application, infrastructure or interfaces type |
+| `application-no-adapter` | `Application_does_not_depend_on_adapters` | application types depend on no infrastructure or interfaces type |
+
+There is deliberately no rule between infrastructure and interfaces: an Api project's `Program` composes
+Infrastructure (registers its services), so Api may reference Infrastructure.
 Tag every architecture test `[Trait("Category", "Architecture")]`. A failure message carries one
 machine line, `ARCH|<rule>|<TypeA>;<TypeB>`, which the adapter maps to the declaring file:
-`src/App.Domain/Bad.cs:5 arch.domain-no-outer-layer App.Domain.Bad depends on a layer it must not ...`.
-Add rules by copying the `[Fact]`; keep the `ARCH|` message shape. ArchUnitNET also works if the project
-references it; detection is `NetArchTest|ArchUnitNET` in a csproj, but only the NetArchTest template ships.
+`src/App.Application/Bad.cs:3 arch.application-no-adapter App.Application.Bad depends on a layer it must not ...`.
+Add rules by calling `AssertNoDependency(rule, from, forbidden)` from a new `[Fact]`; keep the `ARCH|`
+message shape. ArchUnitNET also works if the project references it; detection is
+`NetArchTest|ArchUnitNET` in a csproj, but only the NetArchTest template ships.
 
 ## Dead code
 
@@ -110,3 +134,5 @@ the commit sha. dotnet-stryker 5.2.0 failed to install under SDK 9.0.100, so 4.1
 | IDE0051 / IDE0052 | https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide0051 and ide0052 | `dotnet_diagnostic.<ID>.severity = warning` | 2026-12-16 |
 | xunit / Microsoft.NET.Test.Sdk / xunit.runner.visualstudio | 2.9.3 / 17.11.1 / 2.8.2 (nuget.org, restored and run) | `[Trait("Category", ...)]` | 2026-12-16 |
 | Stryker.NET | dotnet-stryker 4.16.0 (https://stryker-mutator.io/docs/stryker-net/configuration/; flags run against the installed tool) | `--since:<committish>`, `--break-at`, `--reporter cleartext`, `-O`, `--skip-version-check` | 2026-12-16 |
+| IDE1006 naming rules | https://learn.microsoft.com/dotnet/fundamentals/code-analysis/style-rules/ide1006 (SDK 10.0.400, run) | `dotnet_naming_rule/symbols/style`, `dotnet_diagnostic.IDE1006.severity = warning`; the naming rules without the diagnostic line did not report in build | 2026-12-17 |
+| NetArchTest layer classifier | NetArchTest.Rules 1.3.2, SDK 10.0.400 (net8.0 targets, run) | `ResideInNamespaceMatching` with an anchored namespace alternation, `HaveDependencyOnAny`; rules `domain-no-outer-layer`, `application-no-adapter` | 2026-12-17 |
