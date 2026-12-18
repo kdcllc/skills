@@ -1345,10 +1345,10 @@ src/app/$ld/$n/$leaf.py:1 layout/naming python dir $n is not $st"
   LC "$d"
   eq "layout naming $st: conforming ($good) accepted, non-conforming ($bad) rejected, file and dir" "$exp" "$OUT"
 }
-style_case snake_case x "user_account utils order2" "UserAccount userAccount user-account"
-style_case kebab-case x "user-account utils" "user_account UserAccount userAccount"
-style_case camelCase x "userAccount utils" "UserAccount user_account user-account"
-style_case PascalCase X "UserAccount Utils" "userAccount user_account"
+style_case snake_case x "user_account utils order2" "UserAccount orderItem user-account"
+style_case kebab-case x "user-account utils" "user_account UserAccount orderItem"
+style_case camelCase x "userAccount utils" "OrderItem user_account user-account"
+style_case PascalCase X "UserAccount Utils" "orderItem user_account"
 # .NET dotted names and the test-location rule per stack
 NL='layer dotnet domain src/App.Domain
 layer dotnet application src/App.Application
@@ -1363,10 +1363,10 @@ L="$(mkrepo lay-dn)"; mkdir -p "$L/design"; printf '%s' "$NL" >"$L/design/layout
 mkfiles "$L" src/App.Domain/Order.cs src/App.Domain/Order.Service.cs src/App.Application/Svc.cs src/App.Infrastructure/Db.cs src/App.Api/Program.cs tests/App.Tests/OrderTests.cs
 LC "$L"
 eq "layout dotnet TN: dotted dirs checked per segment, Order.Service.cs checks Order, tests outside the source root" "0/0/0" "$RC/$OB/$EB"
-mkfiles "$L" src/App.Domain/order.cs src/App.Domain/Sub.dir/Y.cs src/App.Api/Web.api/Z.cs tests/Integ/App.Tests/X.cs; LC "$L"
+mkfiles "$L" src/App.Domain/invoice.cs src/App.Domain/Sub.dir/Y.cs src/App.Api/Web.api/Z.cs tests/Integ/App.Tests/X.cs; LC "$L"
 eq "layout dotnet: file, dotted dir segment and test-location lines" "src/App.Api/Web.api/Z.cs:1 layout/naming dotnet dir api is not PascalCase
 src/App.Domain/Sub.dir/Y.cs:1 layout/naming dotnet dir dir is not PascalCase
-src/App.Domain/order.cs:1 layout/naming dotnet file order is not PascalCase
+src/App.Domain/invoice.cs:1 layout/naming dotnet file invoice is not PascalCase
 tests/Integ/App.Tests/X.cs:1 layout/test-location dotnet test file outside the declared test locations" "$OUT"
 # layout/test-location: python, typescript; clean and triggering
 L="$(lpy lay-tl)"; mkfiles "$L" src/app/domain/test_y.py src/app/domain/z_test.py; LC "$L"
