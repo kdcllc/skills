@@ -210,6 +210,21 @@ flowchart LR
   answers always produce the same agent files and scripts, so installs are reproducible
   and reviewable in a diff.
 
+## Safe and reversible by default
+
+`agent-kit` is built so nothing runs or changes without your say-so:
+
+- **Hooks are opt-in and off by default.** The kit-guard and hook-log hooks are only wired
+  up when you ask for them, and removing them restores the prior behavior — nothing in the
+  kit depends on a hook being present.
+- **Skill discovery prints, never runs.** When `/agent-kit` suggests skills.sh skills, it
+  prints the `npx skills add …` command for you to run. Search results are untrusted
+  third-party text, treated as data and never as instructions, so no install command is
+  executed from them automatically.
+- **Prune only touches gitignored scratch.** Re-emitting removes only stale kit-generated
+  files inside the install tree; it never deletes your source, and manifest paths that are
+  absolute or contain `..` are rejected before any prune.
+
 ## Documentation
 
 Developer guide: [docs/agent-kit/guide/README.md](https://github.com/kdcllc/skills/blob/master/docs/agent-kit/guide/README.md).
