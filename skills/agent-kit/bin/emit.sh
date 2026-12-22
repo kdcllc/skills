@@ -2868,6 +2868,21 @@ OLD_HAS_MANIFEST=0
 OLD_INSTALLED_AT=""
 HAS_OLD_ANSWERS=0
 
+# A manifest "files" key is unsafe when, joined onto $ROOT, it could resolve
+# outside the project root: empty, absolute (POSIX or Windows drive), containing
+# a backslash, or carrying a ".." whole path segment. Returns 0 (true) when unsafe.
+manifest_path_unsafe() { # <path>
+  local p="$1"
+  [ -z "$p" ] && return 0
+  case "$p" in
+    /*) return 0 ;;                  # POSIX absolute
+    [A-Za-z]:*) return 0 ;;          # Windows drive (e.g. C:\...)
+    *\\*) return 0 ;;                # backslash-bearing path
+    ..|../*|*/../*|*/..) return 0 ;; # ".." as a whole segment
+  esac
+  return 1
+}
+
 load_old_manifest() {
   map_clear OLDH
   OLD_HAS_MANIFEST=0
@@ -2888,6 +2903,10 @@ load_old_manifest() {
       jt_q_into rest "$OLD_TABLE" pairs files
       while IFS=$'\t' read -r k v || [ -n "$k" ]; do
         [ -z "$k" ] && continue
+        if manifest_path_unsafe "$k"; then
+          record_warn_line "warning: ignoring unsafe manifest path '$k' — refusing to prune outside the project root"
+          continue
+        fi
         map_set OLDH "$k" "$v"
       done <<EOF
 $rest
@@ -3067,6 +3086,12 @@ do_prune() {
       continue
     fi
     old="${OLDH_V[$i]}"
+    # Defense in depth: never delete a target that could resolve outside $ROOT,
+    # even if OLDH was populated by some other caller that skipped load_old_manifest.
+    if manifest_path_unsafe "$p"; then
+      record_warn_line "warning: refusing to prune unsafe path '$p' — outside the project root"
+      continue
+    fi
     if [ -f "$ROOT/$p" ]; then
       sha256_file_into disk "$ROOT/$p"
       if [ "$disk" = "$old" ]; then
