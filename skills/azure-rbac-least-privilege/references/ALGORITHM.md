@@ -19,7 +19,7 @@ This repo matches requested Azure operations to the smallest built-in RBAC roles
 
 ### Permission metadata
 
-`references/data/permissions.json` contains Azure provider operations and the `isDataAction` signal used to dispatch permissions into the correct role arrays.
+`references/data/permissions.json.gz` contains Azure provider operations and the `isDataAction` signal used to dispatch permissions into the correct role arrays. The matcher reads the archive directly unless an unpacked `references/data/permissions.json` exists, which wins; to read the raw JSON, unpack it with `node scripts/unpack-data.js`, and after updating the skill, re-run that or delete the unpacked copy.
 
 ## Canonical implementation
 

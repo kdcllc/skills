@@ -22,7 +22,7 @@ REQUIRED_PATHS=(
   "${SKILL_DIR}/references/ALGORITHM.md"
   "${SKILL_DIR}/references/DATA-REFRESH.md"
   "${SKILL_DIR}/references/OPERATOR-GUIDE.md"
-  "${SKILL_DIR}/references/data/permissions.json"
+  "${SKILL_DIR}/references/data/permissions.json.gz"
   "${SKILL_DIR}/references/data/roles.json"
   "${SKILL_DIR}/references/data/roles-extended.json"
   "${SKILL_DIR}/scripts/lib/rbac.js"
@@ -53,8 +53,16 @@ check_snapshot_shape() {
     fail "roles-extended.json roles must carry matchingPermissionsTotal and privileged; rerun npm run extend-data"
   jq -e 'type == "array" and length > 0' "${data}/roles.json" >/dev/null ||
     fail "roles.json must be a non-empty array"
-  jq -e 'type == "array" and length > 0' "${data}/permissions.json" >/dev/null ||
-    fail "permissions.json must be a non-empty array"
+  gzip -dc "${data}/permissions.json.gz" | jq -e 'type == "array" and length > 0' >/dev/null ||
+    fail "permissions.json.gz must hold a non-empty array"
+}
+
+# A locally unpacked copy is fine; committing it is not.
+check_unpacked_untracked() {
+  local rel="${SKILL_DIR}/references/data/permissions.json"
+  if [[ -e "${ROOT}/${rel}" ]] && git -C "$ROOT" ls-files --error-unmatch -- "$rel" >/dev/null 2>&1; then
+    fail "${rel} is tracked by git; commit only permissions.json.gz"
+  fi
 }
 
 check_old_name() {
@@ -69,4 +77,5 @@ check_old_name() {
 
 check_required_paths
 check_snapshot_shape
+check_unpacked_untracked
 check_old_name

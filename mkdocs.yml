@@ -47,6 +47,12 @@ validation:
     unrecognized_links: warn
 nav:
   - Home: index.md
+  - For teams: teams.md
+  - Case studies:
+      - case-studies/index.md
+      - case-studies/fin-app.md
+      - case-studies/moedim-book-platform.md
+      - case-studies/methodology.md
   - Skills:
       - Azure Terraform:
           - terraform-azure: skills/terraform-azure.md

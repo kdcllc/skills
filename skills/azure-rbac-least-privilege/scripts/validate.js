@@ -62,7 +62,7 @@ async function main() {
   ]);
 
   assert.ok(extendedPayload.roles.length > 0, 'Expected built-in roles in references/data/roles.json');
-  assert.ok(Object.keys(permissionIndex).length > 0, 'Expected provider operations in references/data/permissions.json');
+  assert.ok(Object.keys(permissionIndex).length > 0, 'Expected provider operations in references/data/permissions.json.gz');
   assert.equal(persistedPayload.roles.length, extendedPayload.roles.length, 'Persisted extended roles should match raw role count');
   assert.ok(!persistedPayload.roles.some((role) => role.roleName === 'TEST TEST TEST #2'), 'Snapshot should not contain synthetic test role names');
 

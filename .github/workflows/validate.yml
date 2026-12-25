@@ -29,6 +29,12 @@ jobs:
       - name: Site tooling
         run: bash tests/site/run.sh
 
+      - name: Commercial surfaces
+        run: bash tests/commercial/run.sh
+
+      - name: Plugin directory build
+        run: bash tests/directory/run.sh
+
       - name: Skill versions carried by the pull request
         if: github.event_name == 'pull_request'
         env:

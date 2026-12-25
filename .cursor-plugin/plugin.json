@@ -1,7 +1,7 @@
 {
   "name": "kdcllc-skills",
   "displayName": "kdcllc skills",
-  "description": "All kdcllc agent skills",
+  "description": "agent-kit: orchestrator, worker and evaluator agents with evaluator gates for Claude Code, Cursor, Copilot and Codex; plus Azure/Terraform, RBAC, orchestration and design skills. Adoption help: https://kingdavidconsulting.com/agent-kit",
   "author": {
     "name": "kdcllc",
     "email": "info@kingdavidconsulting.com"

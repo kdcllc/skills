@@ -258,7 +258,7 @@ check_skill() {
   fi
 
   if [[ ! -f "${ROOT}/README.md" ]] || ! grep -qF "skills/${dir_name}/" "${ROOT}/README.md"; then
-    error "${rel}: missing from the Skills table in README.md (link to skills/${dir_name}/)"
+    error "${rel}: missing from the skills overview in README.md (link to skills/${dir_name}/)"
   fi
 
   local skill_readme="${dir}/README.md"
