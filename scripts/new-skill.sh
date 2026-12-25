@@ -45,9 +45,9 @@ Created skills/${name}/SKILL.md, CHANGELOG.md and README.md (version 0.1.0)
 
 Next steps:
   1. Replace every TODO in skills/${name}/SKILL.md and README.md (the validator rejects a TODO description).
-  2. Add this row to the Skills table in README.md:
+  2. Add this bullet to the group that fits the skill in the "## What's in the pack" overview in README.md:
 
-| [${name}](skills/${name}/) | TODO | TODO | \`npx skills add kdcllc/skills --skill ${name}\` |
+- [${name}](skills/${name}/README.md): TODO one-line description.
 
   3. Run: bash scripts/validate-skills.sh
   4. After it merges, CI tags the first release (fallback: bash scripts/release-skill.sh ${name} 0.1.0)

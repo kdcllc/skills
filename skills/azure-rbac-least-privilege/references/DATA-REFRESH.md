@@ -6,7 +6,7 @@ Refresh the offline corpus only when you want newer Azure built-in role or provi
 
 The refresh pipeline maintains:
 
-- `references/data/permissions.json`
+- `references/data/permissions.json.gz` (to read the raw JSON, unpack it with `node scripts/unpack-data.js`)
 - `references/data/roles.json`
 - `references/data/roles-extended.json`
 
@@ -29,9 +29,10 @@ scripts/generate-json.sh
 
 That script:
 
-1. writes provider operations to `references/data/permissions.json`
-2. writes built-in role definitions to `references/data/roles.json`
-3. runs `npm run extend-data`
+1. writes provider operations to `references/data/permissions.json.gz`
+2. deletes any unpacked `references/data/permissions.json`, which would otherwise shadow the new archive
+3. writes built-in role definitions to `references/data/roles.json`
+4. runs `npm run extend-data`
 
 `npm run extend-data` uses `scripts/extend-roles-data.js`, which rebuilds `references/data/roles-extended.json` through the shared logic in `scripts/lib/rbac.js`.
 
@@ -60,7 +61,7 @@ npm run match -- Microsoft.Support/services/read
 ### `npm run extend-data` fails
 
 - confirm `references/data/roles.json` exists
-- confirm `references/data/permissions.json` exists
+- confirm `references/data/permissions.json.gz` exists
 - rerun the refresh script so the raw inputs are regenerated together
 
 ### `npm run validate` fails after refresh

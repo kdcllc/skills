@@ -10,10 +10,10 @@ Read [AGENTS.md](AGENTS.md) first. It has the layout and frontmatter rules that 
    bash scripts/new-skill.sh my-new-skill
    ```
 
-   This creates `skills/my-new-skill/SKILL.md` from [templates/SKILL.md.tmpl](templates/SKILL.md.tmpl) with `metadata.version: "0.1.0"`, and `skills/my-new-skill/CHANGELOG.md` from [templates/CHANGELOG.md.tmpl](templates/CHANGELOG.md.tmpl) with a matching `0.1.0` entry, and `skills/my-new-skill/README.md` from [templates/README.md.tmpl](templates/README.md.tmpl) with the install commands filled in. It also prints a README catalog row.
+   This creates `skills/my-new-skill/SKILL.md` from [templates/SKILL.md.tmpl](templates/SKILL.md.tmpl) with `metadata.version: "0.1.0"`, and `skills/my-new-skill/CHANGELOG.md` from [templates/CHANGELOG.md.tmpl](templates/CHANGELOG.md.tmpl) with a matching `0.1.0` entry, and `skills/my-new-skill/README.md` from [templates/README.md.tmpl](templates/README.md.tmpl) with the install commands filled in. It also prints a bullet for the README overview.
 
 2. Write the `description` (what it does and when to use it, at most 1024 characters) and the instructions, and replace the TODOs in the skill's `README.md` (what it does, requirements, and the `## Use it` section with two or more `###` scenarios, each with You say / What the agent does / What you get). `scripts/checks/site.sh` fails while a TODO remains in `## Use it`. Keep its `## Install` section; the validator requires it. Keep `SKILL.md` under 500 lines; move long material into `references/`, executable helpers into `scripts/`, and templates or static files into `assets/`.
-3. Paste the printed row into the Skills table in [README.md](README.md).
+3. Paste the printed bullet into the skill's group in the `## What's in the pack` overview in [README.md](README.md).
 4. Optionally add the skill to a domain bundle (see below) and to a grouping in [skills.sh.json](skills.sh.json).
 5. Add the skill's docs site page `docs/skills/<name>.md`, a nav entry under Skills in [mkdocs.yml](mkdocs.yml), and a catalog row in [docs/index.md](docs/index.md). Without them `scripts/validate-skills.sh` fails. See [Docs site](#docs-site) for the page shape.
 6. Validate:
@@ -40,7 +40,7 @@ Read [AGENTS.md](AGENTS.md) first. It has the layout and frontmatter rules that 
 4. Set `metadata.version` (start at `1.0.0` for a skill that was already in use) and create `skills/<name>/CHANGELOG.md` with an empty `## [Unreleased]` section and a matching `## [1.0.0]` entry that links to the old repo's history. Copy the format from [templates/CHANGELOG.md.tmpl](templates/CHANGELOG.md.tmpl).
 5. Fix any paths in the instructions or scripts that assumed the old repo layout (for example a repo-root `scripts/` folder). Rename non-standard subfolders to `scripts/`, `references/`, or `assets/` and update the links.
 6. If the old repo had its own content checks (required files, pinned versions, phrases that must not disappear), port them to `scripts/checks/<name>.sh`. Each check takes the repo root as its first argument, exits non-zero on failure, and is run automatically by `scripts/validate-skills.sh`. Scope its greps to the skill's own folders.
-7. Add a row to the Skills table in [README.md](README.md), and add the skill to a domain bundle and a `skills.sh.json` grouping if it belongs to one. Add its docs site page, nav entry, and catalog row as in step 5 of [Add a new skill](#add-a-new-skill); without them the validator fails.
+7. Add a bullet to the skill's group in the `## What's in the pack` overview in [README.md](README.md), and add the skill to a domain bundle and a `skills.sh.json` grouping if it belongs to one. Add its docs site page, nav entry, and catalog row as in step 5 of [Add a new skill](#add-a-new-skill); without them the validator fails.
 8. Run the validator and `npx skills add . --list`.
 9. After it merges, the tag-on-merge workflow tags the first release, because the version is already recorded and has no tag. `bash scripts/release-skill.sh <name> 1.0.0` is only the fallback when the workflow did not run or failed.
 10. In the old repo, replace the README with a pointer to the new location, for example `npx skills add kdcllc/skills --skill <name>`, then archive the repo on GitHub.
@@ -177,6 +177,26 @@ bash scripts/site/check-mermaid.sh --lint-only
 
 ```bash
 bash tests/site/run.sh
+```
+
+## Commercial surfaces
+
+`scripts/checks/commercial.sh` is a repo-wide guard that runs inside `scripts/validate-skills.sh` and needs only bash, git (inside a work tree) and standard tools. It checks that `COMMERCIAL.md`, `SUPPORT.md`, `.github/FUNDING.yml`, `docs/teams.md`, `docs/case-studies/index.md`, and `docs/assets/agent-kit-hero.gif` exist; that the waitlist URL `https://kingdavidconsulting.com/agent-kit` appears in `README.md`, `COMMERCIAL.md`, `SUPPORT.md`, `docs/teams.md`, `docs/case-studies/index.md`, `skills/agent-kit/README.md`, and the three plugin manifests; that `README.md`, `COMMERCIAL.md`, `SUPPORT.md`, `docs/teams.md`, and `docs/case-studies/*.md` contain no `$<digit>` price; that `.github/FUNDING.yml` keeps the GitHub Sponsors and Buy Me a Coffee entries; that the hero GIF is a GIF89a file of at most 2 MiB; that `LICENSE` starts with `MIT License`; that no tracked file is larger than 5 MiB; and that the plugin directory build sources are sound: `scripts/directory/plugin.json` exists with `"license": "MIT"`, `"icon": "./assets/icon.png"` and a `privacyPolicyUrl` ending in `/PRIVACY.md`, `PRIVACY.md` exists, and `docs/assets/kdcllc-skills-icon.png` is a PNG file. Each failed check prints an `error: commercial: ...` line.
+
+`tests/commercial/run.sh` is its suite (bash). The Validate workflow runs it in the step "Commercial surfaces". Run it after changing the guard or the guarded files:
+
+```bash
+bash tests/commercial/run.sh
+```
+
+`python3 scripts/demo/make-icon.py` regenerates the plugin icon (see [scripts/demo/README.md](scripts/demo/README.md)).
+
+### Plugin directory build
+
+`bash scripts/directory/build.sh [out-dir]` assembles the Claude plugin directory build: the tracked files under `skills/`, `scripts/directory/plugin.json` as `.claude-plugin/plugin.json`, `scripts/directory/README.md` as `README.md`, `LICENSE`, `PRIVACY.md` and the icon as `assets/icon.png`. The out-dir must be empty or absent; without one the script uses a new temporary directory. It stamps the built manifest with version `1.0.<commit count>`, while the source `plugin.json` keeps `1.0.0` as the template; on a shallow clone it warns and keeps the template version. [.github/workflows/claude-directory.yml](.github/workflows/claude-directory.yml) publishes the output to the `claude-directory` branch after a push to `master` that touches its inputs, or on a manual run from `master`. `tests/directory/run.sh` tests the build, and the Validate workflow runs it in the step "Plugin directory build". Run it after changing the build script or its inputs:
+
+```bash
+bash tests/directory/run.sh
 ```
 
 ## Releases

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This repository is **kdcllc/skills**, a multi-skill pack distributed through [skills.sh](https://skills.sh) (`npx skills`), the Claude Code plugin marketplace, the Cursor plugin marketplace, and `gh skill`. Everything under `skills/` is published to users.
+This repository is **kdcllc/skills**, a multi-skill pack distributed through [skills.sh](https://skills.sh) (`npx skills`), the Claude Code plugin marketplace, the Cursor plugin marketplace, `gh skill`, and the Claude plugin directory (via the generated `claude-directory` branch). Everything under `skills/` is published to users.
 
 ## Layout rules
 
@@ -8,7 +8,7 @@ This repository is **kdcllc/skills**, a multi-skill pack distributed through [sk
 - Never put a `SKILL.md` at the repository root. The Skills CLI treats it as a single-skill repo and stops looking.
 - Never commit `.agents/skills/`, `.claude/skills/`, `.cursor/skills/`, `.github/skills/`, or similar agent skill folders at the root. The Skills CLI scans those too and would publish them. The gitignored agent-kit dogfood instance (see below) is the only thing that may exist there.
 - Don't add new top-level folders containing `SKILL.md` files. `templates/SKILL.md.tmpl` is deliberately not named `SKILL.md`.
-- Skill-specific content guards live in `scripts/checks/<name>.sh`. `scripts/validate-skills.sh` runs every one of them with the repo root as the first argument. Scope their greps to the skill's own folders. When you edit a skill that has a guard, keep the guarded files, pins, and phrases intact, or update the guard in the same change. `scripts/checks/site.sh` is the one repo-wide exception: it guards the docs site against all skills.
+- Skill-specific content guards live in `scripts/checks/<name>.sh`. `scripts/validate-skills.sh` runs every one of them with the repo root as the first argument. Scope their greps to the skill's own folders. When you edit a skill that has a guard, keep the guarded files, pins, and phrases intact, or update the guard in the same change. `scripts/checks/site.sh` and `scripts/checks/commercial.sh` are the two repo-wide exceptions: site.sh guards the docs site against all skills, and commercial.sh guards the commercial surfaces (`COMMERCIAL.md`, `SUPPORT.md`, `.github/FUNDING.yml`, waitlist links, no prices).
 
 ## SKILL.md rules
 
@@ -39,7 +39,7 @@ This repository is **kdcllc/skills**, a multi-skill pack distributed through [sk
 ## When adding, renaming, or removing a skill
 
 1. Scaffold with `bash scripts/new-skill.sh <name>` (don't hand-copy the template). It creates `SKILL.md`, `CHANGELOG.md`, and `README.md`.
-2. Update the Skills table in `README.md`.
+2. Add the skill to its group in the `## What's in the pack` overview in `README.md`.
 3. If the skill belongs to a domain bundle in `.claude-plugin/marketplace.json` (for example `kdcllc-azure`), add its `./skills/<name>` path there. The `kdcllc-skills` bundle in both marketplaces picks up every skill automatically.
 4. Add the skill to a grouping in `skills.sh.json`.
 5. Add or update `docs/skills/<name>.md` (summary, one `## How it works` with a Mermaid diagram, a walkthrough, ending with `<!-- include-readme: <name> -->`), its nav entry in `mkdocs.yml`, and its catalog row in `docs/index.md`. Removing or renaming a skill does the reverse.

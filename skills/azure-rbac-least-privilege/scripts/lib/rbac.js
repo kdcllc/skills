@@ -1,9 +1,11 @@
 const fs = require('fs/promises');
 const path = require('path');
+const zlib = require('zlib');
 
 const repoRoot = path.resolve(__dirname, '..', '..');
 const dataDir = path.join(repoRoot, 'references', 'data');
 const defaultPermissionsPath = path.join(dataDir, 'permissions.json');
+const defaultPermissionsGzPath = `${defaultPermissionsPath}.gz`;
 const defaultRolesPath = path.join(dataDir, 'roles.json');
 const defaultExtendedRolesPath = path.join(dataDir, 'roles-extended.json');
 const privilegedPermission = 'Microsoft.Authorization/roleAssignments/write';
@@ -84,16 +86,40 @@ const rankRoles = (requestedPermissions, roles, permissionIndex) => {
   });
 };
 
-const readJson = async (filePath) => JSON.parse(await fs.readFile(filePath, 'utf8'));
+const readJson = async (filePath) => {
+  const content = await fs.readFile(filePath);
+  return JSON.parse((String(filePath).endsWith('.gz') ? zlib.gunzipSync(content) : content).toString('utf8'));
+};
 
-const loadPermissionIndex = async (filePath = defaultPermissionsPath) => createPermissionIndex(await readJson(filePath));
+// The snapshot ships gzipped; an unpacked copy at the default location wins when present.
+const readPermissions = async (filePath) => {
+  try {
+    return await readJson(filePath);
+  } catch (error) {
+    if (filePath !== defaultPermissionsPath || error.code !== 'ENOENT') {
+      throw error;
+    }
+  }
+
+  try {
+    return await readJson(defaultPermissionsGzPath);
+  } catch (error) {
+    if (error.code !== 'ENOENT') {
+      throw error;
+    }
+
+    throw new Error(`Provider operations not found: neither ${defaultPermissionsPath} nor ${defaultPermissionsGzPath} exists`);
+  }
+};
+
+const loadPermissionIndex = async (filePath = defaultPermissionsPath) => createPermissionIndex(await readPermissions(filePath));
 
 const loadRoles = async (filePath = defaultRolesPath) => readJson(filePath);
 
 const loadExtendedRolesPayload = async (filePath = defaultExtendedRolesPath) => readJson(filePath);
 
 const buildExtendedRolesPayload = async ({ rolesPath = defaultRolesPath, permissionsPath = defaultPermissionsPath, lastUpdated = new Date().toISOString() } = {}) => {
-  const [roles, permissionProviders] = await Promise.all([readJson(rolesPath), readJson(permissionsPath)]);
+  const [roles, permissionProviders] = await Promise.all([readJson(rolesPath), readPermissions(permissionsPath)]);
   const permissionIndex = createPermissionIndex(permissionProviders);
 
   return {
@@ -109,6 +135,7 @@ module.exports = {
   createPermissionIndex,
   dataDir,
   defaultExtendedRolesPath,
+  defaultPermissionsGzPath,
   defaultPermissionsPath,
   defaultRolesPath,
   loadExtendedRolesPayload,

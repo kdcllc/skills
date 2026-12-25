@@ -8,7 +8,7 @@ description: >-
   service principal, managed identity, app, or CI/CD job.
 license: MIT
 metadata:
-  version: "1.0.2"
+  version: "1.1.0"
   domain: "authorization"
   confidence: "medium"
   source: "observed"
@@ -37,7 +37,7 @@ Use this skill when you need least-privilege **built-in** Azure RBAC role candid
 
 ## Workflow
 
-1. Load `references/data/roles-extended.json` and `references/data/permissions.json`.
+1. Load `references/data/roles-extended.json` and the provider operations. The scripts read `references/data/permissions.json.gz` directly. When you need to read the raw JSON yourself, unpack it once after install with `node scripts/unpack-data.js` (any OS) or `gunzip -k references/data/permissions.json.gz` (keeps the archive; the unpacked file is gitignored). The scripts prefer an unpacked copy over the archive, so after updating the skill, re-run `node scripts/unpack-data.js` or delete `references/data/permissions.json`.
 2. Evaluate each requested permission with wildcard allow/deny logic:
    - `actions`
    - `notActions`

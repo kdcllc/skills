@@ -403,3 +403,5 @@ launcher); harness notes live in `emitters/` and verified facts in
 `reference/harness-matrix.md`. Kit changes are made in the
 [kdcllc/skills](https://github.com/kdcllc/skills) repository; see its CONTRIBUTING.md for
 the dogfood loop and release steps.
+
+**Need help adopting agent-kit?** King David Consulting LLC runs adoption sprints, team support and workshops ([details](https://github.com/kdcllc/skills/blob/master/COMMERCIAL.md)); the kit stays free under MIT. [Join the waitlist](https://kingdavidconsulting.com/agent-kit).

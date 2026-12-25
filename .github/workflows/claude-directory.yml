@@ -1,0 +1,65 @@
+name: Claude plugin directory
+
+# Publishes the output of scripts/directory/build.sh to the claude-directory branch.
+on:
+  push:
+    branches: [master]
+    paths:
+      - "skills/**"
+      - "scripts/directory/**"
+      - PRIVACY.md
+      - LICENSE
+      - docs/assets/kdcllc-skills-icon.png
+      - .github/workflows/claude-directory.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: claude-directory
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # A manual run from another ref must not publish unreleased content.
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Build the plugin folder
+        run: bash scripts/directory/build.sh "$RUNNER_TEMP/plugin"
+
+      - name: Publish to the claude-directory branch
+        run: |
+          set -euo pipefail
+          build="$RUNNER_TEMP/plugin"
+          tree="$RUNNER_TEMP/branch"
+
+          heads="$(git ls-remote --heads origin refs/heads/claude-directory)"
+          if [ -n "$heads" ]; then
+            git fetch --depth 1 origin claude-directory
+            git worktree add -B claude-directory "$tree" FETCH_HEAD
+          else
+            git worktree add --detach "$tree"
+            git -C "$tree" checkout -q --orphan claude-directory
+          fi
+
+          find "$tree" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a "$build"/. "$tree"/
+
+          cd "$tree"
+          git add -A -f
+          if git diff --cached --quiet; then
+            echo "No changes to publish."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Directory build from ${GITHUB_SHA}"
+            git push origin HEAD:refs/heads/claude-directory
+          fi
+
+          echo "claude-directory is at $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"

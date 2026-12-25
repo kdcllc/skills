@@ -13,6 +13,7 @@
   "scripts": {
     "extend-data": "node scripts/extend-roles-data.js",
     "match": "node scripts/match-roles.js",
+    "unpack-data": "node scripts/unpack-data.js",
     "validate": "node scripts/validate.js"
   },
   "engines": {

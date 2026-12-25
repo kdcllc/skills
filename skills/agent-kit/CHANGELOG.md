@@ -6,6 +6,12 @@ The kit version is `metadata.version` in [SKILL.md](SKILL.md); the emitter write
 
 ## [Unreleased]
 
+## [2.9.1] - 2026-12-25
+
+### Fixed
+
+- **Adoption help note in the README** — the skill README now ends with a short "Need help adopting agent-kit?" note that links the waitlist and `COMMERCIAL.md`. The kit itself is unchanged and stays free under MIT.
+
 ## [2.9.0] - 2026-12-25
 
 ### Added

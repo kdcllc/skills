@@ -6,6 +6,13 @@ Before re-adding with a new tag, read the target version's entry, especially its
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-25
+
+### Changed
+
+- The provider-operations snapshot ships gzipped as `references/data/permissions.json.gz` instead of `permissions.json`, to fit the Claude plugin directory's 5 MiB per-file limit. The matcher and scripts read the archive directly. To read the raw JSON yourself, unpack it once with `node scripts/unpack-data.js` or `gunzip -k references/data/permissions.json.gz`.
+- The skill docs now say that an unpacked `permissions.json` takes precedence over the archive (re-run the unpack or delete it after updating the skill) and that the data refresh deletes it.
+
 ## [1.0.2] - 2026-12-17
 
 ### Fixed

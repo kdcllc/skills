@@ -7,6 +7,9 @@ Pick a skill from the [catalog](#skills), install it in your project folder, the
 !!! tip "Featured: agent-kit"
     [agent-kit](skills/agent-kit/index.md) installs an orchestrator/worker/evaluator multi-agent system into your project, with `/feature` and `/research` workflows, evaluator gates, and an optional autonomous loop. Start with the [overview](skills/agent-kit/index.md), then read the [feature workflow](skills/agent-kit/feature-workflow.md).
 
+!!! tip "Need help adopting agent-kit?"
+    [Join the waitlist](https://kingdavidconsulting.com/agent-kit) or see the options [for teams](teams.md).
+
 ## How skills work
 
 ```mermaid
