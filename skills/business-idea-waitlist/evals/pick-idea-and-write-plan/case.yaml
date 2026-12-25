@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: pick-idea-and-write-plan
+expected_outcome: |
+  A scorecard comparing 2-3 fitting ideas with reasons, one recommended idea (likely local home service or a carpentry-adjacent service), and a saved personal plan markdown file with absolute dates, a call script or messages, a weekly scoreboard and a go/stop decision table, with source figures labelled as claims.

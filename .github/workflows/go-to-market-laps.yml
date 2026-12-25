@@ -1,0 +1,32 @@
+name: go-to-market-laps
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'skills/go-to-market-laps/**'
+      - 'tests/go-to-market-laps/**'
+      - 'scripts/checks/go-to-market-laps.sh'
+      - '.github/workflows/go-to-market-laps.yml'
+  pull_request:
+    paths:
+      - 'skills/go-to-market-laps/**'
+      - 'tests/go-to-market-laps/**'
+      - 'scripts/checks/go-to-market-laps.sh'
+      - '.github/workflows/go-to-market-laps.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: python version
+        run: python3 --version
+
+      - name: go-to-market-laps test suite
+        run: bash tests/go-to-market-laps/run.sh

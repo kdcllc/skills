@@ -59,6 +59,25 @@
       "repository": "https://github.com/kdcllc/skills",
       "license": "MIT",
       "keywords": ["agent-skills", "skills", "ollama", "local-llm", "gpu"]
+    },
+    {
+      "name": "kdcllc-business",
+      "description": "Test a business idea with a waiting list, run a weekly LAPS sales and content rhythm, and write outreach that busy people answer",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/business-idea-waitlist",
+        "./skills/go-to-market-laps",
+        "./skills/busy-people-outreach"
+      ],
+      "author": {
+        "name": "kdcllc",
+        "email": "info@kingdavidconsulting.com"
+      },
+      "homepage": "https://github.com/kdcllc/skills",
+      "repository": "https://github.com/kdcllc/skills",
+      "license": "MIT",
+      "keywords": ["agent-skills", "skills", "business", "startup", "sales", "outreach"]
     }
   ]
 }

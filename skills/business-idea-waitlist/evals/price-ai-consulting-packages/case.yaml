@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: price-ai-consulting-packages
+expected_outcome: |
+  A saved packages file with three packages that differ in what's included (training / done-with-you / done-for-you), a meeting script with a 'which are you most drawn to' question and a resistance question, an objection log seeded with the four reactions heard, and a table for reading the results.

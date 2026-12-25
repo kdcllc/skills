@@ -1,0 +1,88 @@
+Timestamp,Email Address,Which best describes your current situation?,Which best describes the outcome you want?,"What have you tried that didn't work, or what has held you back?",Which best describes the budget you're happy to spend?,Is there anything else you want us to know?
+1/4/2027 10:00:00,p0@example.com,Just starting,Get a better result,Too complicated,$25–$99 a month,
+1/4/2027 10:01:00,p1@example.com,Doing it myself,Earn more,Too expensive,$100–$499 a month,
+1/4/2027 10:02:00,p2@example.com,Doing it myself,Earn more,Too complicated,$100–$499 a month,
+1/4/2027 10:03:00,p3@example.com,Running a team,Save time,Too complicated,$100–$499 a month,I run a 6-person salon
+1/4/2027 10:04:00,p4@example.com,Doing it myself,Earn more,No time,$25–$99 a month,I run a 6-person salon
+1/4/2027 10:05:00,p5@example.com,Paying someone for it,Get a better result,Too expensive,$25–$99 a month,
+1/5/2027 10:06:00,p6@example.com,Doing it myself,Earn more,Too complicated,Under $25 a month,I run a 6-person salon
+1/5/2027 10:07:00,p7@example.com,Running a team,Save money,Too complicated,$25–$99 a month,Please keep it simple
+1/5/2027 10:08:00,p8@example.com,Doing it myself,Save money,Too complicated,$25–$99 a month,
+1/5/2027 10:09:00,p9@example.com,Doing it myself,Earn more,Too expensive,$25–$99 a month,Need it to work with QuickBooks
+1/5/2027 10:10:00,p10@example.com,Doing it myself,Save money,No time,Under $25 a month,
+1/5/2027 10:11:00,p11@example.com,Doing it myself,Save money,No time,$25–$99 a month,Please keep it simple
+1/6/2027 10:12:00,p12@example.com,Paying someone for it,Earn more,Too complicated,Under $25 a month,
+1/6/2027 10:13:00,p13@example.com,Doing it myself,Save money,No time,Under $25 a month,
+1/6/2027 10:14:00,p14@example.com,Just starting,Earn more,Too complicated,$100–$499 a month,I run a 6-person salon
+1/6/2027 10:15:00,p15@example.com,Running a team,Save time,No time,$25–$99 a month,I run a 6-person salon
+1/6/2027 10:16:00,p16@example.com,Paying someone for it,Get a better result,Other: my accountant doesn't understand AI,$100–$499 a month,Please keep it simple
+1/6/2027 10:17:00,p17@example.com,Just starting,Save money,No time,$100–$499 a month,I run a 6-person salon
+1/7/2027 10:18:00,p18@example.com,Doing it myself,Save money,Too expensive,$25–$99 a month,
+1/7/2027 10:19:00,p19@example.com,Doing it myself,Earn more,Too complicated,$100–$499 a month,I run a 6-person salon
+1/7/2027 10:20:00,p20@example.com,Paying someone for it,Get a better result,Other: my accountant doesn't understand AI,$500 or more a month,Need it to work with QuickBooks
+1/7/2027 10:21:00,p21@example.com,Doing it myself,Save time,Tried something that didn't deliver,Under $25 a month,
+1/7/2027 10:22:00,p22@example.com,Running a team,Save time,No time,$25–$99 a month,Please keep it simple
+1/7/2027 10:23:00,p23@example.com,Running a team,Save time,Too complicated,$100–$499 a month,I run a 6-person salon
+1/8/2027 10:24:00,p24@example.com,Doing it myself,Save money,No time,$25–$99 a month,
+1/8/2027 10:25:00,p25@example.com,Doing it myself,Save money,Too complicated,$25–$99 a month,
+1/8/2027 10:26:00,p26@example.com,Doing it myself,Save money,No time,$25–$99 a month,
+1/8/2027 10:27:00,p27@example.com,Doing it myself,Save money,Too expensive,$100–$499 a month,Need it to work with QuickBooks
+1/8/2027 10:28:00,p28@example.com,Doing it myself,Save time,Tried something that didn't deliver,$100–$499 a month,I run a 6-person salon
+1/8/2027 10:29:00,p29@example.com,Running a team,Get a better result,Too complicated,$500 or more a month,
+1/9/2027 10:30:00,p30@example.com,Just starting,Save money,Too complicated,$500 or more a month,Please keep it simple
+1/9/2027 10:31:00,p31@example.com,Running a team,Earn more,Tried something that didn't deliver,$25–$99 a month,Need it to work with QuickBooks
+1/9/2027 10:32:00,p32@example.com,Paying someone for it,Get a better result,No time,$25–$99 a month,I run a 6-person salon
+1/9/2027 10:33:00,p33@example.com,Doing it myself,Get a better result,Too complicated,Under $25 a month,I run a 6-person salon
+1/9/2027 10:34:00,p34@example.com,Paying someone for it,Save time,Other: my accountant doesn't understand AI,$25–$99 a month,Please keep it simple
+1/9/2027 10:35:00,p35@example.com,Running a team,Save time,Too expensive,$100–$499 a month,Need it to work with QuickBooks
+1/10/2027 10:36:00,p36@example.com,Paying someone for it,Get a better result,Too complicated,Under $25 a month,
+1/10/2027 10:37:00,p37@example.com,Doing it myself,Earn more,Too complicated,Under $25 a month,Need it to work with QuickBooks
+1/10/2027 10:38:00,p38@example.com,Doing it myself,Save money,Tried something that didn't deliver,Under $25 a month,Please keep it simple
+1/10/2027 10:39:00,p39@example.com,Running a team,Get a better result,Too complicated,$500 or more a month,Need it to work with QuickBooks
+1/10/2027 10:40:00,p40@example.com,Just starting,Save time,Too expensive,$25–$99 a month,I run a 6-person salon
+1/10/2027 10:41:00,p41@example.com,Doing it myself,Earn more,No time,Under $25 a month,Please keep it simple
+1/11/2027 10:42:00,p42@example.com,Doing it myself,Earn more,Tried something that didn't deliver,$100–$499 a month,
+1/11/2027 10:43:00,p43@example.com,Doing it myself,Save money,Other: my accountant doesn't understand AI,$100–$499 a month,I run a 6-person salon
+1/11/2027 10:44:00,p44@example.com,Paying someone for it,Get a better result,Too complicated,Under $25 a month,
+1/11/2027 10:45:00,p45@example.com,Running a team,Earn more,Tried something that didn't deliver,$25–$99 a month,Need it to work with QuickBooks
+1/11/2027 10:46:00,p46@example.com,Paying someone for it,Get a better result,Too complicated,Under $25 a month,
+1/11/2027 10:47:00,p47@example.com,Running a team,Get a better result,No time,$25–$99 a month,Please keep it simple
+1/12/2027 10:48:00,p48@example.com,Running a team,Save money,Too complicated,$100–$499 a month,I run a 6-person salon
+1/12/2027 10:49:00,p49@example.com,Doing it myself,Save time,Too complicated,$100–$499 a month,
+1/12/2027 10:50:00,p50@example.com,Doing it myself,Save time,No time,$25–$99 a month,Please keep it simple
+1/12/2027 10:51:00,p51@example.com,Just starting,Save money,Too complicated,$25–$99 a month,I run a 6-person salon
+1/12/2027 10:52:00,p52@example.com,Paying someone for it,Save time,Too complicated,$100–$499 a month,Please keep it simple
+1/12/2027 10:53:00,p53@example.com,Doing it myself,Get a better result,Tried something that didn't deliver,$100–$499 a month,Please keep it simple
+1/13/2027 10:54:00,p54@example.com,Running a team,Get a better result,Too complicated,$25–$99 a month,Need it to work with QuickBooks
+1/13/2027 10:55:00,p55@example.com,Doing it myself,Earn more,Too complicated,$500 or more a month,I run a 6-person salon
+1/13/2027 10:56:00,p56@example.com,Just starting,Save money,Too expensive,$100–$499 a month,Please keep it simple
+1/13/2027 10:57:00,p57@example.com,Running a team,Earn more,Too complicated,Under $25 a month,I run a 6-person salon
+1/13/2027 10:58:00,p58@example.com,Running a team,Save time,No time,$25–$99 a month,
+1/13/2027 10:59:00,p59@example.com,Doing it myself,Save money,Too complicated,$25–$99 a month,
+1/14/2027 10:00:00,p60@example.com,Doing it myself,Save time,No time,$100–$499 a month,
+1/14/2027 10:01:00,p61@example.com,Paying someone for it,Get a better result,Too expensive,$100–$499 a month,
+1/14/2027 10:02:00,p62@example.com,Running a team,Save time,No time,Under $25 a month,Need it to work with QuickBooks
+1/14/2027 10:03:00,p63@example.com,Paying someone for it,Earn more,No time,$100–$499 a month,Need it to work with QuickBooks
+1/14/2027 10:04:00,p64@example.com,Doing it myself,Get a better result,Tried something that didn't deliver,$100–$499 a month,I run a 6-person salon
+1/14/2027 10:05:00,p65@example.com,Paying someone for it,Get a better result,Too complicated,$100–$499 a month,Need it to work with QuickBooks
+1/15/2027 10:06:00,p66@example.com,Running a team,Earn more,Too complicated,$25–$99 a month,Need it to work with QuickBooks
+1/15/2027 10:07:00,p67@example.com,Doing it myself,Get a better result,No time,$100–$499 a month,Please keep it simple
+1/15/2027 10:08:00,p68@example.com,Doing it myself,Get a better result,No time,$25–$99 a month,
+1/15/2027 10:09:00,p69@example.com,Doing it myself,Earn more,Too complicated,$25–$99 a month,I run a 6-person salon
+1/15/2027 10:10:00,p70@example.com,Paying someone for it,Get a better result,Tried something that didn't deliver,Under $25 a month,Need it to work with QuickBooks
+1/15/2027 10:11:00,p71@example.com,Running a team,Save money,Tried something that didn't deliver,$500 or more a month,
+1/16/2027 10:12:00,p72@example.com,Running a team,Save money,Too complicated,$25–$99 a month,Please keep it simple
+1/16/2027 10:13:00,p73@example.com,Doing it myself,Earn more,No time,Under $25 a month,
+1/16/2027 10:14:00,p74@example.com,Just starting,Save time,Too expensive,$500 or more a month,
+1/16/2027 10:15:00,p75@example.com,Just starting,Earn more,Too expensive,$25–$99 a month,
+1/16/2027 10:16:00,p76@example.com,Paying someone for it,Save money,No time,$100–$499 a month,
+1/16/2027 10:17:00,p77@example.com,Paying someone for it,Save money,Too complicated,$25–$99 a month,
+1/17/2027 10:18:00,p78@example.com,Doing it myself,Save time,Too complicated,$25–$99 a month,
+1/17/2027 10:19:00,p79@example.com,Doing it myself,Get a better result,Tried something that didn't deliver,$25–$99 a month,I run a 6-person salon
+1/17/2027 10:20:00,p80@example.com,Doing it myself,Get a better result,Tried something that didn't deliver,Under $25 a month,
+1/17/2027 10:21:00,p81@example.com,Paying someone for it,Earn more,Too complicated,$500 or more a month,
+1/17/2027 10:22:00,p82@example.com,Doing it myself,Save time,Too expensive,Under $25 a month,Please keep it simple
+1/17/2027 10:23:00,p83@example.com,Running a team,Save money,Too expensive,$100–$499 a month,Need it to work with QuickBooks
+1/18/2027 10:24:00,p84@example.com,Paying someone for it,Get a better result,Other: my accountant doesn't understand AI,$25–$99 a month,
+1/18/2027 10:25:00,p85@example.com,Paying someone for it,Save time,Tried something that didn't deliver,$25–$99 a month,I run a 6-person salon
+1/18/2027 10:26:00,p86@example.com,Paying someone for it,Get a better result,Too complicated,$25–$99 a month,
