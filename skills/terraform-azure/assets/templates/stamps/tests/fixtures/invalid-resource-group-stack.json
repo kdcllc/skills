@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "stamp": "fixture-resource-group-stack",
+  "revision": 1,
+  "description": "Invalid: the tier-1 resource-group stack is implied by the single layout, never listed.",
+  "resource_group_layout": "single",
+  "stacks": {
+    "resource-group": {
+      "tier": 1,
+      "modules": [ { "module": "virtual_network" } ],
+      "upstream": []
+    },
+    "networking": {
+      "tier": 2,
+      "modules": [ { "module": "virtual_network" } ],
+      "upstream": []
+    }
+  }
+}

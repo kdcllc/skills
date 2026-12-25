@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "stamp": "fixture-two-tier",
+  "revision": 1,
+  "description": "Validator fixture, not a catalog entry: two tier-2 stacks read by one tier-3 stack, with an unnamed module.",
+  "stacks": {
+    "identity": {
+      "tier": 2,
+      "modules": [ { "module": "user_assigned_identity" } ],
+      "upstream": []
+    },
+    "observability": {
+      "tier": 2,
+      "modules": [ { "module": "log_analytics_workspace" } ],
+      "upstream": []
+    },
+    "key-vaults": {
+      "tier": 3,
+      "modules": [
+        { "module": "key_vault" },
+        { "module": "role_assignment", "type": null }
+      ],
+      "upstream": ["identity", "observability"]
+    }
+  }
+}

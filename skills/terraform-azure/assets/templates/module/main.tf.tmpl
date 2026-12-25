@@ -1,0 +1,12 @@
+# Resource-group module. The NAME ARRIVES FROM THE STACK — every library module
+# takes `name` as an input and never assembles one from organization, workload
+# or environment. The stack renders it with modules/naming:
+#
+#   name = module.naming.resource_group["<domain>"]   # resource groups (both layouts)
+#   name = module.naming.names.<type>                  # every other type
+#   name = module.naming.qualified.<type>["<q>"]       # several of one type
+resource "azurerm_resource_group" "this" {
+  name     = var.name
+  location = var.location
+  tags     = var.tags
+}

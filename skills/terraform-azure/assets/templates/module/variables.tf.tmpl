@@ -1,0 +1,31 @@
+variable "name" {
+  description = "Resource name, rendered by modules/naming in the calling stack. This module never builds a name itself."
+  type        = string
+
+  # Azure's rule for THIS resource type — copy min/max/regex for the type from
+  # modules/naming/rules.json (`terraform output -json abbreviations` lists the
+  # keys). Shown here for azurerm_resource_group.
+  validation {
+    condition     = length(var.name) >= 1 && length(var.name) <= 90 && can(regex("^[a-zA-Z0-9_.()-]*[a-zA-Z0-9_()-]$", var.name))
+    error_message = "name must satisfy the Azure rule for Microsoft.Resources/resourceGroups (1-90 characters; letters, digits, _ . ( ) -; not ending in a period)."
+  }
+}
+
+variable "location" {
+  description = "The Azure region where the resource will be created"
+  type        = string
+  default     = "eastus"
+}
+
+variable "tags" {
+  description = "A map of tags to assign to the resource"
+  type        = map(string)
+  default     = {}
+}
+
+# Resource-group-scoped types add:
+#
+# variable "resource_group_name" {
+#   description = "Resource group that holds this resource (module.resource_group.resource_group.name or a modules/naming lookup)"
+#   type        = string
+# }

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "stamp": "fixture-unknown-type",
+  "revision": 1,
+  "description": "Invalid: role_assignment is not a rules.json type and does not say type: null.",
+  "stacks": {
+    "identity": {
+      "tier": 2,
+      "modules": [ { "module": "user_assigned_identity" }, { "module": "role_assignment" } ],
+      "upstream": []
+    }
+  }
+}

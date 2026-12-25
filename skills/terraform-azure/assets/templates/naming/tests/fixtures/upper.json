@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "client": "fixture-upper",
+  "revision": 1,
+  "description": "Enterprise shape: BU-ORG-WORKLOAD-E-ABBR, upper case, single-letter environments",
+  "order": ["bu", "org", "workload", "qualifier", "env", "abbr"],
+  "separator": "-",
+  "case": "upper",
+  "environments": { "dev": "d", "test": "t", "prod": "p" },
+  "regions": {},
+  "extra_tokens": { "bu": "fin" },
+  "resource_group_layout": "per-type",
+  "domains": { "networking": "net", "storage": "st" }
+}

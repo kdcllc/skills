@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: email-chris-and-coworkers
+expected_outcome: |
+  A short email to Chris with one either/or question, the true reason (started the site after his episode), the concrete numbers, an easy exit, and a reminder to retype it in their own words; plus a short warm message to coworkers with one easy ask.

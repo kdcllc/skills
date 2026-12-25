@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "client": "fixture-unique",
+  "revision": 1,
+  "description": "Deterministic 4-character hash on globally unique types (storage, key vault, registry)",
+  "order": ["abbr", "org", "workload", "qualifier", "env", "unique"],
+  "separator": "-",
+  "case": "lower",
+  "environments": { "dev": "dev", "prod": "prod" },
+  "unique_suffix": { "length": 4, "seed": "", "scope": "global" },
+  "ignore_violations": ["grafana", "key_vault_managed_hsm"],
+  "resource_group_layout": "per-type",
+  "domains": { "networking": "net", "storage": "st", "key-vaults": "kv" }
+}

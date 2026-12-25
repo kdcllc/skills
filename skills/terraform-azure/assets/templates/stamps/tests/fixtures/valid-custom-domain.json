@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "stamp": "fixture-custom-domain",
+  "revision": 2,
+  "description": "Validator fixture, not a catalog entry: a domain the pack catalog lacks (declares rg_segment), qualifiers, a module folder named differently from its type, and a forced single layout.",
+  "resource_group_layout": "single",
+  "stacks": {
+    "networking": {
+      "tier": 2,
+      "modules": [
+        { "module": "virtual_network" },
+        { "module": "subnet", "qualifiers": ["app", "data"] }
+      ],
+      "upstream": []
+    },
+    "identity": {
+      "tier": 2,
+      "modules": [ { "module": "user_assigned_identity" } ],
+      "upstream": []
+    },
+    "app-configuration": {
+      "tier": 3,
+      "rg_segment": "cfg",
+      "modules": [
+        { "module": "appcs", "type": "app_configuration" },
+        { "module": "role_assignment", "type": null }
+      ],
+      "upstream": ["identity"]
+    },
+    "container-apps": {
+      "tier": 4,
+      "modules": [
+        { "module": "container_app_environment" },
+        { "module": "container_app" }
+      ],
+      "upstream": ["networking", "identity", "app-configuration"]
+    }
+  }
+}

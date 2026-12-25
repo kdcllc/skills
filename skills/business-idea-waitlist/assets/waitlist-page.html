@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join the waiting list</title>
+<style>
+  :root { --ink:#1d2330; --muted:#5b6475; --line:#d9dde5; --bg:#f7f7f4; --card:#fff; --accent:#1f5f8b; --accent-ink:#fff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:640px; margin:0 auto; padding:56px 20px 80px; }
+  .eyebrow { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); font-weight:600; margin:0 0 12px; }
+  h1 { font-size:clamp(28px,5vw,40px); line-height:1.15; margin:0 0 16px; }
+  .promise { font-size:19px; color:var(--muted); margin:0 0 32px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:28px; }
+  label, legend { font-weight:600; display:block; margin:0 0 8px; }
+  fieldset { border:0; padding:0; margin:0 0 26px; }
+  .opt { display:flex; gap:10px; align-items:flex-start; padding:9px 12px; border:1px solid var(--line); border-radius:8px; margin:0 0 6px; cursor:pointer; font-weight:400; }
+  .opt:hover { border-color:var(--accent); }
+  .opt input { margin-top:5px; }
+  input[type=email], input[type=text], textarea { width:100%; font:inherit; padding:11px 12px; border:1px solid var(--line); border-radius:8px; }
+  textarea { min-height:96px; resize:vertical; }
+  .other-text { margin:4px 0 0 0; display:none; }
+  button { font:inherit; font-weight:600; background:var(--accent); color:var(--accent-ink); border:0; border-radius:8px; padding:12px 22px; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:default; }
+  .small { font-size:14px; color:var(--muted); }
+  .step { display:none; }
+  .step.active { display:block; }
+  .error { color:#a32020; font-size:15px; margin:8px 0 0; min-height:1em; }
+  .offer { border:1px dashed var(--accent); border-radius:12px; padding:20px; margin:0 0 28px; background:#fff; }
+  .offer .price { font-size:28px; font-weight:700; }
+  .notice { background:#eef4f9; border-left:4px solid var(--accent); padding:12px 14px; border-radius:6px; margin:12px 0 0; display:none; }
+  .admin { margin-top:40px; }
+  footer { margin-top:40px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow" id="eyebrow"></p>
+  <h1 id="headline"></h1>
+  <p class="promise" id="promise"></p>
+
+  <div class="offer" id="offer" hidden>
+    <div id="offer-name"></div>
+    <div class="price" id="offer-price"></div>
+    <p class="small" id="offer-detail"></p>
+    <button type="button" id="offer-btn">Reserve my place</button>
+    <div class="notice" id="offer-notice" role="status">This isn't available yet. Join the waiting list below and you'll hear first when it is. No payment is taken.</div>
+  </div>
+
+  <div class="card">
+    <!-- Step 1: email first, so people who stop at the questions are still on the list -->
+    <form class="step active" id="step-email" novalidate>
+      <label for="email">Your email</label>
+      <input type="email" id="email" name="email" autocomplete="email" required>
+      <p class="error" id="email-error"></p>
+      <button type="submit">Join the waiting list</button>
+      <p class="small" id="privacy"></p>
+    </form>
+
+    <!-- Step 2: the five questions -->
+    <form class="step" id="step-questions" novalidate>
+      <p><strong>You're on the list.</strong> Five quick questions help us build the right thing for you.</p>
+      <div id="questions"></div>
+      <p class="error" id="q-error"></p>
+      <button type="submit">Send my answers</button>
+      <button type="button" id="skip" style="background:none;color:var(--muted);">Skip</button>
+    </form>
+
+    <!-- Step 3: thanks -->
+    <div class="step" id="step-thanks" role="status">
+      <h2 style="margin-top:0">Thank you</h2>
+      <p id="thanks-text"></p>
+    </div>
+  </div>
+
+  <footer class="small" id="footer"></footer>
+
+  <div class="admin small" id="admin" hidden>
+    <strong>Demo mode:</strong> no FORM_ENDPOINT is set, so responses are saved only in this browser.
+    <button type="button" id="export">Export responses as CSV</button>
+    <button type="button" id="clear" style="background:#777">Clear</button>
+  </div>
+</main>
+
+<script>
+/* ================== EDIT THIS BLOCK ==================
+   Everything specific to the idea lives here. Keep one audience and one outcome per page. */
+const CONFIG = {
+  pageTitle: "Join the waiting list",
+  eyebrow: "Launching 2027",
+  headline: "A new approach to [problem] for [audience]",
+  promise: "In 2027 we're launching a new approach to [problem] for [audience]. If you want [outcome], join the waiting list and we'll send you the details as soon as it's ready.",
+  privacy: "We'll only email you about this. Unsubscribe any time.",
+  thanks: "We'll be in touch as soon as it's ready, and only about this.",
+  footer: "",
+
+  // Where responses go. Empty string = demo mode (browser only, with CSV export).
+  // For real visitors use a form backend that accepts JSON POSTs (Formspree, Getform, Basin, your own API).
+  FORM_ENDPOINT: "",
+
+  // Name of this page or idea, saved with every response so several lists can be compared.
+  listId: "idea-a",
+
+  questions: [
+    { id: "situation", text: "Which best describes your current situation?",
+      options: ["Just starting", "Doing it myself", "Paying someone for it", "Running a team"], other: true },
+    { id: "outcome", text: "Which outcome do you want most?",
+      options: ["Save time", "Save money", "Earn more", "Get a better result"], other: true },
+    { id: "obstacle", text: "What has held you back or not worked before?",
+      options: ["Too expensive", "Too complicated", "No time", "Tried something that didn't deliver"], other: true },
+    { id: "budget", text: "What budget would you be happy to spend?",
+      options: ["Under $25 a month", "$25–$99 a month", "$100–$499 a month", "$500 or more a month"], other: false },
+    { id: "anything_else", text: "Is there anything else you want us to know?", open: true }
+  ],
+
+  // Optional 6th question, only if raising money. Set to true to show it.
+  askInvestor: false,
+
+  // Optional willingness-to-pay test. null = off. Visitors get a variant at random, or by ?v=a / ?v=b.
+  // The button only ever shows "not available yet". Never add checkout or card fields.
+  priceTest: null
+  /* example:
+  priceTest: { name: "Founding member", detail: "Everything in the first release.",
+               variants: { a: "$29 a month", b: "$49 a month" } }
+  */
+};
+/* ================== END OF EDIT BLOCK ================== */
+
+const $ = id => document.getElementById(id);
+const STORE = "waitlist:" + CONFIG.listId;
+const params = new URLSearchParams(location.search);
+let record = { email: "", situation: "", outcome: "", obstacle: "", budget: "", anything_else: "",
+               investor: "", submitted_at: "", variant: "", list_id: CONFIG.listId, stage: "" };
+
+document.title = CONFIG.pageTitle;
+$("eyebrow").textContent = CONFIG.eyebrow;
+$("headline").textContent = CONFIG.headline;
+$("promise").textContent = CONFIG.promise;
+$("privacy").textContent = CONFIG.privacy;
+$("thanks-text").textContent = CONFIG.thanks;
+$("footer").textContent = CONFIG.footer;
+if (!CONFIG.FORM_ENDPOINT) $("admin").hidden = false;
+
+// Price test
+if (CONFIG.priceTest) {
+  const keys = Object.keys(CONFIG.priceTest.variants);
+  let v = params.get("v");
+  if (!keys.includes(v)) v = sessionStorage.getItem(STORE + ":v") || keys[Math.floor(Math.random() * keys.length)];
+  sessionStorage.setItem(STORE + ":v", v);
+  record.variant = v;
+  $("offer").hidden = false;
+  $("offer-name").textContent = CONFIG.priceTest.name;
+  $("offer-price").textContent = CONFIG.priceTest.variants[v];
+  $("offer-detail").textContent = CONFIG.priceTest.detail || "";
+  $("offer-btn").onclick = () => {
+    $("offer-notice").style.display = "block";
+    send({ ...record, stage: "price_click", submitted_at: new Date().toISOString() });
+    $("email").focus();
+  };
+}
+
+// Build questions
+const qs = [...CONFIG.questions];
+if (CONFIG.askInvestor) qs.push({ id: "investor", text: "Are you an angel investor, and would you like to see the presentation?", options: ["Yes", "No"] });
+const box = $("questions");
+qs.forEach((q, i) => {
+  const fs = document.createElement("fieldset");
+  const lg = document.createElement(q.open ? "label" : "legend");
+  lg.textContent = (i + 1) + ". " + q.text;
+  fs.appendChild(lg);
+  if (q.open) {
+    lg.htmlFor = "q-" + q.id;
+    const ta = document.createElement("textarea");
+    ta.id = "q-" + q.id; ta.name = q.id;
+    fs.appendChild(ta);
+  } else {
+    const opts = q.other ? [...q.options, "Other"] : q.options;
+    opts.forEach(o => {
+      const l = document.createElement("label"); l.className = "opt";
+      const r = document.createElement("input"); r.type = "radio"; r.name = q.id; r.value = o;
+      l.appendChild(r); l.appendChild(document.createTextNode(o));
+      fs.appendChild(l);
+    });
+    if (q.other) {
+      const t = document.createElement("input"); t.type = "text"; t.className = "other-text";
+      t.id = "q-" + q.id + "-other"; t.setAttribute("aria-label", "Other: please say");
+      fs.appendChild(t);
+      fs.addEventListener("change", () => {
+        const sel = fs.querySelector("input[type=radio]:checked");
+        t.style.display = sel && sel.value === "Other" ? "block" : "none";
+      });
+    }
+  }
+  box.appendChild(fs);
+});
+
+function show(id) { document.querySelectorAll(".step").forEach(s => s.classList.toggle("active", s.id === id)); }
+
+async function send(rec) {
+  // Always keep a local copy (useful in demo mode and as a fallback).
+  const rows = JSON.parse(localStorage.getItem(STORE) || "[]");
+  rows.push(rec); localStorage.setItem(STORE, JSON.stringify(rows));
+  if (!CONFIG.FORM_ENDPOINT) return true;
+  try {
+    const r = await fetch(CONFIG.FORM_ENDPOINT, { method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(rec) });
+    return r.ok;
+  } catch (e) { return false; }
+}
+
+$("step-email").addEventListener("submit", async e => {
+  e.preventDefault();
+  const v = $("email").value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { $("email-error").textContent = "Please enter a valid email address."; return; }
+  $("email-error").textContent = "";
+  record.email = v;
+  const btn = e.submitter; if (btn) btn.disabled = true;
+  const ok = await send({ ...record, stage: "email", submitted_at: new Date().toISOString() });
+  if (btn) btn.disabled = false;
+  if (!ok) { $("email-error").textContent = "Something went wrong. Please try again."; return; }
+  show("step-questions");
+});
+
+$("step-questions").addEventListener("submit", async e => {
+  e.preventDefault();
+  for (const q of qs) {
+    if (q.open) { record[q.id] = $("q-" + q.id).value.trim(); continue; }
+    const sel = document.querySelector(`input[name="${q.id}"]:checked`);
+    let val = sel ? sel.value : "";
+    if (val === "Other") { const t = $("q-" + q.id + "-other").value.trim(); val = t ? "Other: " + t : "Other"; }
+    record[q.id] = val;
+  }
+  const missing = qs.filter(q => !q.open && !record[q.id]);
+  if (missing.length) { $("q-error").textContent = "Please answer the multiple-choice questions, or press Skip."; return; }
+  $("q-error").textContent = "";
+  await send({ ...record, stage: "complete", submitted_at: new Date().toISOString() });
+  show("step-thanks");
+});
+$("skip").onclick = () => show("step-thanks");
+
+// Demo-mode export
+const COLS = ["email","situation","outcome","obstacle","budget","anything_else","investor","submitted_at","variant","list_id","stage"];
+$("export").onclick = () => {
+  const rows = JSON.parse(localStorage.getItem(STORE) || "[]");
+  const esc = s => '"' + String(s ?? "").replace(/"/g, '""') + '"';
+  const csv = [COLS.join(","), ...rows.map(r => COLS.map(c => esc(r[c])).join(","))].join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = CONFIG.listId + "-responses.csv"; a.click();
+};
+$("clear").onclick = () => { localStorage.removeItem(STORE); };
+</script>
+</body>
+</html>

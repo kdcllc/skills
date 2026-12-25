@@ -1,0 +1,44 @@
+# Stack: resources/<domain>/data.tf
+#
+# Cross-domain reads. This is the ONLY way one stack sees another stack's
+# resources. Forbidden alternatives: terraform_remote_state, cross-stack module
+# outputs, and upstream IDs hardcoded into tfvars.
+#
+# Every name below comes from module "naming" (declared in main.tf). Because
+# var.resource (the workload) is identical in every domain stack, the naming
+# module renders the upstream stack's names exactly as that stack did — nothing
+# is passed between stacks and nothing is typed by hand.
+#
+# module.naming.resource_group["<upstream domain>"] is correct in BOTH resource
+# group layouts: per-type gives the upstream domain's own RG
+# (rg-acme-webapp-obs-dev); single gives the workload RG (rg-acme-webapp-dev).
+#
+# Only read from a LOWER dependency tier. Delete the blocks this domain does not
+# consume. A stack with no upstream domain has no data.tf.
+
+# single layout only — the workload RG owned by the tier-1 resource-group stack
+# data "azurerm_resource_group" "this" {
+#   name = module.naming.names.resource_group
+# }
+
+# Tier 2 — observability stack
+# data "azurerm_log_analytics_workspace" "this" {
+#   name                = module.naming.names.log_analytics_workspace
+#   resource_group_name = module.naming.resource_group["observability"]
+# }
+
+# Tier 2 — networking stack
+# data "azurerm_virtual_network" "this" {
+#   name                = module.naming.names.virtual_network
+#   resource_group_name = module.naming.resource_group["networking"]
+# }
+
+# Tier 2 — identity stack
+# data "azurerm_user_assigned_identity" "this" {
+#   name                = module.naming.names.user_assigned_identity
+#   resource_group_name = module.naming.resource_group["identity"]
+# }
+
+# If azurerm publishes no data source for a resource type you need, do NOT add
+# terraform_remote_state. Move the dependent resources into the stack that owns
+# that resource instead.

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "stamp": "fixture-foreign-upstream",
+  "revision": 1,
+  "description": "Invalid: reads a domain the stamp does not own (one workload per repository).",
+  "stacks": {
+    "key-vaults": {
+      "tier": 3,
+      "modules": [ { "module": "key_vault" } ],
+      "upstream": ["identity"]
+    }
+  }
+}

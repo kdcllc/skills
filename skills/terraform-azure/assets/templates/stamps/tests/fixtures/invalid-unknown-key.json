@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "stamp": "fixture-unknown-key",
+  "revision": 1,
+  "description": "Invalid: an unknown top-level key (manifests carry no inputs, tfvars or HCL).",
+  "inputs": { "address_space": "10.0.0.0/16" },
+  "stacks": {
+    "networking": {
+      "tier": 2,
+      "modules": [ { "module": "virtual_network" } ],
+      "upstream": []
+    }
+  }
+}

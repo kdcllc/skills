@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "client": "fixture-bad-token",
+  "revision": 1,
+  "description": "Typo in the token order (`envrionment`) must be a hard error",
+  "order": ["abbr", "org", "workload", "envrionment"],
+  "separator": "-",
+  "case": "lower",
+  "environments": { "prod": "prod" },
+  "resource_group_layout": "per-type",
+  "domains": { "networking": "net" }
+}

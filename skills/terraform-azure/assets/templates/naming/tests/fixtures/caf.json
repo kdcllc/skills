@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "client": "fixture-caf",
+  "revision": 1,
+  "description": "Cloud Adoption Framework example shape: rg-webapp-prod-wus-001",
+  "order": ["abbr", "workload", "qualifier", "env", "region", "instance"],
+  "separator": "-",
+  "case": "lower",
+  "environments": { "dev": "dev", "test": "test", "prod": "prod" },
+  "regions": { "westus": "wus", "eastus2": "eus2" },
+  "instance": { "width": 3 },
+  "ignore_violations": ["key_vault_managed_hsm"],
+  "resource_group_layout": "per-type",
+  "domains": { "networking": "net", "storage": "st" },
+  "state_key": { "prefix": "tfstate", "order": ["workload", "domain", "env", "region"], "separator": "." }
+}

@@ -1,0 +1,65 @@
+# Stack: resources/<domain>/main.tf
+#
+# ONE DOMAIN PER STACK. Every module block below must belong to the same
+# domain-catalog row. If a resource belongs to another domain it goes in that
+# domain's stack and is read here through data.tf — never added to this file.
+#
+# NAMES COME FROM modules/naming, NEVER FROM STRING INTERPOLATION. The naming
+# module is instantiated once per stack with the same four inputs every stack
+# declares, so every stack renders identical names — including the names of
+# resources other stacks own (data.tf).
+#
+# Resource group layout (stack-decision.md: resource_group_layout):
+#   per-type (default) — this stack OWNS its resource group: keep the
+#                        `resource_group` module. module.naming.resource_group
+#                        returns this domain's RG (rg-acme-webapp-net-dev).
+#   single             — the tier-1 resource-group stack owns the RG. Delete the
+#                        `resource_group` module, uncomment the
+#                        azurerm_resource_group data block in data.tf, and use
+#                        data.azurerm_resource_group.this.name below.
+#
+# Example below is the `networking` domain. Replace the module blocks with the
+# modules for the domain this stack owns; keep module "naming" first.
+
+module "naming" {
+  source = "../../modules/naming"
+
+  organization_name = var.organization_name
+  resource          = var.resource
+  environment       = var.environment
+  location          = var.location
+
+  # Several resources of one type in this stack: list the qualifiers per type.
+  qualifiers = {
+    subnet = ["app"]
+  }
+
+  # Per-WORKLOAD override of the convention's default layout. Set it identically
+  # in every stack of the workload, or leave it out to use the convention.
+  # resource_group_layout = "single"
+}
+
+module "resource_group" {
+  source = "../../modules/resource_group"
+
+  name     = module.naming.resource_group["networking"] # this stack's domain
+  location = var.location
+  tags     = var.tags
+}
+
+module "virtual_network" {
+  source = "../../modules/virtual_network"
+
+  name                = module.naming.names.virtual_network
+  location            = var.location
+  resource_group_name = module.resource_group.resource_group.name
+  tags                = var.tags
+}
+
+module "subnet_app" {
+  source = "../../modules/subnet"
+
+  name                 = module.naming.qualified.subnet["app"]
+  resource_group_name  = module.resource_group.resource_group.name
+  virtual_network_name = module.virtual_network.name
+}

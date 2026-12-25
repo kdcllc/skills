@@ -1,0 +1,23 @@
+{
+  "name": "kdcllc-skills",
+  "description": "agent-kit: orchestrator, worker and evaluator agents with evaluator gates for Claude Code, Cursor, Copilot and Codex; plus Azure/Terraform, RBAC, orchestration and design skills. Adoption help: https://kingdavidconsulting.com/agent-kit",
+  "version": "1.0.111",
+  "author": {
+    "name": "kdcllc",
+    "email": "info@kingdavidconsulting.com"
+  },
+  "homepage": "https://github.com/kdcllc/skills",
+  "repository": "https://github.com/kdcllc/skills",
+  "license": "MIT",
+  "keywords": [
+    "agent-skills",
+    "skills",
+    "agent-kit",
+    "orchestration",
+    "azure",
+    "terraform"
+  ],
+  "icon": "./assets/icon.png",
+  "privacyPolicyUrl": "https://github.com/kdcllc/skills/blob/master/PRIVACY.md",
+  "supportUrl": "https://github.com/kdcllc/skills/blob/master/SUPPORT.md"
+}
