@@ -163,7 +163,7 @@ When a format is active, the driver prints a normalized line immediately after e
 usage: input=<n> output=<n> cache_read=<n|n/a> cache_write=<n|n/a> cost_usd=<x|n/a> format=<f>
 ```
 
-Unparseable output yields `usage: unavailable (no envelope)`. Set **`LOOP_USAGE_LOG`** to a file path to append the `usage:` line prefixed with an ISO timestamp, slot id, and story id (`<ISO> slot=<s> story=<story> usage: …`) after each reap; default unset — no new tracked file.
+Unparseable output yields `usage: unavailable (no envelope)`; Claude Code error envelopes without a `.result` (any `error_*` subtype) that still carry `usage` or `total_cost_usd` are not unparseable, so their usage and cost are decoded and counted toward the `usage:` line and the run and story budgets, and any `error_*` subtype other than the spend-limit stop prints `!!! slot <s>: result subtype <value>` on stderr. Set **`LOOP_USAGE_LOG`** to a file path to append the `usage:` line prefixed with an ISO timestamp, slot id, and story id (`<ISO> slot=<s> story=<story> usage: …`) after each reap; default unset — no new tracked file.
 
 **`jq`:** decoding the CLI's `result` string requires `jq` on PATH. When `jq` is missing, the driver prints `usage: unavailable (jq not on PATH)` once at startup and forces `none` for that run — the loop never breaks. Per-harness flag details and verification dates are in [`harness-matrix.md`](../../../skills/agent-kit/reference/harness-matrix.md) § Token usage exposure.
 
@@ -223,6 +223,8 @@ All six knobs default **off** (unset). Budget enforcement **fails open** when th
 | **`LOOP_STORY_BUDGET_USD`** | Positive decimal **USD** ceiling per story (same block + escalation semantics as story token budget). |
 | **`LOOP_ITER_BUDGET_USD`** | Positive decimal **USD** passed to Claude Code as **`--max-budget-usd`** on each dispatch (**`claude`** / **`claude-stream`** formats only). |
 
+When `LOOP_ITER_TIMEOUT` and/or `LOOP_ITER_BUDGET_USD` is active, the dispatched prompt ends with a blank line and a notice: `This iteration stops at <limits>. Keep <outbox>/attempt.md current as you work, so a stop leaves an accurate record.` `<limits>` names only the active limits: `a wall-clock limit of <N>s`, `a spend limit of USD <X>`, or both joined by `and` (wall clock first). The spend limit appears only for `claude` / `claude-stream` formats, when `--max-budget-usd` is spliced into the command. A Claude Code result envelope with subtype `error_max_budget_usd` records the outcome `capped` (stderr: `!!! slot <s>: iteration stopped at LOOP_ITER_BUDGET_USD — capped`); the driver handles it like `timeout` (breaker not rate-limited, dossier, backlog), `timeout` wins when both apply, and `capped` is not a quarantine reason.
+
 At startup (not in `--lint` mode), the driver may print budget notices on **stderr**: `note: LOOP_ITER_BUDGET_USD ignored for usage format <f> (Claude Code only)`; `note: LOOP_RUN_BUDGET_USD has no effect …` and `note: LOOP_STORY_BUDGET_USD has no effect for usage format <f> (no cost reported)` when the resolved usage format cannot supply cost.
 
 ### `LOOP_TAMPER_CHECK`
@@ -249,7 +251,7 @@ Optional **`LOOP_TEST_PATTERNS`** — comma-separated bash `case` patterns again
 
 Each reaped or killed slot appends one JSON line with: `schema`, `run_id`, `ts_start`, `ts_end`, `slot`, `story`, `attempt`, `format`, `model`, `exit_status`, `outcome`, `rate_limited`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `cache_read_tokens`, `cache_write_tokens`, `cost_usd`, `cost_source`, `diff_files`, `diff_lines`, `tamper`, `tamper_reasons`.
 
-**Outcomes** recorded in the ledger and run summary: `passed`, `failed`, `blocked`, `mismatch`, `abnormal`, `subset`, `tamper`, `timeout`, `protected`, `nonff`, `killed`.
+**Outcomes** recorded in the ledger and run summary: `passed`, `failed`, `blocked`, `mismatch`, `abnormal`, `subset`, `tamper`, `timeout`, `protected`, `nonff`, `killed`, `capped` (Claude Code stopped the iteration at its spend limit; handled like `timeout`).
 
 After **≥ 1** reap or kill, the driver prints a **stderr run summary** on exit (outcome counts plus run token/cost totals when seen) — **never** in `--lint` mode.
 

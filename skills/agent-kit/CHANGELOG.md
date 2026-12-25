@@ -6,6 +6,12 @@ The kit version is `metadata.version` in [SKILL.md](SKILL.md); the emitter write
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-25
+
+### Added
+
+- **Limit notice and `capped` outcome in the loop** — when `LOOP_ITER_TIMEOUT` or `LOOP_ITER_BUDGET_USD` (Claude Code `--max-budget-usd`) is active, the dispatched prompt now states the limits and asks the slot to keep `attempt.md` current. A spend-limit stop (result subtype `error_max_budget_usd`) is recorded as ledger outcome `capped`, counted as `capped: N` in the run summary, and handled like `timeout`; it is not a quarantine reason. Usage and cost from Claude Code `error_*` result envelopes without `.result` now count toward the `usage:` line and the run and story budgets.
+
 ## [2.8.0] - 2026-12-22
 
 ### Security

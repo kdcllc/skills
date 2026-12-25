@@ -32,6 +32,11 @@
 #          iteration Claude Code --max-budget-usd (claude/claude-stream formats). All budget knobs
 #          fail open when the CLI reports no usage/cost. Run budget stops claiming new
 #          stories (exit 1 when eligible work remains); a drained backlog still exits 0.
+#          Claude Code stopping an iteration on LOOP_ITER_BUDGET_USD (result subtype
+#          error_max_budget_usd) is the ledger outcome `capped`: handled exactly like
+#          `timeout` (timeout wins; not a quarantine reason), counted as `capped: N`.
+# NOTICE:  With LOOP_ITER_TIMEOUT and/or LOOP_ITER_BUDGET_USD active, the dispatched prompt ends
+#          with one sentence naming the limit(s) and asking the slot to keep attempt.md current.
 # LEDGER:  LOOP_LEDGER default on -> $PWD/_memory/loop/ledger.jsonl (absolute, one JSON line
 #          per reaped/killed slot); set LOOP_LEDGER=off to disable. After >=1 reap/kill, a run
 #          summary prints to stderr on exit (not in --lint mode). Token totals: claude/claude-stream/cursor =
@@ -513,8 +518,8 @@ _loop_st_reaps=()
 _loop_st_last_outcome=()
 _bl_warned_invalid=""
 _loop_story_idx=0
-_loop_outcome_names=(passed failed blocked mismatch abnormal subset tamper timeout protected nonff killed)
-_loop_outcome_counts=(0 0 0 0 0 0 0 0 0 0 0)
+_loop_outcome_names=(passed failed blocked mismatch abnormal subset tamper timeout protected nonff killed capped)
+_loop_outcome_counts=(0 0 0 0 0 0 0 0 0 0 0 0)
 _loop_reap_diff_files=0
 _loop_reap_diff_lines=0
 
@@ -986,6 +991,27 @@ _loop_dossier_record_if_needed() {
   fi
 }
 
+# _loop_limit_notice <outbox> -- the limit notice appended to the dispatched
+# prompt: prints nothing unless a wall-clock limit (LOOP_ITER_TIMEOUT) or a
+# spend limit (LOOP_ITER_BUDGET_USD spliced into LOOP_CLI as --max-budget-usd)
+# is active.
+_loop_limit_notice() {
+  local outbox="$1" limits=""
+  if (( _loop_iter_timeout > 0 )); then
+    limits=" a wall-clock limit of ${_loop_iter_timeout}s"
+  fi
+  if [[ -n "${LOOP_ITER_BUDGET_USD:-}" && "$LOOP_CLI" == *"--max-budget-usd"* ]]; then
+    if [[ -n "$limits" ]]; then
+      limits="${limits} and"
+    fi
+    limits="${limits} a spend limit of USD ${LOOP_ITER_BUDGET_USD}"
+  fi
+  if [[ -z "$limits" ]]; then
+    return 0
+  fi
+  printf '\n\nThis iteration stops at%s. Keep %s/attempt.md current as you work, so a stop leaves an accurate record.' "$limits" "$outbox"
+}
+
 _loop_dossier_inject_block() {
   local story="$1" path content
   if (( _loop_dossier_enabled == 0 )); then
@@ -1182,10 +1208,14 @@ _loop_decode_slot_output() {
       fi
       decoded="$(jq -r '.result // empty' <<< "$envelope" 2>/dev/null)" || decoded=""
       if [[ -z "$decoded" ]]; then
-        _loop_usage_line="usage: unavailable (no envelope)"
-        return 0
+        # Error envelopes (error_max_budget_usd, ...) carry no .result but may carry usage/cost.
+        if [[ "$(jq -r 'if (has("usage") or has("total_cost_usd")) then "y" else "n" end' <<< "$envelope" 2>/dev/null)" != "y" ]]; then
+          _loop_usage_line="usage: unavailable (no envelope)"
+          return 0
+        fi
+      else
+        _loop_decoded_output="$decoded"
       fi
-      _loop_decoded_output="$decoded"
       inp="$(_loop_json_field "$envelope" input_tokens 2>/dev/null)" || inp=""
       out="$(_loop_json_field "$envelope" output_tokens 2>/dev/null)" || out=""
       cr="$(_loop_json_field "$envelope" cache_read_input_tokens 2>/dev/null)" || cr=""
@@ -2703,6 +2733,7 @@ _loop_fill_slot() {
   p="${p//%%STORY_ID%%/$SELECTED_ID}"
   p="${p//%%OUTBOX_DIR%%/$outbox_dir}"
   p="${p}$(_loop_dossier_inject_block "$SELECTED_ID")"
+  p="${p}$(_loop_limit_notice "$outbox_dir")"
 
   # Dispatch-prompt capture (D5/STORY-012, addendum 1 §7.2 durable
   # evidence): the EXACT dispatched prompt, written after both
@@ -2767,6 +2798,7 @@ _loop_reap_slot() {
   local outbox_dir="${slot_outbox[s]}"
 
   _loop_reap_timeout=0
+  _loop_reap_capped=0
   _loop_tamper_status=none
   _loop_tamper_reasons=""
 
@@ -2823,6 +2855,21 @@ _loop_reap_slot() {
       echo "!!! slot $s: iteration exceeded LOOP_ITER_TIMEOUT=${_loop_iter_timeout}s — interrupted" >&2
     fi
   fi
+  if [[ "$usage_format_resolved" == "claude" || "$usage_format_resolved" == "claude-stream" ]]; then
+    local _loop_envl _loop_subtype
+    _loop_envl="$(_loop_last_json_line "$raw" '"type":"result"')"
+    if [[ -n "$_loop_envl" ]]; then
+      _loop_subtype="$(jq -r '.subtype // empty' <<< "$_loop_envl" 2>/dev/null)" || _loop_subtype=""
+      if [[ "$_loop_subtype" == "error_max_budget_usd" ]]; then
+        _loop_reap_capped=1
+        if (( _loop_reap_timeout == 0 )); then
+          echo "!!! slot $s: iteration stopped at LOOP_ITER_BUDGET_USD — capped" >&2
+        fi
+      elif [[ "$_loop_subtype" == error_* ]]; then
+        echo "!!! slot $s: result subtype $_loop_subtype" >&2
+      fi
+    fi
+  fi
   _loop_usage_accumulate "$story"
   _loop_run_activity=$(( _loop_run_activity + 1 ))
   if (( _loop_any_budget_knob == 1 )); then
@@ -2837,7 +2884,7 @@ _loop_reap_slot() {
         ;;
     esac
   fi
-  if (( _loop_reap_timeout == 1 )); then
+  if (( _loop_reap_timeout == 1 || _loop_reap_capped == 1 )); then
     breaker_record "$STATE_FILE" 0 "$(date +%s)" "${slot_model[s]:-}" "${slot_epoch[s]:-}"
   else
     breaker_record "$STATE_FILE" "$detected" "$(date +%s)" "${slot_model[s]:-}" "${slot_epoch[s]:-}"
@@ -3066,7 +3113,7 @@ _loop_reap_slot() {
   # counter — the breaker owns recovery for it instead. Non-rate-limited no-commit
   # passes increment no_progress exactly as before.
   if [[ "$head_after" == "$head_before" ]]; then
-    if (( detected == 1 )) && (( _loop_reap_timeout == 0 )); then
+    if (( detected == 1 )) && (( _loop_reap_timeout == 0 )) && (( _loop_reap_capped == 0 )); then
       echo "rate-limited pass — CB1 exempt (breaker owns it)"
     else
       slot_no_progress[s]=$(( slot_no_progress[s] + 1 ))
@@ -3188,6 +3235,8 @@ _loop_reap_slot() {
 
   if (( _loop_reap_timeout == 1 )); then
     final_outcome="timeout"
+  elif (( _loop_reap_capped == 1 )); then
+    final_outcome="capped"
   elif [[ "$_loop_tamper_status" == "fail" ]]; then
     final_outcome="tamper"
   elif (( mismatch == 1 )); then
