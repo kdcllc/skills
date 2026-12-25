@@ -91,6 +91,9 @@ Open **Customize** in the sidebar, choose **From GitHub Repository**, paste `htt
 | [youtube-download](skills/youtube-download/) | Media | Download YouTube video or audio, metadata, and English transcripts via yt-dlp; Copilot CLI extension with webview UI. | `npx skills add kdcllc/skills --skill youtube-download` |
 | [mp3-normalize](skills/mp3-normalize/) | Media | Lossless MP3 loudness normalization with mp3gain; Copilot CLI extension with webview UI. | `npx skills add kdcllc/skills --skill mp3-normalize` |
 | [ollama-local-setup](skills/ollama-local-setup/) | Local AI | You want local Ollama models sized to your NVIDIA GPU for coding agents and chat (Page Assist), a model cleanup, or a fix for a broken Ollama setup | `npx skills add kdcllc/skills --skill ollama-local-setup` |
+| [business-idea-waitlist](skills/business-idea-waitlist/) | Business | Pick a business idea that fits you, write a dated plan, test demand with a waiting list before building, price the offer, and decide whether to keep going. | `npx skills add kdcllc/skills --skill business-idea-waitlist` |
+| [go-to-market-laps](skills/go-to-market-laps/) | Business | Turn an offer with early proof into weekly LAPS (Leads, Appointments, Presentations, Sales) targets, a content calendar, a sales script and a scoreboard. | `npx skills add kdcllc/skills --skill go-to-market-laps` |
+| [busy-people-outreach](skills/busy-people-outreach/) | Business | Draft short, specific messages to busy people or your own network, check each draft, and track replies. | `npx skills add kdcllc/skills --skill busy-people-outreach` |
 
 The four Azure Terraform skills link to each other, so install them together:
 
@@ -101,6 +104,8 @@ npx skills add kdcllc/skills --skill terraform-azure terraform-azure-modules ter
 In Claude Code or Copilot CLI, `/plugin install kdcllc-azure@kdcllc` installs these four plus `azure-rbac-least-privilege`. Operator guides ship inside the skill: [using-the-pack.md](skills/terraform-azure/references/using-the-pack.md) and [deep-dive.md](skills/terraform-azure/references/deep-dive.md).
 
 In Claude Code or Copilot CLI, `/plugin install kdcllc-local-ai@kdcllc` installs `ollama-local-setup`.
+
+In Claude Code or Copilot CLI, `/plugin install kdcllc-business@kdcllc` installs `business-idea-waitlist`, `go-to-market-laps` and `busy-people-outreach`.
 
 `agent-kit` (the AI Orchestration Kit, formerly the private `setup` skill) has its own [README](skills/agent-kit/README.md) and a developer guide under [docs/agent-kit/guide/](docs/agent-kit/guide/README.md). Upgrading from `setup`? Follow the 1.0.0 upgrade notes in its [CHANGELOG](skills/agent-kit/CHANGELOG.md).
 

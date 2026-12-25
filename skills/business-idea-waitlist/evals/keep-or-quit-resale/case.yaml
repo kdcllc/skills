@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: keep-or-quit-resale
+expected_outcome: |
+  A calm, dated check-in that assesses the evidence for the resale business, recommends keeping it by default because the podcast idea is untested, suggests a cheap side test of the podcast idea, advises against quitting the job yet with concrete conditions, explores why they're bored, and sets a next check-in date, saved as a file.

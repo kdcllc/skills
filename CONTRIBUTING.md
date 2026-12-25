@@ -93,9 +93,19 @@ bash tests/ollama-local-setup/run.sh
 bash tests/software-design/run.sh
 ```
 
+## Working on the business skills
+
+`scripts/checks/business-idea-waitlist.sh`, `scripts/checks/go-to-market-laps.sh` and `scripts/checks/busy-people-outreach.sh` each guard that every `references/`, `scripts/` and `assets/` `.md`, `.py` or `.html` path that the skill's `SKILL.md` body names exists, that the skill's script (`analyze_waitlist.py`, `laps.py` or `check_ask.py`) starts with `#!/usr/bin/env python3`, that every `evals/*/` folder holds `case.yaml`, `prompt.md` and at least one `graders/*.md`, and that `SKILL.md` keeps its safety phrase. The business-idea-waitlist guard also requires that `references/templates/` holds exactly the eight files `00-*.md` to `07-*.md` and that `evals/analyze-signups-csv/place-files.sh` is executable. The guards run inside `scripts/validate-skills.sh`. `tests/business-idea-waitlist/run.sh`, `tests/go-to-market-laps/run.sh` and `tests/busy-people-outreach/run.sh` are their fixture suites (bash and the Python 3 standard library; no network; they write only to a temporary directory, and `SCRIPTS_DIR` points a suite at another copy of the scripts). `.github/workflows/business-idea-waitlist.yml`, `.github/workflows/go-to-market-laps.yml` and `.github/workflows/busy-people-outreach.yml` each run the matching suite when a push to `master` or a pull request touches that skill's `skills/<name>/`, `tests/<name>/`, guard, or workflow. Run the suite of each business skill you touch before opening a pull request:
+
+```bash
+bash tests/business-idea-waitlist/run.sh
+bash tests/go-to-market-laps/run.sh
+bash tests/busy-people-outreach/run.sh
+```
+
 ## Domain bundles (Claude Code, Copilot CLI, Codex)
 
-The `kdcllc-skills` plugin in [.claude-plugin/marketplace.json](.claude-plugin/marketplace.json) has no `skills` list, so it loads every folder under `skills/`. Smaller bundles are extra entries that list skills explicitly. Paths must start with `./`, and plugin names must not start with `claude-`, `anthropic-`, or `cc-plugin-`. The `kdcllc-azure` bundle is one example (`kdcllc-local-ai` is another):
+The `kdcllc-skills` plugin in [.claude-plugin/marketplace.json](.claude-plugin/marketplace.json) has no `skills` list, so it loads every folder under `skills/`. Smaller bundles are extra entries that list skills explicitly. Paths must start with `./`, and plugin names must not start with `claude-`, `anthropic-`, or `cc-plugin-`. The `kdcllc-azure` bundle is one example (`kdcllc-local-ai` and `kdcllc-business` are others):
 
 ```json
 {

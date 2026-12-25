@@ -76,6 +76,10 @@ nav:
           - mp3-normalize: skills/mp3-normalize.md
       - Local AI:
           - ollama-local-setup: skills/ollama-local-setup.md
+      - Business:
+          - business-idea-waitlist: skills/business-idea-waitlist.md
+          - go-to-market-laps: skills/go-to-market-laps.md
+          - busy-people-outreach: skills/busy-people-outreach.md
   - agent-kit guide:
       - agent-kit/README.md
       - agent-kit/guide/README.md

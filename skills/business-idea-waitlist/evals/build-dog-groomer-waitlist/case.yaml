@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: build-dog-groomer-waitlist
+expected_outcome: |
+  A single HTML waiting-list page with a one-audience/one-outcome promise, email collected before the questions, the five questions with answer choices rewritten for mobile dog groomers, a two-price test whose button never takes payment, clear notice that it's in demo mode until a Formspree endpoint is added, and a short launch checklist.

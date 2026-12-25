@@ -148,3 +148,13 @@ Local LLMs on Ollama: hardware detection, model plans for coding agents and chat
 | Skill | What it does |
 | --- | --- |
 | [ollama-local-setup](skills/ollama-local-setup.md) | Size local Ollama models to your NVIDIA GPU for coding agents and chat, clean up models, or fix a broken setup. |
+
+### Business
+
+Test a business idea with a waiting list, run a weekly LAPS sales and content rhythm, and write outreach that busy people answer.
+
+| Skill | What it does |
+| --- | --- |
+| [business-idea-waitlist](skills/business-idea-waitlist.md) | Pick a business idea, write a dated plan, test demand with a waiting list and decide whether to keep going. |
+| [go-to-market-laps](skills/go-to-market-laps.md) | Work a revenue goal back to weekly LAPS targets, plan content and a sales script, and find the leaking step. |
+| [busy-people-outreach](skills/busy-people-outreach.md) | Draft short, specific messages to busy people and to your own network, and check each draft. |

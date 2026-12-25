@@ -1,0 +1,32 @@
+name: busy-people-outreach
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'skills/busy-people-outreach/**'
+      - 'tests/busy-people-outreach/**'
+      - 'scripts/checks/busy-people-outreach.sh'
+      - '.github/workflows/busy-people-outreach.yml'
+  pull_request:
+    paths:
+      - 'skills/busy-people-outreach/**'
+      - 'tests/busy-people-outreach/**'
+      - 'scripts/checks/busy-people-outreach.sh'
+      - '.github/workflows/busy-people-outreach.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: python version
+        run: python3 --version
+
+      - name: busy-people-outreach test suite
+        run: bash tests/busy-people-outreach/run.sh

@@ -1,0 +1,32 @@
+name: business-idea-waitlist
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'skills/business-idea-waitlist/**'
+      - 'tests/business-idea-waitlist/**'
+      - 'scripts/checks/business-idea-waitlist.sh'
+      - '.github/workflows/business-idea-waitlist.yml'
+  pull_request:
+    paths:
+      - 'skills/business-idea-waitlist/**'
+      - 'tests/business-idea-waitlist/**'
+      - 'scripts/checks/business-idea-waitlist.sh'
+      - '.github/workflows/business-idea-waitlist.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: python version
+        run: python3 --version
+
+      - name: business-idea-waitlist test suite
+        run: bash tests/business-idea-waitlist/run.sh

@@ -46,6 +46,11 @@
       "title": "Local AI",
       "description": "Local LLMs on Ollama: hardware detection, model plans for coding agents and chat, server tuning, cleanup and diagnosis.",
       "skills": ["ollama-local-setup"]
+    },
+    {
+      "title": "Business",
+      "description": "Test a business idea with a waiting list, run a weekly LAPS sales and content rhythm, and write outreach that busy people answer.",
+      "skills": ["business-idea-waitlist", "go-to-market-laps", "busy-people-outreach"]
     }
   ]
 }
