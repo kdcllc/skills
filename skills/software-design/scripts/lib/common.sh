@@ -110,12 +110,39 @@ sd_emit_notice() {
   fi
 }
 
+# awk source shared by both normalizers: knip_sort("c, a, b") -> "a, b, c" (string order under C).
+SD_AWK_KNIP='
+    function knip_sort(s,    a, n, i, j, v, out) {
+      n = split(s, a, /, */)
+      for (i = 2; i <= n; i++) {
+        v = a[i]
+        for (j = i - 1; j > 0 && (a[j] "") > (v ""); j--) a[j + 1] = a[j]
+        a[j + 1] = v
+      }
+      out = a[1]
+      for (i = 2; i <= n; i++) out = out ", " a[i]
+      return out
+    }'
+
+# sd_baseline_normalize: stdin baseline lines `tool|rule|path|message` -> the same lines with the
+# name list of every knip-* rule sorted (older baselines kept knip's own order), sorted and unique.
+sd_baseline_normalize() {
+  LC_ALL=C awk -F'|' "$SD_AWK_KNIP"'
+    NF >= 4 && index($2, "knip-") == 1 {
+      head = $1 "|" $2 "|" $3 "|"
+      print head knip_sort(substr($0, length(head) + 1))
+      next
+    }
+    { print }' | LC_ALL=C sort -u
+}
+
 # sd_fingerprint_normalize TOOL: stdin `path:line rule message` lines -> section 7 lines
 # `tool|rule|path|normalized-message`, sorted and unique. Line numbers are dropped and message
-# whitespace is collapsed to single spaces.
+# whitespace is collapsed to single spaces. For rules starting `knip-` (keyed on the rule, not on
+# TOOL) the comma-separated name list is sorted.
 sd_fingerprint_normalize() {
   local tool="$1"
-  LC_ALL=C awk -v tool="$tool" '
+  LC_ALL=C awk -v tool="$tool" "$SD_AWK_KNIP"'
     {
       if (!match($0, /:[0-9]+ /)) next
       path = substr($0, 1, RSTART - 1)
@@ -125,6 +152,7 @@ sd_fingerprint_normalize() {
       i = index(rest, " ")
       if (i > 0) { rule = substr(rest, 1, i - 1); msg = substr(rest, i + 1) }
       gsub(/[ \t]+/, " ", msg); sub(/^ /, "", msg); sub(/ $/, "", msg)
+      if (index(rule, "knip-") == 1) msg = knip_sort(msg)
       print tool "|" rule "|" path "|" msg
     }' | LC_ALL=C sort -u
 }

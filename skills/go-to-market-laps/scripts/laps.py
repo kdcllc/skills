@@ -43,6 +43,10 @@ def monday(d):
     return d - timedelta(days=d.weekday())
 
 
+def table_row(cells):
+    return "| " + " | ".join(cells) + " |"
+
+
 def cmd_plan(a):
     if a.sales is None and (a.goal is None or a.price is None):
         sys.exit("plan: give --sales, or both --goal and --price")
@@ -64,7 +68,8 @@ def cmd_plan(a):
     print(f"- presentation → sale: {a.pres_to_sale:.0%}\n")
     print("| Per week | Leads | Appointments | Presentations | Sales |")
     print("|---|---|---|---|---|")
-    print(f"| Target | {wk['leads']} | {wk['appointments']} | {wk['presentations']} | {wk['sales']} |")
+    targets = [wk[s] for s in STAGES]
+    print(table_row(["Target"] + [str(n) for n in targets]))
     print(f"\nRounded up, so the weekly targets add up to at least the goal. Unrounded: "
           f"{leads:.1f} / {appts:.1f} / {pres:.1f} / {per_week_sales:.2f}.\n")
     if a.start:
@@ -73,7 +78,8 @@ def cmd_plan(a):
         print("|---|---|---|---|---|---|")
         for i in range(a.weeks):
             d = s + timedelta(weeks=i)
-            print(f"| {d:%a %b %-d, %Y} | /{wk['leads']} | /{wk['appointments']} | /{wk['presentations']} | /{wk['sales']} | |")
+            # The trailing " |" is the empty Revenue column.
+            print(table_row([f"{d:%a %b %-d, %Y}"] + [f"/{n}" for n in targets]) + " |")
     if wk["leads"] > 200:
         print("\n> That's a lot of leads a week. Check the price, the conversion assumptions or the time frame before committing.")
 

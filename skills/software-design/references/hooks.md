@@ -59,6 +59,37 @@ guarded (`[ -f "$g" ] || exit 0`) so a fresh clone without the skill path stays 
   `{push_files}` to committed-not-pushed files; `glob` limits which files reach the template;
   `stage_fixed: true` re-stages files a command changed and works only on `pre-commit`.
 
+## Node in hook environments
+
+GUI Git clients (VS Code and others) often start hooks without the shell init, so a Node installed
+by nvm, fnm or volta is not on `PATH`. When `node` is missing, the TypeScript adapter and
+`preflight.sh` try these in order and change only their own `PATH`; probe failures are silent:
+
+1. nvm: sources `$NVM_DIR/nvm.sh` (default `~/.nvm`), then `nvm use default` if needed.
+2. fnm: `fnm` on `PATH`, else `~/.local/share/fnm/fnm` or `~/.fnm/fnm`, then `fnm env`.
+3. volta: adds `$VOLTA_HOME/bin` (default `~/.volta/bin`).
+
+If `node` is still missing, the gate prints this skip reason and leaves the baseline untouched:
+
+```text
+software-design: skipped typescript: node not found in the hook environment (PATH has no node; nvm/fnm/volta not found) — see references/hooks.md
+```
+
+Under an agent harness a skip alone exits 0. Under `--harness git` a skip exits 1 (2 when violations
+are also present); lefthook stops the commit or push either way. For another install method (asdf, mise, a custom prefix), override the command
+in `lefthook-local.yml`, which lefthook merges over `lefthook.yml`. Add that file to `.gitignore`
+yourself; neither lefthook nor `install.sh` does:
+
+```yaml
+pre-push:
+  commands:
+    software-design:
+      run: export PATH="/path/to/node/bin:$PATH"; g=".agents/skills/software-design/scripts/gate"; [ -f "$g" ] || exit 0; exec "$g" --scope full --harness git
+```
+
+Use your Node bin directory and the gate path from your `lefthook.yml`. Do the same for
+`pre-commit` with the strict profile (keep its `--scope file` arguments).
+
 ## Double runs
 
 A repo with both Claude and Copilot hooks may run the gate twice per change: Copilot reads

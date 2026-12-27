@@ -213,7 +213,7 @@ sd_python__run_importlinter() {
 }
 
 sd_python__run_vulture() { # full scope only; optional tool
-  local files out
+  local files out rc
   files="$(sd_python__list)"
   [ -n "$files" ] || return 0
   sd_python__need vulture || return 1
@@ -222,8 +222,11 @@ sd_python__run_vulture() { # full scope only; optional tool
 $files
 EOF
   if sd_python__cfg vulture; then out="$(vulture "$@" 2>/dev/null)"; else out="$(vulture --min-confidence 80 "$@" 2>/dev/null)"; fi
+  rc=$?
   printf '%s\n' "$out" | sd_python__conv_vulture | grep . && return 2
-  return 0
+  case "$rc" in 0 | 3) return 0 ;; esac
+  echo "vulture failed (exit $rc)" >&2
+  return 1
 }
 
 # Test files that import a changed module (approximate: matches the module's last name segment).
@@ -380,25 +383,45 @@ EOF
 }
 sd_python_check_full() { sd_python__check full; }
 
-# Whole repo: section 7 fingerprints. ruff / pyright (or mypy) / import-linter / vulture, each
-# normalized by sd_fingerprint_normalize. Tools that are optional and absent are skipped.
-sd_python_fingerprints() {
-  local ttool
-  sd_python__need_core || return 1
-  ttool="$(sd_python__types_tool)"
-  # Pipelines lose return codes, so report a missing optional tool up front (infra, contract section 3).
-  if sd_python__cfg importlinter; then sd_python__need lint-imports || return 1; fi
-  if [ -n "$(sd_python__list | head -n 1)" ]; then sd_python__need vulture || return 1; fi
-  {
-    if sd_python__cfg flake8 && ! sd_python__cfg ruff && sd_python__have flake8; then
-      sd_python__run_flake8 . | sd_fingerprint_normalize flake8
+# TOOL BINARY CMD...: run one tool, append its normalized fingerprints to $dir/all, set `ran`, or
+# print the section 6 skip line. `dir` and `ran` are locals of sd_python_fingerprints.
+sd_python__fp() {
+  local tool="$1" bin="$2" rc why=""
+  shift 2
+  if ! sd_python__have python3; then why="python3 not found"
+  elif ! sd_python__have "$bin"; then why="$bin not found"
+  else
+    "$@" >"$dir/lines" 2>"$dir/err"
+    rc=$?
+    if [ "$rc" = 1 ] || { [ "$rc" = 2 ] && ! grep -q . "$dir/lines"; }; then
+      why="$(awk 'NF { l = $0 } END { print l }' "$dir/err")"
+      [ -n "$why" ] || why="$tool failed without diagnostics"
     else
-      sd_python__run_ruff | sd_fingerprint_normalize ruff
+      ran=1
+      sd_fingerprint_normalize "$tool" <"$dir/lines" >>"$dir/all"
     fi
-    sd_python__run_types | sd_fingerprint_normalize "$ttool"
-    sd_python__run_importlinter | sd_fingerprint_normalize import-linter
-    sd_python__run_vulture | sd_fingerprint_normalize vulture
-  } | LC_ALL=C sort -u
+  fi
+  [ -z "$why" ] || echo "software-design: skipped-tool $tool: $why" >&2
+}
+
+# Whole repo: section 7 fingerprints. ruff / pyright (or mypy) / import-linter / vulture, each
+# normalized by sd_fingerprint_normalize. A tool that cannot run is reported, never counted as clean.
+sd_python_fingerprints() {
+  local ttool dir ran=0
+  ttool="$(sd_python__types_tool)"
+  dir="$(mktemp -d "${TMPDIR:-/tmp}/sd-py.XXXXXX")" || return 1
+  : >"$dir/all"
+  if sd_python__cfg flake8 && ! sd_python__cfg ruff && sd_python__have flake8; then
+    sd_python__fp flake8 flake8 sd_python__run_flake8 .
+  else
+    sd_python__fp ruff ruff sd_python__run_ruff
+  fi
+  sd_python__fp "$ttool" "$ttool" sd_python__run_types
+  if sd_python__cfg importlinter; then sd_python__fp import-linter lint-imports sd_python__run_importlinter; fi
+  if [ -n "$(sd_python__list | head -n 1)" ]; then sd_python__fp vulture vulture sd_python__run_vulture; fi
+  LC_ALL=C sort -u "$dir/all"
+  rm -rf "$dir"
+  [ "$ran" = 1 ] || return 1
   return 0
 }
 

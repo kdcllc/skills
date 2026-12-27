@@ -45,6 +45,14 @@ sd__example_check_full() { sd__example_run full; }       # whole repo
 
 sd__example_fingerprints() {
   # Whole repo: one section 7 fingerprint line per violation (tool|rule|path|message).
+  # Skip contract (section 6): a tool that could not run is never reported as zero violations. Print
+  # `software-design: skipped-tool <tool>: <reason>` on stderr, keep printing the other tools'
+  # fingerprints, and return 1 only when every tool was skipped. Run each tool in this shell (not in
+  # a pipeline) so a recorded reason is not lost in a subshell.
+  if [ "${SD_EXAMPLE_RC:-}" = 1 ]; then
+    echo "software-design: skipped-tool example: example-tool not found" >&2
+    return 1
+  fi
   if [ -n "${SD_EXAMPLE_LINES:-}" ] && [ -f "$SD_EXAMPLE_LINES" ]; then
     # shellcheck source=../lib/common.sh
     . "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"

@@ -122,7 +122,7 @@ flowchart TD
         Codex[".codex/ + AGENTS.md"]
     end
 
-    subgraph singleCopy ["Single-copy (_kit gitignored · _loop on loop installs)"]
+    subgraph singleCopy ["Single-copy (_kit gitignored unless tracked · _loop on loop installs)"]
         Kit["_kit/\nlog-spawn · memory · trace-lint · budget-stats · kit-guard (kit_guard) · hook-log (hook_telemetry) · launchers"]
         Loop["_loop/\nloop.sh · loop.cmd"]
     end

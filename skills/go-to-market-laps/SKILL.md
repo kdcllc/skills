@@ -3,7 +3,7 @@ name: go-to-market-laps
 description: "Turn a business that has early proof (first paying customers, a waitlist that passed, people keeping the product) into a repeatable weekly sales and content rhythm: LAPS targets (Leads, Appointments, Presentations, Sales) worked back from a revenue goal, a daily short-form / long-form / lead-form content calendar, a four-base sales script, warm-lead lists, and a weekly scoreboard that shows which step is leaking. Use this whenever the user asks how to get customers, make more sales, build a sales process or script, plan social posts or content for a business, set weekly sales targets, track their pipeline, or 'crank the handle' after validating an idea, even if they never say 'go-to-market' or 'LAPS'."
 license: MIT
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
   source: "The Diary Of A CEO with Daniel Priestley and Chris Koerner (https://www.youtube.com/watch?v=xxu6uc6Xxdc)"
 ---
 

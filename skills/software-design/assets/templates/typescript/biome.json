@@ -2,7 +2,7 @@
   "formatter": { "enabled": true, "indentStyle": "space" },
   "linter": {
     "enabled": true,
-    "rules": { "style": { "useNamingConvention": "error" } }
+    "rules": { "style": { "useNamingConvention": { "level": "error", "fix": "none" } } }
   },
-  "files": { "ignoreUnknown": true }
+  "files": { "ignoreUnknown": true, "includes": ["**", "!!**/.agents"] }
 }

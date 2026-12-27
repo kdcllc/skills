@@ -120,6 +120,13 @@ for h in $(echo "$hooks" | tr ',' ' '); do
   esac
 done
 
+# An existing biome config is never edited; say what it lacks. The template copy already has it.
+for f in biome.json biome.jsonc; do
+  if [ -f "$root/$f" ] && ! grep -qF '!!**/.agents' "$root/$f"; then
+    echo "software-design: add \"!!**/.agents\" to files.includes in $f"
+  fi
+done
+
 # design/profile.json: created when absent; an existing file is never rewritten.
 # detected after the templates exist, so a rerun sees the same state and stays silent
 newprof="$("$HERE/detect.sh" "$root" 2>/dev/null)"

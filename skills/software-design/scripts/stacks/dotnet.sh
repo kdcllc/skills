@@ -414,23 +414,54 @@ sd_dotnet_check_full() {
 }
 
 # Whole repo: build diagnostics (tool msbuild) and architecture rule failures (tool netarchtest).
+# A tool that cannot run prints the section 6 skip line; exit 1 when none ran.
 sd_dotnet_fingerprints() {
-  local out t p test_out
-  sd_dotnet__need || return 1
+  local out t p test_out lines raw rc why arch ran=0 targets=0
+  arch="$(sd_dotnet__arch_projects)"
+  if ! sd_dotnet__need 2>/dev/null; then
+    echo "software-design: skipped-tool $SD_DN_TOOL_BUILD: dotnet not found" >&2
+    [ -z "$arch" ] || echo "software-design: skipped-tool $SD_DN_TOOL_ARCH: dotnet not found" >&2
+    return 1
+  fi
   out="$(sd_dotnet__tmp)" || return 1
+  why=""
   for t in $(sd_dotnet__all_targets); do
-    sd_dotnet__build "$t" | sd_dotnet__diag_plain >>"$out"
+    targets=1
+    raw="$(sd_dotnet__build "$t")"
+    rc=$?
+    lines="$(printf '%s\n' "$raw" | sd_dotnet__diag_plain)"
+    if why="$(printf '%s\n' "$raw" | sd_dotnet__infra_reason)"; then break; fi
+    why=""
+    if [ "$rc" != 0 ] && [ -z "$lines" ]; then why="dotnet build $t failed without diagnostics (exit $rc)"; break; fi
+    printf '%s\n' "$lines" >>"$out"
   done
-  sd_fingerprint_normalize "$SD_DN_TOOL_BUILD" <"$out"
+  if [ -n "$why" ]; then
+    echo "software-design: skipped-tool $SD_DN_TOOL_BUILD: $why" >&2
+  else
+    [ "$targets" = 0 ] || ran=1
+    sd_fingerprint_normalize "$SD_DN_TOOL_BUILD" <"$out"
+  fi
   : >"$out"
-  for p in $(sd_dotnet__arch_projects); do
-    test_out="$(sd_dotnet__tmp)" || continue
+  why=""
+  for p in $arch; do
+    test_out="$(sd_dotnet__tmp)" || { why="no temp file"; break; }
     dotnet test "$p" --filter "Category=Architecture" -nologo >"$test_out" 2>&1
-    sd_dotnet__test_lines "$p" <"$test_out" | grep ' arch\.' >>"$out"
+    rc=$?
+    lines="$(sd_dotnet__test_lines "$p" <"$test_out")"
+    if why="$(sd_dotnet__infra_reason <"$test_out")"; then rm -f "$test_out"; break; fi
+    why=""
     rm -f "$test_out"
+    if [ "$rc" != 0 ] && [ -z "$lines" ]; then why="dotnet test $p failed without diagnostics (exit $rc)"; break; fi
+    printf '%s\n' "$lines" | grep ' arch\.' >>"$out"
   done
-  sd_fingerprint_normalize "$SD_DN_TOOL_ARCH" <"$out"
+  if [ -n "$why" ]; then
+    echo "software-design: skipped-tool $SD_DN_TOOL_ARCH: $why" >&2
+  elif [ -n "$arch" ]; then
+    ran=1
+    sd_fingerprint_normalize "$SD_DN_TOOL_ARCH" <"$out"
+  fi
   rm -f "$out"
+  [ "$ran" = 1 ] || [ "$targets$arch" = 0 ] || return 1
   return 0
 }
 

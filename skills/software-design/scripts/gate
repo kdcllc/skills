@@ -2,6 +2,7 @@
 # software-design gate: fix, then check, for a scope. See references/contract.md sections 2-6.
 #   gate --scope file|closure|full [--harness claude|cursor|copilot|git|none]
 #        [--timeout SECONDS] [--stack S]... [PATH...]
+#   gate --format [--stack S]...   (manual: run only the fix steps over the whole repo)
 # Silent on success. Exit 0 clean, 2 violations, 1 infrastructure error (git|none only).
 # Writes no state of its own (temp files live in a private mktemp dir that is removed on exit).
 # Bash 3.2-compatible, POSIX tools only.
@@ -16,6 +17,7 @@ SD_GATE_SELF="$SD_SCRIPTS/$(basename "$SELF")"
 # ---------------------------------------------------------------------------------------------
 # Internal mode: run one adapter (fix, then check, then optional mutation) under a timeout.
 #   gate __adapter STACK SCOPE [PATH...]   (env SD_CHANGED_FILES, SD_MUTATION)
+#   gate __adapter STACK format LISTFILE   (NUL-separated paths; fix only, no checks)
 # ---------------------------------------------------------------------------------------------
 if [ "${1:-}" = "__adapter" ]; then
   stack="$2"
@@ -24,6 +26,16 @@ if [ "${1:-}" = "__adapter" ]; then
   # reason: library path is resolved at run time
   # shellcheck disable=SC1090
   . "$SD_SCRIPTS/stacks/$stack.sh" || exit 1
+  if [ "$scope" = format ]; then
+    # The list travels in a file so a large repo cannot overflow the argument limit of this exec.
+    list=()
+    while IFS= read -r -d '' f; do list[${#list[@]}]="$f"; done <"$1"
+    # never call a fixer without paths: some write nothing, others default to "everything"
+    if [ ${#list[@]} -gt 0 ] && declare -F "sd_${stack}_fix" >/dev/null; then
+      "sd_${stack}_fix" "${list[@]}" >&2 || exit 1
+    fi
+    exit 0
+  fi
   if [ "$scope" != file ]; then
     set --
     while IFS= read -r f; do [ -n "$f" ] && [ -e "$f" ] && set -- "$@" "$f"; done <<EOF
@@ -31,7 +43,8 @@ ${SD_CHANGED_FILES:-}
 EOF
     [ "$scope" = full ] && set --
   fi
-  if declare -F "sd_${stack}_fix" >/dev/null; then
+  # full scope never writes: fix only the agent-touched files (file, closure)
+  if [ "$scope" != full ] && declare -F "sd_${stack}_fix" >/dev/null; then
     "sd_${stack}_fix" "$@" >&2 || exit 1
   fi
   check="sd_${stack}_check_${scope}"
@@ -58,11 +71,13 @@ TIMEOUT=""
 STACKS=()
 PATHS=()
 ERR=""
+FORMAT=0
 
 usage() {
   cat <<'EOF'
 usage: scripts/gate --scope file|closure|full [--harness claude|cursor|copilot|git|none]
                     [--timeout SECONDS] [--stack S]... [PATH...]
+       scripts/gate --format [--stack S]...
 EOF
 }
 
@@ -88,6 +103,10 @@ while [ $# -gt 0 ]; do
           case "$val" in '' | *[!A-Za-z0-9_]*) ERR="${ERR:-bad --stack $val}" ;; *) STACKS[${#STACKS[@]}]="$val" ;; esac ;;
       esac
       ;;
+    --format)
+      FORMAT=1
+      shift
+      ;;
     --)
       shift
       while [ $# -gt 0 ]; do PATHS[${#PATHS[@]}]="$1"; shift; done
@@ -102,7 +121,13 @@ while [ $# -gt 0 ]; do
       ;;
   esac
 done
-[ -z "$ERR" ] && [ -z "$SCOPE" ] && ERR="missing --scope"
+if [ "$FORMAT" = 1 ]; then
+  HARNESS=none # manual command: no hook output conventions, errors are visible
+  [ -z "$ERR" ] && [ -n "$SCOPE" ] && ERR="--format cannot be combined with --scope"
+  [ -z "$ERR" ] && [ ${#PATHS[@]} -gt 0 ] && ERR="--format takes no paths"
+else
+  [ -z "$ERR" ] && [ -z "$SCOPE" ] && ERR="missing --scope"
+fi
 
 if [ -n "$ERR" ]; then
   if sd_is_hook_harness "$HARNESS"; then
@@ -170,7 +195,9 @@ norm_path() { # repo-relative with / separators
 }
 
 FILES=()
-if [ "$SCOPE" = file ]; then
+if [ "$FORMAT" = 1 ]; then
+  : # --format builds its own file list below
+elif [ "$SCOPE" = file ]; then
   if [ ${#PATHS[@]} -gt 0 ]; then
     for p in "${PATHS[@]}"; do FILES[${#FILES[@]}]="$(norm_path "$p")"; done
   elif [ "$IN_GIT" = 1 ]; then
@@ -204,6 +231,50 @@ elif [ -x "$SD_SCRIPTS/detect.sh" ] || [ -f "$SD_SCRIPTS/detect.sh" ]; then
 fi
 
 # ---------------------------------------------------------------------------------------------
+# --format: the fix steps once over the whole repo; no checks, no ratchet
+# ---------------------------------------------------------------------------------------------
+format_files() { # NUL-separated repo-relative paths of existing files
+  local f
+  if [ "$IN_GIT" = 1 ]; then
+    git ls-files -z -co --exclude-standard 2>/dev/null
+  else
+    find . -name . -o -type d \( -name '.*' -o -name node_modules \) -prune -o -type f -print |
+      sed 's|^\./||' | tr '\n' '\0'
+  fi | while IFS= read -r -d '' f; do
+    case "/$f" in */.agents/* | */.claude/* | */.cursor/* | */.github/skills/*) continue ;; esac # installed agent folders
+    [ -f "$f" ] && printf '%s\0' "$f"
+  done
+}
+
+if [ "$FORMAT" = 1 ]; then
+  format_files >"$TMP/format.list"
+  frc=0
+  for s in ${SEL[@]+"${SEL[@]}"}; do
+    reason=""
+    if [ ! -f "$SD_SCRIPTS/stacks/$s.sh" ]; then
+      reason="no adapter for $s"
+    else
+      sd_timeout "$TIMEOUT" bash "$SD_GATE_SELF" __adapter "$s" format "$TMP/format.list" >/dev/null 2>"$TMP/format.err" </dev/null
+      rc=$?
+      if [ "$rc" = 124 ]; then
+        reason="timeout after ${TIMEOUT}s"
+      elif [ "$rc" != 0 ] || grep -q '^software-design: skipped ' "$TMP/format.err"; then
+        reason="$(sed -e 's/^software-design: skipped //' "$TMP/format.err" | awk 'NF { l = $0 } END { print l }')"
+        reason="${reason#"$s: "}"
+        [ -n "$reason" ] || reason="fix failed (exit $rc)"
+      fi
+    fi
+    if [ -n "$reason" ]; then
+      echo "software-design: skipped $s: $reason"
+      frc=1
+    else
+      echo "software-design: formatted $s"
+    fi
+  done
+  exit "$frc"
+fi
+
+# ---------------------------------------------------------------------------------------------
 # Run units
 # ---------------------------------------------------------------------------------------------
 UNIT=0
@@ -231,7 +302,7 @@ filter_baselined() {
   : >"$out"
   : >"$TMP/bl.keys"
   for f in design/baseline/"$stack"-*.txt; do
-    [ -f "$f" ] && sed -e 's/^[^|]*|//' "$f" >>"$TMP/bl.keys"
+    [ -f "$f" ] && sd_baseline_normalize <"$f" | sed -e 's/^[^|]*|//' >>"$TMP/bl.keys"
   done
   LC_ALL=C awk '{ printf "%d\001%s\n", NR, $0 }' "$in" | sd_fingerprint_normalize k >"$TMP/in.norm"
   counts="$(out="$out" LC_ALL=C awk '
@@ -272,6 +343,10 @@ run_unit() { # name timeout cmd...
   kept="$TMP/u$UNIT.kept"
   sd_timeout "$secs" "$@" >"$out" 2>"$err" </dev/null
   rc=$?
+  # a stack unit that could not (fully) run must not move its baseline: tell ratchet
+  if [ -n "$BASE_STACK" ] && { { [ "$rc" != 0 ] && [ "$rc" != 2 ]; } || grep -q '^software-design: skipped ' "$err"; }; then
+    SD_SKIPPED_STACKS="${SD_SKIPPED_STACKS:+$SD_SKIPPED_STACKS }$BASE_STACK"
+  fi
   case "$rc" in
     0) ;;
     2)
@@ -338,6 +413,7 @@ applies() { # stack paths... -> 0 when the adapter accepts the files in scope
   ) >/dev/null 2>&1
 }
 
+export SD_SKIPPED_STACKS=""
 SKIP_ALL=0
 [ "$SCOPE" = file ] && [ ${#FILES[@]} -eq 0 ] && SKIP_ALL=1
 
