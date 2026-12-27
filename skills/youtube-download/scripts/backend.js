@@ -511,6 +511,28 @@ function getModifiedTime(directory, filename) {
  * @param {boolean} removeTimestamps
  * @returns {string}
  */
+// Remove caption markup such as <c>, <i> or <00:00:01.000>. A '<' that has a
+// matching '>' drops everything up to and including it; any other '<' or '>'
+// is dropped on its own. Scanning characters instead of using a replace chain
+// leaves no partial tag behind, however tags are nested.
+function stripCaptionTags(text) {
+    let result = "";
+    let index = 0;
+    while (index < text.length) {
+        const char = text[index];
+        if (char === "<") {
+            const close = text.indexOf(">", index + 1);
+            index = close === -1 ? index + 1 : close + 1;
+            continue;
+        }
+        if (char !== ">") {
+            result += char;
+        }
+        index += 1;
+    }
+    return result;
+}
+
 function parseVttToPlainText(vttContent, removeTimestamps = true) {
     const lines = vttContent.split(/\r?\n/);
     const outputLines = [];
@@ -543,9 +565,7 @@ function parseVttToPlainText(vttContent, removeTimestamps = true) {
             continue;
         }
 
-        const cleanedLine = line
-            .replace(/<[^>]+>/g, "")
-            .replace(/[<>]/g, "")
+        const cleanedLine = stripCaptionTags(line)
             .replace(/&nbsp;/g, " ")
             .replace(/&amp;/g, "&")
             .replace(/\s+/g, " ")

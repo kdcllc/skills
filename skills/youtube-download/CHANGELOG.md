@@ -4,6 +4,12 @@ All notable changes to the `youtube-download` skill. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-27
+
+### Security
+
+- Subtitle cleanup now removes tags by scanning each line instead of with a chain of regular expressions, so code scanning no longer reports it as an incomplete sanitizer. Transcript text is unchanged.
+
 ## [1.0.3] - 2026-12-27
 
 ### Security
