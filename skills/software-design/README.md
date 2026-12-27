@@ -72,13 +72,15 @@ $S/install.sh
 
 1. Runs `scripts/detect.sh --write`, which reports brownfield.
 2. Installs as above, then tells you to record the baseline. `scripts/baseline.sh --force` is for you to run, never the agent.
-3. Runs `scripts/gate --scope full`. Existing violations are baselined; new ones fail.
+3. Before the baseline, has `scripts/gate --format` run once and the result reviewed, tested and committed on its own, because `gate --scope full` never reformats.
+4. Runs `scripts/gate --scope full`. Existing violations are baselined; new ones fail.
 
 **What you get:** `design/baseline/` holding today's violations. The ratchet only lets that count go down.
 
 **Run it yourself:**
 
 ```bash
+$S/gate --format             # once; review, test and commit the diff on its own
 $S/baseline.sh --hotspots   # preview the worst files, writes nothing
 $S/baseline.sh              # record once; commit design/baseline/
 $S/gate --scope full

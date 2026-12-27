@@ -15,8 +15,9 @@ override an existing config.
 
 ## Format and lint
 
-`ruff format` then `ruff check --fix` run in `sd_python_fix` on the in-scope `.py` files only (no paths,
-i.e. `full` scope, rewrites nothing). Checks use `ruff check --no-fix --output-format concise`, converted to
+`ruff format` then `ruff check --fix` run in `sd_python_fix` on the given `.py` files only (no paths
+rewrites nothing): changed files under `file`/`closure`, every listed file under `gate --format`.
+`--scope full` never fixes. Checks use `ruff check --no-fix --output-format concise`, converted to
 `path:line rule message`. Config: `[tool.ruff]` in `pyproject.toml`. The template selects `E F I B UP SIM N`;
 `N` (pep8-naming) enforces identifier naming (snake_case functions, CapWords classes). An existing project
 that already violates `N` baselines those findings with the shared baseline (`design/baseline/`, contract
@@ -46,7 +47,8 @@ the shared baseline (`design/baseline/`, contract section 7).
 
 Fingerprints (`sd_python_fingerprints`) are `tool|rule|path|message` for `ruff`, `pyright` (or `mypy`),
 `import-linter` and `vulture`, sorted and unique; line numbers are dropped, so inserting a line does not
-change them.
+change them. A tool that cannot run prints `software-design: skipped-tool <tool>: <reason>` on stderr,
+so its baseline is left untouched; the function returns 1 only when no tool ran.
 
 ## Dead code
 

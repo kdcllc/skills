@@ -6,6 +6,12 @@ The kit version is `metadata.version` in [SKILL.md](SKILL.md); the emitter write
 
 ## [Unreleased]
 
+## [2.9.2] - 2026-12-27
+
+### Fixed
+
+- **A tracked `_kit/` is no longer gitignored** (#43) — when the target repo tracks any file under `_kit/`, install and `--upgrade` (dry run included) no longer add or plan `_kit/` in `.gitignore`, and the Copilot and Codex kit-guard warnings say `(_kit/ is tracked)`. An existing `_kit/` line is left in place; remove it by hand if you do not want it.
+
 ## [2.9.1] - 2026-12-25
 
 ### Fixed

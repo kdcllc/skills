@@ -2576,9 +2576,17 @@ git_bytes_append_eol_into() { # <data> <outvar> — ending for appended lines: C
 RETIRED_GA_LINES=('_goals/*/orchestration-log.md merge=union' '_goals/LEARNINGS.md merge=union' '_goals/ESCALATIONS.md merge=union')
 RETIRED_GI_LINES=('_goals/breaker-state.json')
 
+kit_dir_tracked() { # 0 when ROOT is in a git work tree that tracks a file under _kit/ (no git or no repo → 1)
+  local tracked
+  tracked="$(git -C "$ROOT" ls-files -- _kit 2>/dev/null)" || return 1
+  [ -n "$tracked" ]
+}
+
 planned_git_lines() {
   GA_LINES=('_memory/** text eol=lf' '*.cmd -text')
-  GI_LINES=('_kit/' '_memory/.index/' '_memory/raw/' '_memory/work/')
+  GI_LINES=('_memory/.index/' '_memory/raw/' '_memory/work/')
+  # A repo that commits _kit/ must not have it ignored; an existing line is left alone.
+  kit_dir_tracked || GI_LINES=('_kit/' "${GI_LINES[@]}")
   if flag_is loop; then
     GA_LINES+=('_memory/loop/LEARNINGS.md merge=union' '_memory/loop/ESCALATIONS.md merge=union' '*.sh text eol=lf')
     GI_LINES+=('_memory/loop/breaker-state.json' '_memory/loop/ledger.jsonl' '_memory/loop/attempts/')
@@ -3188,11 +3196,13 @@ put_optional_kit_files() {
     fi
   fi
   if flag_is kit_guard; then
+    local kit_state="gitignored"
+    if kit_dir_tracked; then kit_state="tracked"; fi
     if harness_wanted copilot; then
-      record_warn_line "warning: flags.kit_guard is partial on copilot: no edit-blocking hook; run emit.sh --check in CI (_kit/ is gitignored)"
+      record_warn_line "warning: flags.kit_guard is partial on copilot: no edit-blocking hook; run emit.sh --check in CI (_kit/ is $kit_state)"
     fi
     if harness_wanted codex; then
-      record_warn_line "warning: flags.kit_guard is partial on codex: no edit-blocking hook; run emit.sh --check in CI (_kit/ is gitignored)"
+      record_warn_line "warning: flags.kit_guard is partial on codex: no edit-blocking hook; run emit.sh --check in CI (_kit/ is $kit_state)"
     fi
   fi
   if flag_is hook_telemetry; then

@@ -8,6 +8,11 @@
 #                                                              1 configuration error)
 #   layout.sh fingerprints                                     one `layout|rule|path|msg` line per violation
 #
+# design/layout.txt also carries two directives this unit ignores (the TypeScript adapter reads them):
+#   ts-root <dir>           add a package root for tsc and depcruise
+#   ts-root-exclude <dir>   drop an auto-detected package root (default: every dir, root included,
+#                           holding package.json and tsconfig.json; dot-dirs and node_modules skipped)
+#
 # Name styles (checked by pure awk regexes, ASCII only; one example each):
 #   snake_case  user_account   ^[a-z][a-z0-9]*(_[a-z0-9]+)*$
 #   kebab-case  user-account   ^[a-z][a-z0-9]*(-[a-z0-9]+)*$
@@ -115,6 +120,8 @@ function normdir(d) { sub(/^\.\//, "", d); sub(/\/+$/, "", d); return d }
   } else if (d == "exclude") {
     if (NF != 2) { bad("malformed exclude line (expected: exclude <glob>)"); next }
     printf "X\t%s\n", $2
+  } else if (d == "ts-root" || d == "ts-root-exclude") {
+    if (NF != 2) { bad("malformed " d " line (expected: " d " <dir>)"); next }
   } else bad("unknown directive " d)
 }
 EOF

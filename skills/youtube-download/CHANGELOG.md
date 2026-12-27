@@ -4,6 +4,12 @@ All notable changes to the `youtube-download` skill. Format: [Keep a Changelog](
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-27
+
+### Security
+
+- Subtitle cleanup could leave a partial tag such as `ipt>` in a transcript when tags were nested. It now removes any `<` or `>` left after tags are stripped, including ones written literally in caption text.
+
 ## [1.0.2] - 2026-12-17
 
 ### Fixed

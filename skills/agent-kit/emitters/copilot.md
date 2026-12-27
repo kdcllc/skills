@@ -48,6 +48,9 @@ The `.github/copilot-instructions.md` pointer is a user file and is not rewritte
 
 **Kit-file guard (`flags.kit_guard`):** no edit-blocking hook is emitted — emit warns
 `warning: flags.kit_guard is partial on copilot: no edit-blocking hook; run emit.sh --check in CI (_kit/ is gitignored)`.
+When git tracks any file under `_kit/`, emit never adds `_kit/` to `.gitignore` and the
+warning reads
+`warning: flags.kit_guard is partial on copilot: no edit-blocking hook; run emit.sh --check in CI (_kit/ is tracked)`.
 `emit.sh --check` / `_kit/kit-guard.sh check` and ORCHESTRATION.md read-only rules
 still apply.
 

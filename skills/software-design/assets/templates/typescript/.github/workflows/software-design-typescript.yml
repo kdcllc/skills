@@ -1,5 +1,7 @@
 name: software-design-typescript
 on: [pull_request]
+permissions:
+  contents: read
 jobs:
   gate:
     runs-on: ubuntu-latest

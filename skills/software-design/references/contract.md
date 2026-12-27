@@ -41,9 +41,11 @@ Example:
 ```
 scripts/gate --scope file|closure|full [--harness claude|cursor|copilot|git|none]
              [--timeout SECONDS] [--stack S] [PATH...]
+scripts/gate --format [--stack S]...
 ```
 
-Auto-fix runs first (formatters, `--fix` linters), then the checks run. Defaults:
+Under `file` and `closure`, auto-fix runs first (formatters, `--fix` linters), then the checks run.
+`full` never calls a fixer and never rewrites source files. Defaults:
 
 - `--harness none`.
 - `--timeout`: 60 for `file`, 600 for `closure`, none (no limit) for `full`. A timeout is an
@@ -54,9 +56,18 @@ Auto-fix runs first (formatters, `--fix` linters), then the checks run. Defaults
   in `git diff HEAD` (staged plus unstaged). Without git, or outside a work tree, that is an
   infrastructure error per section 3. `closure` and `full` ignore `PATH...`. A `--stack` naming a stack `detect.sh` did not report runs that adapter anyway when `scripts/stacks/<stack>.sh` exists, else it is an infrastructure error (1) for that stack. An empty change set under `--scope file` exits 0 silently.
 
-Scopes: `file` runs fix and the per-file checks on the named files; `closure` runs the checks over
-the changed files and what depends on them; `full` runs every check over the whole repo, plus the
-baseline comparison (section 7).
+Scopes: `file` runs fix and the per-file checks on the named files; `closure` runs fix on the changed
+files and the checks over them and what depends on them; `full` runs every check over the whole repo,
+plus the baseline comparison (section 7), with no fix step.
+
+`--format` is a manual command: it runs `sd_<stack>_fix` once per detected (or `--stack`) stack and
+no checks or ratchet. The paths are passed explicitly: every existing file of
+`git ls-files -co --exclude-standard`, or outside git every file from `find` except `node_modules`
+and dot-directories (`.git`, `.agents`, ...). Installed agent folders (`.agents/`, `.claude/`,
+`.cursor/`, `.github/skills/`, at any depth) are excluded in both cases. Adapters filter by extension. It prints
+`software-design: formatted <stack>` per stack on stdout and exits 0; a stack whose fix fails or is
+skipped prints `software-design: skipped <stack>: <reason>` instead and the exit is 1. It takes no
+`--scope` and no `PATH` (usage error, exit 1); harness conventions do not apply.
 
 Example: `scripts/gate --scope closure --harness claude`.
 
@@ -180,12 +191,21 @@ untracked files (`git ls-files --others --exclude-standard`).
 | `sd_<stack>_check_file` | `PATH...` | 0 clean, 2 violations, 1 infra | `path:line rule message` lines |
 | `sd_<stack>_check_closure` | none (uses `SD_CHANGED_FILES`) | 0 / 2 / 1 | `path:line rule message` lines |
 | `sd_<stack>_check_full` | none | 0 / 2 / 1 | `path:line rule message` lines |
-| `sd_<stack>_fingerprints` | none (whole repo) | 0 on success, 1 infra | one section 7 fingerprint line per violation |
+| `sd_<stack>_fingerprints` | none (whole repo) | 0 when at least one tool ran, 1 when every tool was skipped or the runtime is missing | one section 7 fingerprint line per violation |
 | `sd_<stack>_mutation` | none; optional; called only under `--scope full` when env `SD_MUTATION=1` (default unset = off) | same 0 / 2 / 1 as check | `path:line rule message` lines |
 
 Adapters print nothing else on stdout; diagnostics go to stderr and are not shown to the agent. The
 one exception: an adapter that returns 2 and also had a tool fail without diagnostics writes one stderr
 line, `software-design: skipped <reason>`, which the gate reads (section 3).
+
+**Skipped tools in fingerprints.** For each tool that could not run (tool missing, runtime missing,
+or a crash without diagnostics) `sd_<stack>_fingerprints` prints one stderr line,
+`software-design: skipped-tool <tool>: <reason>`, where `<tool>` is the tool field of its fingerprint
+lines, and still prints the fingerprints of the tools that ran. A tool that did not run is never
+reported as zero violations.
+
+`gate` calls `sd_<stack>_fix` only for `file` and `closure` scope and for `--format`, never for
+`full`. A fixer is never relied on to find files itself: it is given explicit paths.
 
 ## 7. Baseline fingerprint
 
@@ -194,6 +214,22 @@ Existing violations in a brownfield repo are recorded once and only new ones fai
 - `design/baseline/<stack>-<tool>.txt`: one line per violation, sorted and unique, in the form
   `tool|rule|path|normalized-message`. Line numbers are excluded and whitespace in the message is
   collapsed to single spaces, so moving code does not create a new violation.
+- For every rule starting `knip-`, the comma-separated name list in the message is sorted
+  (`LC_ALL=C`), so the order knip prints export names in does not matter. `ratchet.sh` and the gate
+  filter apply the same sort to baseline lines on read, so an older unsorted baseline still matches.
+- A tool reported as `skipped-tool` (section 6) is left alone: `baseline.sh` writes no file and no
+  counts line for `<stack>-<tool>`, keeps any existing ones (also under `--force`) and prints
+  `software-design: baseline: skipped <stack>-<tool>: <reason>` on stderr; `ratchet.sh` does not
+  compare it, lower its file or change its count.
+- `gate` exports `SD_SKIPPED_STACKS` (space-separated; default empty): the stacks whose adapter unit
+  in this run could not run or printed a `software-design: skipped` line. `ratchet.sh` neither
+  compares nor rewrites their fingerprints and names them in its infrastructure notice (exit 1). A
+  non-zero `sd_<stack>_fingerprints` exit likewise skips the whole stack. The comparison of the
+  working-tree baseline against HEAD's needs no tool and still covers every file.
+- Inside a git work tree `ratchet.sh` never drops a baseline line whose path has uncommitted changes
+  (`git status --porcelain --untracked-files=all -- <path>` is non-empty); counts follow the kept
+  lines. The line is dropped by a run after the change is committed. Outside git there is no such
+  rule.
 - `design/baseline/<stack>.baselined`: an empty file meaning "this stack has been baselined, possibly with zero violations". It adds no lines, so diff-guard never flags it; `ratchet.sh` reads it as a baselined stack; `baseline.sh` refuses to overwrite a stack that has one unless `--force` is given.
 - `design/baseline/counts.txt`: one `<stack>-<tool> count` line per baseline file, keyed by the
   baseline file's stem (for example `python-ruff 14` for `design/baseline/python-ruff.txt`); a count
@@ -259,6 +295,8 @@ upper bound for those two scripts):
 Install rule: it creates missing files, prints a `merge:` snippet for an existing file whose rendered
 content differs, appends `.gitignore` entries, and writes `design/profile.json` only when absent
 (printing `merge: design/profile.json` when the detected profile differs).
+
+`gate --format` rewrites source files through the stack fixers, only when run by hand.
 
 `gate` writes no state of its own. Under `--scope full` it calls `ratchet.sh`, which may only lower
 `design/baseline/` (section 7). Other than that, `gate` writes nothing outside stack-native config

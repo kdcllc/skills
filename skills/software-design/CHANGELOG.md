@@ -4,6 +4,37 @@ All notable changes to the `software-design` skill. Format: [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-27
+
+Resolves the brownfield problems reported in #38.
+
+### Upgrade notes
+
+- `gate --scope full` no longer auto-fixes. In an existing repo, run `gate --format` once, review and test the diff, and commit it on its own (#38).
+- Existing knip baselines need no action: the export-name list is sorted when the baseline is read.
+- `install.sh` never edits existing files, so merge the template changes by hand: `useNamingConvention` `{"level": "error", "fix": "none"}` and `"!!**/.agents"` in `files.includes` in your Biome config (`!!` needs Biome 2.2 or later), and `permissions: contents: read` in the generated workflows.
+
+### Added
+
+- Monorepo package roots: `tsc` and `depcruise` run in every directory with `package.json` and `tsconfig.json`; `ts-root` and `ts-root-exclude` in `design/layout.txt` add or drop roots (#38 item 7).
+- When `node` is missing, the TypeScript adapter and preflight probe nvm, fnm and volta (#38 item 2).
+
+### Changed
+
+- `--scope full` never runs fix steps; the new `gate --format` runs them once over the repo, skipping installed agent folders (#38 item 3).
+- The Biome template sets `useNamingConvention` to `fix: none`, so fix steps no longer rename identifiers (#38 item 3).
+
+### Fixed
+
+- A stack or tool that could not run no longer empties or lowers its baseline in `ratchet.sh` or `baseline.sh` (#38 item 1).
+- A missing `node` is reported as a hook-environment problem, and `references/hooks.md` documents the `lefthook-local.yml` fallback (#38 item 2).
+- The ratchet keeps baseline lines for files with uncommitted changes, so a run cannot lower the baseline on uncommitted fixes (#38 item 4).
+- knip fingerprints no longer depend on the order of export names (#38 item 5).
+- Affected-test failures are attributed to the failing test file, not to an unrelated changed file such as a skill template (#38 item 6).
+- The Biome template excludes `!!**/.agents`, and `install.sh` says when an existing Biome config lacks it (#38 minor).
+- Generated workflows declare top-level `permissions: contents: read` (#38 minor).
+- The TypeScript reference records knip 6.x (as reported in #38) and why the dependency-cruiser template sets no `extensionAlias` (#38 minor).
+
 ## [0.3.0] - 2026-12-17
 
 ### Upgrade notes
