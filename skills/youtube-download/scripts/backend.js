@@ -545,6 +545,7 @@ function parseVttToPlainText(vttContent, removeTimestamps = true) {
 
         const cleanedLine = line
             .replace(/<[^>]+>/g, "")
+            .replace(/[<>]/g, "")
             .replace(/&nbsp;/g, " ")
             .replace(/&amp;/g, "&")
             .replace(/\s+/g, " ")

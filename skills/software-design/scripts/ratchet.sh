@@ -6,6 +6,8 @@
 #   count rose       -> `design/baseline/counts.txt:0 ratchet/count <stack>-<tool> <old>→<new>` (exit 2)
 #   fewer            -> baseline files rewritten downward, prints nothing (exit 0)
 #   unchanged        -> silent exit 0; infra error -> one stderr line, exit 1
+# Never lowered: a tool the adapter reports as `skipped-tool`; a stack named in env
+# SD_SKIPPED_STACKS (set by gate); a line whose path has uncommitted changes.
 # With git, also compares the working-tree baseline against HEAD's so an unstaged or hand-edited
 # increase is caught (diff-guard only sees staged/committed changes). The comparison is skipped
 # while HEAD has no design/baseline yet (first adoption, before the baseline is committed).
@@ -51,8 +53,8 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git rev-parse --verify
       done <"$f"
     else
       tool="${b%.txt}"; tool="${tool#*-}"
-      LC_ALL=C sort -u "$TMP/head" >"$TMP/h.s"
-      LC_ALL=C sort -u "$f" >"$TMP/w.s"
+      sd_baseline_normalize <"$TMP/head" >"$TMP/h.s"
+      sd_baseline_normalize <"$f" >"$TMP/w.s"
       LC_ALL=C comm -13 "$TMP/h.s" "$TMP/w.s" | new_lines "$tool" >>"$TMP/viol"
     fi
   done
@@ -83,11 +85,30 @@ for s in $det; do
   case " $STACKS " in *" $s "*) ;; *) STACKS="$STACKS $s" ;; esac
 done
 
+IN_GIT=0
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 && IN_GIT=1
+
+# keep_uncommitted: stdin baseline lines no longer reported -> those whose path has uncommitted
+# changes (the fix is not committed yet, so the line must stay).
+keep_uncommitted() {
+  local line p
+  while IFS= read -r line; do
+    p="${line#*|}"; p="${p#*|}"; p="${p%%|*}"
+    [ -n "$p" ] || continue
+    if [ -n "$(git --literal-pathspecs status --porcelain --untracked-files=all -- "$p" 2>/dev/null </dev/null)" ]; then
+      printf '%s\n' "$line"
+    fi
+  done
+}
+
 : >"$TMP/lowered"
 for s in $STACKS; do
+  case " ${SD_SKIPPED_STACKS:-} " in
+    *" $s "*) INFRA="$INFRA${INFRA:+; }$s: adapter skipped in this run"; continue ;;
+  esac
   if [ "$s" = layout ]; then
     if [ ! -f "$SD_SCRIPTS/layout.sh" ]; then INFRA="$INFRA${INFRA:+; }$s: no adapter"; continue; fi
-    bash "$SD_SCRIPTS/layout.sh" fingerprints >"$TMP/fp" 2>/dev/null </dev/null
+    bash "$SD_SCRIPTS/layout.sh" fingerprints >"$TMP/fp" 2>"$TMP/err" </dev/null
   else
     if [ ! -f "$SD_SCRIPTS/stacks/$s.sh" ]; then INFRA="$INFRA${INFRA:+; }$s: no adapter"; continue; fi
     (
@@ -96,9 +117,12 @@ for s in $STACKS; do
       . "$SD_SCRIPTS/stacks/$s.sh" || exit 1
       declare -F "sd_${s}_fingerprints" >/dev/null || exit 1
       "sd_${s}_fingerprints"
-    ) >"$TMP/fp" 2>/dev/null </dev/null
+    ) >"$TMP/fp" 2>"$TMP/err" </dev/null
   fi
   if [ $? != 0 ]; then INFRA="$INFRA${INFRA:+; }$s: fingerprints failed"; continue; fi
+
+  # tools the adapter could not run: their baseline file and counts line stay as they are
+  skipped="$(sed -n 's/^software-design: skipped-tool \([^:]*\):.*/\1/p' "$TMP/err" | tr '\n' ' ')"
 
   { awk -F'|' 'NF { print $1 }' "$TMP/fp"
     for f in "$BL/$s"-*.txt; do
@@ -108,13 +132,14 @@ for s in $STACKS; do
 
   while IFS= read -r tool; do
     [ -n "$tool" ] || continue
+    case " $skipped " in *" $tool "*) continue ;; esac
     # current fingerprints of this tool, normalized the way baseline.sh writes them.
     awk -F'|' -v t="$tool" '$1 == t' "$TMP/fp" | awk '{ i = index($0, "|"); r = substr($0, i + 1); j = index(r, "|")
       rule = substr(r, 1, j - 1); r = substr(r, j + 1); k = index(r, "|")
       printf "%s:0 %s %s\n", substr(r, 1, k - 1), rule, substr(r, k + 1) }' |
       sd_fingerprint_normalize "$tool" >"$TMP/cur"
     bf="$BL/$s-$tool.txt"
-    if [ -f "$bf" ]; then LC_ALL=C sort -u "$bf" >"$TMP/base"; else : >"$TMP/base"; fi
+    if [ -f "$bf" ]; then sd_baseline_normalize <"$bf" >"$TMP/base"; else : >"$TMP/base"; fi
     LC_ALL=C comm -13 "$TMP/base" "$TMP/cur" | new_lines "$tool" >>"$TMP/viol"
     newn="$(wc -l <"$TMP/cur" | tr -d ' ')"
     stem="$s-$tool"
@@ -128,6 +153,10 @@ for s in $STACKS; do
     # downward rewrite: keep only baseline lines still present; never add.
     if [ -f "$bf" ]; then
       LC_ALL=C comm -12 "$TMP/base" "$TMP/cur" >"$TMP/keep"
+      if [ "$IN_GIT" = 1 ]; then
+        LC_ALL=C comm -23 "$TMP/base" "$TMP/cur" | keep_uncommitted >>"$TMP/keep"
+        LC_ALL=C sort -u -o "$TMP/keep" "$TMP/keep"
+      fi
       kn="$(wc -l <"$TMP/keep" | tr -d ' ')"
       bn="$(wc -l <"$TMP/base" | tr -d ' ')"
       if [ "$kn" -lt "$bn" ]; then

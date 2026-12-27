@@ -54,6 +54,7 @@ fi
 
 # Collect every stack's raw fingerprint lines (stack TAB tool|rule|path|message).
 : >"$TMP/all"
+: >"$TMP/skipped"
 for s in $STACKS; do
   if [ "$s" = layout ]; then
     bash "$SD_SCRIPTS/layout.sh" fingerprints >"$TMP/fp.$s" 2>"$TMP/err.$s" </dev/null
@@ -76,6 +77,8 @@ for s in $STACKS; do
     exit 1
   fi
   awk -v s="$s" 'NF { print s "\t" $0 }' "$TMP/fp.$s" >>"$TMP/all"
+  # `software-design: skipped-tool <tool>: <reason>` -> `<stem>: <reason>`
+  sed -n "s/^software-design: skipped-tool \([^:]*: .*\)$/$s-\1/p" "$TMP/err.$s" >>"$TMP/skipped"
 done
 
 # fp_lines FILE TOOL: that tool's fingerprints -> normalized section 7 lines.
@@ -104,11 +107,20 @@ if [ "$HOTSPOTS" = 1 ]; then
   exit 0
 fi
 
+# skipped STEM: the tool behind it did not run, so neither its file nor its count is written.
+skipped() {
+  awk -v k="$1:" '$1 == k { f = 1 } END { exit !f }' "$TMP/skipped"
+}
+
 # Write the baseline files and counts.txt.
 mkdir -p "$BL" || exit 1
 if [ "$FORCE" = 1 ]; then
   for s in $STACKS; do
-    for f in "$BL/$s"-*.txt; do [ -f "$f" ] && rm -f "${f:?}"; done
+    for f in "$BL/$s"-*.txt; do
+      [ -f "$f" ] || continue
+      b="${f##*/}"
+      skipped "${b%.txt}" || rm -f "${f:?}"
+    done
   done
 fi
 : >"$TMP/newcounts"
@@ -117,6 +129,7 @@ for s in $STACKS; do
     LC_ALL=C sort -u >"$TMP/tools.$s"
   while IFS= read -r tool; do
     [ -n "$tool" ] || continue
+    skipped "$s-$tool" && continue
     awk -F'\t' -v s="$s" '$1 == s' "$TMP/all" >"$TMP/in"
     fp_lines "$TMP/in" "$tool" >"$BL/$s-$tool.txt"
     echo "$s-$tool $(wc -l <"$BL/$s-$tool.txt" | tr -d ' ')" >>"$TMP/newcounts"
@@ -144,9 +157,17 @@ if [ -f "$BL/counts.txt" ]; then
     fi
   done
 fi
+# a skipped stem with a counts line but no baseline file keeps that line too
+if [ -f "$BL/counts.txt" ]; then
+  while read -r stem _; do
+    stem="${stem%:}"
+    [ -f "$BL/$stem.txt" ] || awk -v k="$stem" '$1 == k' "$BL/counts.txt" >>"$TMP/keep"
+  done <"$TMP/skipped"
+fi
 cat "$TMP/keep" "$TMP/newcounts" | LC_ALL=C sort -u >"$TMP/counts.out"
 awk '{ last[$1] = $2 } END { for (t in last) print t, last[t] }' "$TMP/counts.out" | LC_ALL=C sort >"$BL/counts.txt"
 
+sed 's/^/software-design: baseline: skipped /' "$TMP/skipped" >&2
 if [ "$FORCE" = 1 ]; then
   echo "software-design: baseline replaced with --force; counts may have risen, commit it, ratchet compares against HEAD and exits 2 until then"
 fi

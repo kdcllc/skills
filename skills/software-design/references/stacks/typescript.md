@@ -5,12 +5,43 @@ the config is absent). Tools run from the project's `node_modules/.bin` through 
 found by lockfile (`pnpm-lock.yaml` pnpm, `yarn.lock` yarn, `bun.lock`/`bun.lockb` bun, else npm via
 `npx --no-install`); nothing is ever downloaded. A missing tool makes the adapter return 1 with one
 stderr line (`biome not found (install it as a devDependency)`), which the gate turns into a skip
-notice or exit 1 per contract section 3. Node or the runner missing from `PATH` returns 1
-(`node not found (install Node.js)`, or `<runner> not found (install <runner>)` when node exists but the runner
-does not); a tool that exits non-zero without diagnostics returns 1 (`biome failed to run`).
+notice or exit 1 per contract section 3. When `node` is missing from `PATH` the adapter probes nvm,
+fnm and volta, then returns 1 with a hook-environment message ([hooks.md](../hooks.md) "Node in hook
+environments"); `<runner> not found (install <runner>)` is reported when node exists but the runner
+does not. A skipped tool's baseline is left untouched. A tool that exits non-zero without diagnostics returns 1 (`biome failed to run`).
 Known limitation: Yarn PnP has no `node_modules/.bin`, so every
 tool is reported as not found; use `nodeLinker: node-modules` for the gate. Prefer what the repo already
 uses: the adapter detects an existing config and never adds a second tool.
+
+## Brownfield: format once
+
+`--scope full` never auto-fixes. In an existing repo, after install and before `baseline.sh`, run
+`scripts/gate --format` once, review the diff, run the tests and commit it on its own. Until it is
+committed, the diff guard can report reflowed assertions as removed. `--format` leaves installed agent
+folders (`.agents/`, `.claude/`, `.cursor/`, `.github/skills/`) alone. Check for these hazards:
+
+- Shebang: Biome adds a blank line after `#!/usr/bin/env node`. A script that reads the header comment
+  right below the shebang (for example to print `--help`) then finds nothing.
+- `@ts-expect-error`: a long statement below the directive can be split across lines, so it no longer
+  covers the error line (TS2578 plus the original error). Move the directive or shorten the statement.
+- Renames: the template sets `useNamingConvention` to `fix: none`, so fix steps do not rename
+  identifiers. An existing config without it can, and can break tests that read the source.
+
+## Monorepo package roots
+
+`tsc` and `depcruise` run once per root: the repo root when it has a `tsconfig.json`, and every other
+directory holding both `package.json` and `tsconfig.json` (`node_modules` and dot-directories are
+skipped). When no root is found, the repo root is used. Adjust the list
+in `design/layout.txt`, one directory per line:
+
+```text
+ts-root packages/legacy
+ts-root-exclude examples/demo
+```
+
+Depcruise for a nested root runs inside that directory, with its own `.dependency-cruiser.*` when
+present, else the root one, so `^src/...` rules are package-relative. Known violations are read from
+that directory's `.dependency-cruiser-known-violations.json`.
 
 ## Format and lint
 
@@ -20,11 +51,14 @@ uses: the adapter detects an existing config and never adds a second tool.
   `-f stylish`); Prettier when `.prettierrc*`/`prettier.config.*` exists (`--write`; check with
   `--check`). Both run when both are configured. Biome wins when its config exists.
 - `check_file` formats and lints only the named files and filters `tsc` output to them.
+- The template `biome.json` excludes `!!**/.agents` in `files.includes` (needs Biome 2.2 or later), so
+  Biome does not fail on the skill's own nested config. `install.sh` never edits an existing Biome
+  config; it prints a line asking you to add the entry.
 - Identifier naming: the template `biome.json` enables `style/useNamingConvention` at error level with
-  default options (camelCase, PascalCase, CONSTANT_CASE; kebab-case file names are a layout concern, not
+  `fix: none` and default options (camelCase, PascalCase, CONSTANT_CASE; kebab-case file names are a layout concern, not
   checked here). The defaults also flag snake_case object and interface properties and CONSTANT_CASE
-  enum members. The gate's fix step (`biome check --write`) auto-renames non-exported locals, so only
-  exported and global names are reported. Existing violations are baselined through the shared baseline (contract section 7):
+  enum members. With `fix: none` the fix step renames nothing, so local, exported and global names are
+  all reported. Existing violations are baselined through the shared baseline (contract section 7):
   the biome fingerprints in `design/baseline/` hold them, so only new violations fail.
 - Invariant 13 (no direct clock call in domain code): Biome has no per-call ban; with ESLint add
   `no-restricted-properties` for `Date.now`. Invariant 14: `noUselessCatch` and `noUnsafeFinally`
@@ -48,6 +82,8 @@ uses: the adapter detects an existing config and never adds a second tool.
   rule (contract section 10): infrastructure and interfaces may import application, domain and each
   other, so there is no rule between the two adapters. Rename the `^src/...` paths to the repo's layers; a rule per bounded
   context (`from: ^src/billing`, `to: ^src/shipping`) covers invariant 3 together with the ADR.
+- dependency-cruiser 18.x: the issue #38 report says 18.9.1 rejects
+  `enhancedResolveOptions.extensionAlias` in its config schema, so the template does not set it; NodeNext `.js` to `.ts` imports resolve through `tsConfig`.
 - dependency-cruiser needs `typescript` below 7 (pin `typescript@5` as a devDependency until it supports 7).
 - Output line: `from-path:1 rule-name from → to` (depcruise reports no line numbers, so line is 1).
 - Native ratchet: `depcruise src -c .dependency-cruiser.cjs --baseline` writes
@@ -106,7 +142,9 @@ fake clock (`vi.useFakeTimers`, `jest.useFakeTimers`).
 
 - Affected tests run in `closure` by what the repo has installed: `nx affected -t test` (nx.json),
   `turbo run test --filter=...[origin/HEAD]` (turbo.json), else `vitest related --run <files>`, else
-  `jest --findRelatedTests --passWithNoTests <files>`. A failure emits `path:1 tests <line>`.
+  `jest --findRelatedTests --passWithNoTests <files>`. A failure emits `path:1 tests <line>`, where `path`
+  is the test file named after `FAIL`, else the first changed code file outside agent and skill folders,
+  else `package.json`.
 - Diff guard (`scripts/diff-guard.sh`) flags removed assertions and added `.skip`/`.only`.
 - Secrets and raw SQL: gitleaks and semgrep run outside this adapter (invariant 16).
 - Codemods for repeated fixes: `jscodeshift` (or `ast-grep`) scripts committed under `design/` notes,
@@ -126,10 +164,11 @@ unverified were never run or read against current docs.
 | --- | --- | --- | --- |
 | typescript | 5.9.3 (`--help`, fixture run) | `--noEmit -p --pretty false`; `strict`, `noUncheckedIndexedAccess` | 2026-12-16 |
 | biome | 2.6.11 (`--help`, fixture run) | `check --write`, `--reporter=github`, `--max-diagnostics=none`, `--colors=off` | 2026-12-16 |
-| biome `style/useNamingConvention` | 2.6.11 (`biome lint` on the template, fixture run) | `linter.rules.style.useNamingConvention: "error"`; reports `Bad_Name`, `class lowercase` | 2026-12-17 |
+| biome `style/useNamingConvention` | 2.6.11 (`biome lint` on the template, fixture run) | `linter.rules.style.useNamingConvention: "error"` (the template now uses `{"level":"error","fix":"none"}`, not re-run); reports `Bad_Name`, `class lowercase` | 2026-12-17 |
 | dependency-cruiser layer rules | 18.9.1 (fixture run, 4 layer dirs) | the three template rules fail domain to outer layers and application to adapters; adapter to adapter passes | 2026-12-17 |
 | dependency-cruiser | 18.9.1 (`--help`, fixture run) | `-c`, `-T err`, `--baseline`, `--baseline-mode shrink-only`, `--ignore-known` | 2026-12-16 |
 | knip | 5.88.1 (`--help`, fixture run) | `--no-progress`, `--reporter compact`, `--include files,exports,types,duplicates` | 2026-12-16 |
+| knip 6 | 6.x (reported in issue #38 by a user; not run here) | the adapter's flags worked | 2026-12-27 |
 | StrykerJS | 10.1.1 (`--help`; a stub `npx` ran, the real tool did not) | `run --incremental --mutate --reporters`; the clear-text parse was written from the source and docs only, never run | 2026-12-16 |
 | eslint, prettier, vitest, jest | unverified (not installed, docs not fetched) | `eslint --fix -f stylish`, `prettier --write/--check`, `vitest related --run`, `jest --findRelatedTests` | unverified |
 | nx, turbo | unverified (not installed, docs not fetched) | `nx affected -t test`, `turbo run test --filter=...[origin/HEAD]` | unverified |

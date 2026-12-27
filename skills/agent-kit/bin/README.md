@@ -55,6 +55,10 @@ With `kit_guard` off but a stale hook reference left in user config, emit warns:
 Copilot and Codex partial warnings when `kit_guard` is on:
 `warning: flags.kit_guard is partial on copilot: no edit-blocking hook; run emit.sh --check in CI (_kit/ is gitignored)`
 `warning: flags.kit_guard is partial on codex: no edit-blocking hook; run emit.sh --check in CI (_kit/ is gitignored)`
+When the target repo tracks any file under `_kit/` (`git ls-files -- _kit`), emit never adds
+`_kit/` to `.gitignore` (an existing line is not removed), and the two warnings read:
+`warning: flags.kit_guard is partial on copilot: no edit-blocking hook; run emit.sh --check in CI (_kit/ is tracked)`
+`warning: flags.kit_guard is partial on codex: no edit-blocking hook; run emit.sh --check in CI (_kit/ is tracked)`
 Optional `flags.hook_telemetry` (boolean): absent ⇒ false; a present non-boolean ⇒ exit **3**
 (`flags.hook_telemetry must be a boolean`); persists as `options.hook_telemetry` when present
 and emits `_kit/hook-log.sh` and `_kit/hook-log.cmd`. Claude Code gets `Stop`, `SubagentStop` and
@@ -159,6 +163,7 @@ Emitted single-copy to `_kit/kit-guard.sh` (Windows: `_kit/kit-guard.cmd`) when
   **4** missing or modified (prints `kit-guard: restore tracked files from git; delete a modified _kit/ file and re-run emit.sh --upgrade; never edit kit-owned files`).
   `_kit/` is gitignored: on a fresh clone or CI checkout the guard script and hooks are
   inactive until emit runs, and `check` skips `_kit/*` manifest entries (printing a note).
+  A repo that tracks `_kit/` is the exception: emit does not add `_kit/` to `.gitignore` there.
 - **`hook <claude|cursor> [--root DIR]`** — read hook JSON from stdin; deny agent
   edits to kit-owned paths. Claude Code `PreToolUse` uses exit **2** with a stderr
   message; Cursor `preToolUse` returns JSON `permission: deny` on exit **2** (empty or

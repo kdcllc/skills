@@ -46,6 +46,9 @@ pointer is unchanged. Emit warns:
 
 **Kit-file guard (`flags.kit_guard`):** no edit-blocking hook — emit warns
 `warning: flags.kit_guard is partial on codex: no edit-blocking hook; run emit.sh --check in CI (_kit/ is gitignored)`.
+When git tracks any file under `_kit/`, emit never adds `_kit/` to `.gitignore` and the
+warning reads
+`warning: flags.kit_guard is partial on codex: no edit-blocking hook; run emit.sh --check in CI (_kit/ is tracked)`.
 `emit.sh --check` / `_kit/kit-guard.sh check` and ORCHESTRATION.md read-only rules
 still apply.
 

@@ -45,6 +45,12 @@
 #     nested excludes), [layout detect], [layout wiring] (gate, baseline, ratchet, detect --write, install,
 #     guard); real tools: [python layers and naming, real tools], layer and naming cases appended to
 #     [typescript real adapter] (depcruise, biome) and [dotnet real adapter] (ARCH rules, IDE1006)
+#  issue #38 (all bash-only, stub tools, run under SD_FAST=1):
+#    #38-1 skipped tool/stack keeps the baseline -> [ratchet skipped tool], [ratchet skipped stack],
+#          [python skip contract]; #38-2 node in hooks -> [typescript no node], [node probe];
+#    #38-3 no write in full scope, `gate --format` -> [full no fix]; #38-4 -> [ratchet uncommitted keep];
+#    #38-5 -> [knip order]; #38-6 -> [ts test blame]; #38-7 -> [ts monorepo roots];
+#    #38 minors -> [templates minors]
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -845,8 +851,10 @@ for t in biome tsc; do printf '#!/bin/sh\nexit 0\n' >"$TSF/node_modules/.bin/$t"
 runin "$TSF" "PATH=$TBN:$MIN" bash "$GATE" --scope closure --stack typescript --harness git
 eq "typescript tool-free: runner missing exits 1 under git" 1 "$RC"
 has "typescript tool-free: reason names npx, not node" "$OUT" "software-design: skipped typescript: npx not found (install npx)"
-runin "$TSF" "PATH=$MIN" bash "$GATE" --scope closure --stack typescript --harness git
-has "typescript tool-free: node missing keeps the node reason" "$OUT" "node not found (install Node.js)"
+# isolated HOME and no version-manager variables, so the #38-2 node probe cannot find a real node
+mkdir -p "$S/nonode-home"
+runin "$TSF" "HOME=$S/nonode-home" NVM_DIR= VOLTA_HOME= "PATH=$MIN" bash "$GATE" --scope closure --stack typescript --harness git
+has "typescript tool-free: node missing keeps the node reason" "$OUT" "node not found in the hook environment"
 # B61: location-less TS5083 is kept, attributed to tsconfig.json:1 (closure and file scope)
 printf "error TS5083: Cannot read file '/x/tsconfig.base.json'.\n" >"$S/tsc5083"
 runin "$TSF" "PATH=$TB:$MIN" "STUB_TSC=$S/tsc5083" STUB_TSC_RC=2 bash "$GATE" --scope closure --stack typescript --harness none
@@ -1579,6 +1587,7 @@ eq "layout wiring ratchet: fewer violations -> exit 0, silent" "0/0/0" "$RC/$OB/
 eq "layout wiring ratchet: counts lowered 2 -> 1" "layout-layout 1" "$(cat "$BL/counts.txt")"
 eq "layout wiring ratchet: baseline file lowered" "layout|layout/misplaced|src/app/stray/b.py|python source file outside every python layer" "$(cat "$BL/layout-layout.txt")"
 rm "$W/src/app/stray/b.py"
+(cd "$W" && git add -A && git commit -q -m fixb) # #38-4: uncommitted paths keep their baseline lines
 runin "$W" bash "$SC/ratchet.sh"
 eq "layout wiring ratchet: all fixed -> counts 0" "layout-layout 0" "$(cat "$BL/counts.txt")"
 mkfiles "$W" src/app/stray/d.py
@@ -1637,6 +1646,199 @@ eq "layout wiring guard: missing layout.sh exit 1" 1 "$RC"
 has "layout wiring guard: names layout.sh" "$ERR" "missing required path: skills/software-design/scripts/layout.sh"
 fresh; chmod -x "$TREE/skills/software-design/scripts/layout.sh"; run bash "$GUARD" "$TREE"
 eq "layout wiring guard: layout.sh without the x bit exit 1" 1 "$RC"
+
+# ---------------------------------------------------------------------------------------------
+# Issue #38. A generated `typescript` stub adapter drives ratchet and gate without any tool:
+# $FP = fingerprints it prints, $SKIP_LINE = its stderr, $FP_RC = its fingerprints exit code,
+# $MARK = argv log of its fix step, $OUT_LINES = violation lines of its checks.
+C38="$S/skillcopy-38"; cp -R "$SKILL_DIR" "$C38"
+cat >"$C38/scripts/stacks/typescript.sh" <<'STUB'
+sd_typescript_applies() { return 0; }
+sd_typescript_fix() { echo "$*" >>"$MARK"; }
+sd_typescript_check_file() { cat "$OUT_LINES" 2>/dev/null; [ ! -s "$OUT_LINES" ] || return 2; }
+sd_typescript_check_closure() { sd_typescript_check_file; }
+sd_typescript_check_full() { sd_typescript_check_file; }
+sd_typescript_fingerprints() { cat "$FP" 2>/dev/null; [ -z "${SKIP_LINE:-}" ] || echo "$SKIP_LINE" >&2; return "${FP_RC:-0}"; }
+STUB
+S38="$C38/scripts"
+export MARK="$S/38.mark" OUT_LINES="$S/38.lines" FP="$S/38.fp"
+: >"$OUT_LINES"; : >"$FP"
+r38() { local d; d="$(mkrepo "$1")"; mkdir -p "$d/design/baseline"; printf '%s' "$d"; }
+ci38() { (cd "$1" && git add -A && git commit -q -m c); }
+sums38() { (cd "$1" && cksum design/baseline/*); }
+SKIPPED_KNIP='software-design: skipped-tool knip: not found'
+two_tools() { # NAME -> committed repo with a knip and a tsc baseline
+  local d; d="$(r38 "$1")"
+  printf 'knip|knip-exports|x.ts|a\n' >"$d/design/baseline/typescript-knip.txt"
+  printf 'tsc|T1|a.ts|m\ntsc|T2|b.ts|m\n' >"$d/design/baseline/typescript-tsc.txt"
+  printf 'typescript-knip 1\ntypescript-tsc 2\n' >"$d/design/baseline/counts.txt"
+  ci38 "$d"; printf '%s' "$d"
+}
+
+echo "# [ratchet skipped tool] (#38-1)"
+# pre-fix: a skipped tool produced no fingerprints, so its baseline file was emptied and its count set to 0
+d="$(two_tools r38-tool)"; echo 'tsc|T2|b.ts|m' >"$FP"; k0="$(cksum <"$d/design/baseline/typescript-knip.txt")"
+runin "$d" "SKIP_LINE=$SKIPPED_KNIP" bash "$S38/ratchet.sh"
+eq "ratchet skipped tool: exit 0" 0 "$RC"
+eq "ratchet skipped tool: skipped stem file byte-identical" "$k0" "$(cksum <"$d/design/baseline/typescript-knip.txt")"
+eq "ratchet skipped tool: skipped counts line kept, other stem lowered" "typescript-knip 1|typescript-tsc 1" "$(tr '\n' '|' <"$d/design/baseline/counts.txt" | sed 's/|$//')"
+eq "ratchet skipped tool: other stem file lowered" "tsc|T2|b.ts|m" "$(cat "$d/design/baseline/typescript-tsc.txt")"
+
+echo "# [ratchet skipped stack] (#38-1)"
+# pre-fix: SD_SKIPPED_STACKS was ignored and the stack's baseline was lowered to the empty output
+d="$(two_tools r38-stack)"; : >"$FP"; before="$(sums38 "$d")"
+runin "$d" SD_SKIPPED_STACKS=typescript bash "$S38/ratchet.sh"
+eq "ratchet skipped stack: SD_SKIPPED_STACKS exit 1" 1 "$RC"
+eq "ratchet skipped stack: reason line" "software-design: skipped ratchet: typescript: adapter skipped in this run" "$ERR"
+eq "ratchet skipped stack: SD_SKIPPED_STACKS baseline byte-identical" "$before" "$(sums38 "$d")"
+runin "$d" FP_RC=1 bash "$S38/ratchet.sh"
+eq "ratchet skipped stack: fingerprints exit 1 -> ratchet exit 1" 1 "$RC"
+eq "ratchet skipped stack: fingerprints exit 1 -> baseline byte-identical" "$before" "$(sums38 "$d")"
+
+echo "# [typescript no node] (#38-1 #38-2) (real adapter, node removed from PATH)"
+# pre-fix: the message was "node not found (install Node.js)" and the full-scope ratchet emptied the baseline
+d="$(r38 r38-nonode)"; mkdir -p "$d/src" "$S/38-emptyhome"
+echo '{}' >"$d/package.json"; echo '{}' >"$d/tsconfig.json"; echo 'export const a = 1;' >"$d/src/a.ts"
+echo 'tsc|TS2322|src/a.ts|x' >"$d/design/baseline/typescript-tsc.txt"; echo 'typescript-tsc 1' >"$d/design/baseline/counts.txt"
+ci38 "$d"; before="$(sums38 "$d")"
+runin "$d" -i "HOME=$S/38-emptyhome" "TMPDIR=$S" "PATH=$MIN" bash "$GATE" --scope full --stack typescript --harness git
+eq "typescript no node: exit 1 under git" 1 "$RC"
+has "typescript no node: message names the hook environment" "$OUT" "node not found in the hook environment"
+eq "typescript no node: baseline unchanged" "$before" "$(sums38 "$d")"
+
+echo "# [node probe] (#38-2)"
+# pre-fix: there was no probe, node from nvm was never found by a hook
+mkdir -p "$S/38-nvmbin" "$S/38-nvmhome/.nvm"
+printf '#!/bin/sh\nexit 0\n' >"$S/38-nvmbin/node"; chmod +x "$S/38-nvmbin/node"
+echo "PATH=\"$S/38-nvmbin:\$PATH\"" >"$S/38-nvmhome/.nvm/nvm.sh"
+run env -i "HOME=$S/38-nvmhome" "PATH=$MIN" bash -c 'set -u; . "$1/stacks/typescript.sh"; sd_ts_node_probe && command -v node' _ "$SC"
+eq "node probe: exit 0 with nvm under HOME" 0 "$RC"
+eq "node probe: node resolves to the nvm install" "$S/38-nvmbin/node" "$OUT"
+
+echo "# [full no fix] (#38-3)"
+# pre-fix: full scope ran the adapter's fix step, and `gate --format` was an unknown flag
+d="$(mkrepo r38-fmt)"; echo 'x = 1' >"$d/a.py"; echo y >"$d/x"
+for a in .agents/skills/x .claude .cursor .github/skills/x; do mkdir -p "$d/$a"; echo 'y = 1' >"$d/$a/y.py"; done
+ci38 "$d"; echo u >"$d/new.txt"
+rm -f "$MARK"; runin "$d" bash "$S38/gate" --scope full --harness none --stack typescript
+eq "full no fix: full scope exit 0" 0 "$RC"
+[ ! -e "$MARK" ] && pass "full no fix: fix marker absent in full scope" || fail "full no fix: fix marker absent in full scope" "$(cat "$MARK")"
+runin "$d" bash "$S38/gate" --scope file --stack typescript x
+[ -s "$MARK" ] && pass "full no fix: fix marker present in file scope" || fail "full no fix: fix marker present in file scope"
+rm -f "$MARK"; runin "$d" bash "$S38/gate" --format --stack typescript
+eq "full no fix: --format exit 0" 0 "$RC"
+eq "full no fix: --format reports the stack" "software-design: formatted typescript" "$OUT"
+argv="$(cat "$MARK" 2>/dev/null)"
+[ -n "$argv" ] && pass "full no fix: --format fix argv non-empty" || fail "full no fix: --format fix argv non-empty"
+has "full no fix: --format argv holds the tracked .py file" " $argv " " a.py "
+for a in .agents/ .claude/ .cursor/ .github/skills/; do hasno "full no fix: --format argv has no $a path" "$argv" "$a"; done
+
+echo "# [ratchet uncommitted keep] (#38-4)"
+# pre-fix: a fix not yet committed (e.g. made by the gate's own fix step) lowered the baseline
+d="$(r38 r38-keep)"; echo bad >"$d/a.ts"
+echo 'tsc|T1|a.ts|m' >"$d/design/baseline/typescript-tsc.txt"; echo 'typescript-tsc 1' >"$d/design/baseline/counts.txt"
+ci38 "$d"; : >"$FP"; echo good >"$d/a.ts"; before="$(sums38 "$d")"
+runin "$d" bash "$S38/ratchet.sh"
+eq "ratchet uncommitted keep: exit 0" 0 "$RC"
+eq "ratchet uncommitted keep: baseline and counts byte-identical" "$before" "$(sums38 "$d")"
+ci38 "$d"; runin "$d" bash "$S38/ratchet.sh"
+eq "ratchet uncommitted keep: lowered once committed" "0/typescript-tsc 0" "$(wc -l <"$d/design/baseline/typescript-tsc.txt" | tr -d ' ')/$(cat "$d/design/baseline/counts.txt")"
+
+echo "# [knip order] (#38-5)"
+# pre-fix: names kept knip's own order, so a reordered report looked like a new violation
+kn() { printf 'x.ts:1 knip-exports c, a, b\n' | (. "$SC/lib/common.sh"; sd_fingerprint_normalize "$1"); }
+eq "knip order: normalize sorts names (tool knip)" "knip|knip-exports|x.ts|a, b, c" "$(kn knip)"
+eq "knip order: sorting keys on the rule prefix (tool k)" "k|knip-exports|x.ts|a, b, c" "$(kn k)"
+d="$(r38 r38-knip)"; : >"$d/x.ts"
+echo 'knip|knip-exports|x.ts|b, a' >"$d/design/baseline/typescript-knip.txt"; echo 'typescript-knip 1' >"$d/design/baseline/counts.txt"
+ci38 "$d"; echo 'knip|knip-exports|x.ts|a, b' >"$FP"
+runin "$d" bash "$S38/ratchet.sh"
+eq "knip order: unsorted legacy baseline is not reported new by ratchet" "0/0/0" "$RC/$OB/$EB"
+echo 'x.ts:1 knip-exports b, a' >"$OUT_LINES"
+for form in 'a, b' 'b, a'; do
+  echo "knip|knip-exports|x.ts|$form" >"$d/design/baseline/typescript-knip.txt"; ci38 "$d" >/dev/null 2>&1
+  runin "$d" bash "$S38/gate" --scope full --harness none --stack typescript
+  eq "knip order: gate filter drops the unsorted line against baseline '$form'" "0/0/0" "$RC/$OB/$EB"
+done
+: >"$OUT_LINES"; : >"$FP"
+unset MARK OUT_LINES FP
+
+stub38() { mkdir -p "$(dirname "$1")"; printf '#!/bin/sh\n%s\n' "$2" >"$1"; chmod +x "$1"; }
+NB="$S/38-nodebin"; stub38 "$NB/node" 'exit 0'
+
+echo "# [ts test blame] (#38-6) (PATH stub vitest output)"
+# pre-fix: the first changed path (here a skill template) was blamed for every test failure
+R="$S/38-blame"; tpl=.agents/skills/software-design/assets/templates/typescript/.dependency-cruiser.cjs
+mkdir -p "$R/api/src"; mkfiles "$R" "$tpl" api/src/x.ts api/src/x.test.ts
+echo '{}' >"$R/package.json"; echo '{}' >"$R/tsconfig.json"; stub38 "$R/node_modules/.bin/vitest" 'exit 0'
+tl() { stub38 "$NB/npx" "$1"; runin "$R" "PATH=$NB:$MIN" "SD_CHANGED_FILES=$tpl
+api/src/x.ts" bash -c '. "$1/stacks/typescript.sh"; sd_ts_tests_lines' _ "$SC"; }
+tl 'printf " FAIL  api/src/x.test.ts > a > b\n"; exit 1'
+eq "ts test blame: the failing test file is blamed" "api/src/x.test.ts:1 tests FAIL  api/src/x.test.ts > a > b" "$OUT"
+tl 'echo "Error: boom"; exit 1'
+eq "ts test blame: no file in the output -> first changed source, not the skill template" "api/src/x.ts:1 tests Error: boom" "$OUT"
+
+echo "# [ts monorepo roots] (#38-7) (PATH stub runner)"
+# pre-fix: only the repo root was gated; nested packages got no tsc or depcruise
+R="$S/38-mono"; mkdir -p "$R/api/src" "$R/pkg-no-ts" "$R/design" "$R/node_modules/x"
+for p in . api node_modules/x; do echo '{}' >"$R/$p/package.json"; echo '{}' >"$R/$p/tsconfig.json"; done
+echo '{}' >"$R/pkg-no-ts/package.json"; echo 'export const x = 1;' >"$R/api/src/x.ts"; echo 'module.exports = {}' >"$R/.dependency-cruiser.cjs"
+roots38() { runin "$R" bash -c '. "$1/stacks/typescript.sh"; sd_ts_roots' _ "$SC"; printf '%s' "$OUT" | tr '\n' ' '; }
+eq "ts monorepo roots: root and nested package listed" ". api" "$(roots38)"
+printf 'ts-root-exclude api/ # c\n' >"$R/design/layout.txt"
+eq "ts monorepo roots: ts-root-exclude removes a root" "." "$(roots38)"
+printf 'ts-root-exclude api\nts-root pkg-no-ts\n' >"$R/design/layout.txt"
+eq "ts monorepo roots: ts-root adds a root" ". pkg-no-ts" "$(roots38)"
+runin "$R" bash "$SC/layout.sh" check
+eq "ts monorepo roots: layout check accepts the directives" "0/0/0" "$RC/$OB/$EB"
+rm "$R/design/layout.txt"
+for t in tsc depcruise biome; do stub38 "$R/node_modules/.bin/$t" 'exit 0'; done
+LOG="$S/38-mono.log"
+stub38 "$NB/npx" 'echo "$PWD :: $*" >>'"$LOG"'
+case "$2" in
+  tsc) case "$PWD/ $*" in
+         */api/\ *) echo "src/x.ts(1,1): error TS2322: x"; exit 2 ;;
+         *"-p api/tsconfig.json"*) echo "api/src/x.ts(1,1): error TS2322: x"; exit 2 ;;
+       esac ;;
+  depcruise) case "$PWD" in */api) echo "  error r1: src/x.ts → src/x.ts"; exit 1 ;; *) echo "no dependency violations found" ;; esac ;;
+esac
+exit 0'
+closure38() { : >"$LOG"; runin "$1" "PATH=$NB:$MIN" SD_CHANGED_FILES=api/src/x.ts bash -c '. "$1/stacks/typescript.sh"; sd_typescript_check_closure' _ "$SC"; }
+closure38 "$R"
+eq "ts monorepo roots: closure exit 2" 2 "$RC"
+eq "ts monorepo roots: repo-relative lines for the nested root" "api/src/x.ts:1 TS2322 x|api/src/x.ts:1 r1 api/src/x.ts → api/src/x.ts" "$(printf '%s\n' "$OUT" | tr '\n' '|' | sed 's/|$//')"
+has "ts monorepo roots: tsc ran for the nested root" "$(cat "$LOG")" "$R :: --no-install tsc --noEmit -p api/tsconfig.json"
+has "ts monorepo roots: depcruise ran inside the nested root" "$(cat "$LOG")" "$R/api :: --no-install depcruise src -c $R/.dependency-cruiser.cjs"
+# tsc installed only in the package: it runs inside api/ and its paths get the prefix exactly once
+R2="$S/38-mono2"; mkdir -p "$R2/api/src"; echo '{}' >"$R2/package.json"
+echo '{}' >"$R2/api/package.json"; echo '{}' >"$R2/api/tsconfig.json"; echo 'export const x = 1;' >"$R2/api/src/x.ts"
+stub38 "$R2/node_modules/.bin/biome" 'exit 0'; stub38 "$R2/api/node_modules/.bin/tsc" 'exit 0'
+closure38 "$R2"
+eq "ts monorepo roots: run inside the package -> exactly api/src/x.ts" "api/src/x.ts:1 TS2322 x" "$OUT"
+has "ts monorepo roots: tsc ran with the package as cwd" "$(cat "$LOG")" "$R2/api :: --no-install tsc --noEmit -p tsconfig.json"
+hasno "ts monorepo roots: no doubled prefix" "$OUT" "api/api/"
+
+echo "# [python skip contract] (#38-1) (ruff off PATH)"
+# pre-fix: a missing ruff printed no skipped-tool line and ratchet emptied python-ruff.txt
+d="$(r38 r38-py)"; echo '[project]' >"$d/pyproject.toml"; echo 'x=1' >"$d/a.py"
+echo 'ruff|F401|a.py|os unused' >"$d/design/baseline/python-ruff.txt"; echo 'python-ruff 1' >"$d/design/baseline/counts.txt"
+ci38 "$d"; before="$(sums38 "$d")"
+PYB="$S/38-pybin"; for t in python3 pyright vulture; do stub38 "$PYB/$t" 'exit 0'; done
+runin "$d" "PATH=$PYB:$MIN" bash -c '. "$1/lib/common.sh"; . "$1/stacks/python.sh"; sd_python_fingerprints' _ "$SC"
+has "python skip contract: skipped-tool ruff line" "$ERR" "software-design: skipped-tool ruff:"
+runin "$d" "PATH=$PYB:$MIN" bash "$SC/ratchet.sh"
+eq "python skip contract: ratchet exit 0" 0 "$RC"
+eq "python skip contract: python-ruff.txt and counts byte-identical" "$before" "$(sums38 "$d")"
+
+echo "# [templates minors] (#38 minors)"
+# pre-fix: biome rewrote names, linted .agents/, depcruise set extensionAlias, workflows had no permissions
+TPL="$SKILL_DIR/assets/templates"; bj="$(cat "$TPL/typescript/biome.json")"
+has "templates minors: biome useNamingConvention fix none" "$bj" '"useNamingConvention": { "level": "error", "fix": "none" }'
+has "templates minors: biome excludes .agents" "$bj" '"!!**/.agents"'
+hasno "templates minors: no extensionAlias in the depcruise template" "$(cat "$TPL/typescript/.dependency-cruiser.cjs")" "extensionAlias"
+for st in dotnet python typescript; do
+  eq "templates minors: $st workflow has top-level permissions" "permissions:|  contents: read" "$(grep -A1 '^permissions:' "$TPL/$st/.github/workflows/software-design-$st.yml" | tr '\n' '|' | sed 's/|$//')"
+done
 
 # ---------------------------------------------------------------------------------------------
 echo "# [replay runner] (B66 B79)"

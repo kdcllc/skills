@@ -1,6 +1,8 @@
 # software-design Python job: the same gate as the pre-push hook, on every pull request.
 name: software-design-python
 on: [pull_request]
+permissions:
+  contents: read
 jobs:
   gate:
     runs-on: ubuntu-latest

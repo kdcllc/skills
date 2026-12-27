@@ -3,7 +3,7 @@ name: software-design
 description: "Detects a repo's stack (.NET, Python, TypeScript) and hosting, installs deterministic design gates (lint, types, architecture and dependency rules, file layout and naming, dead code, tests) behind silent hooks for Claude Code, Cursor, Copilot and git, ratchets them from a baseline, and reviews critical changes. Use for a new project or bounded context, an architecture refactor, a failing design gate, or an escaped defect to turn into a rule."
 license: MIT
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # Software Design
@@ -23,13 +23,14 @@ Always first: `scripts/detect.sh --write` prints the profile (stacks, hosting, g
 
 ## Existing project
 
+- Before baselining, after install, run `scripts/gate --format` once, review the diff, run the tests, and commit the result separately (hazards: `references/stacks/<stack>.md`). Then baseline. `--scope full` never auto-fixes.
 - `scripts/baseline.sh` records current violations once into `design/baseline/` (`--hotspots` previews the worst files and writes nothing). It refuses to overwrite a baselined stack without `--force`; `--force` is for the user to run, never the agent.
 - `scripts/ratchet.sh` runs inside `gate --scope full`: new violations fail, fixed ones lower the baseline.
 - A baseline only goes down. A failing ratchet means fix the code.
 
 ## While working
 
-- `scripts/gate --scope file|closure|full` fixes, then checks, and prints nothing when clean. You pick the scope and `--timeout`; `file` for one file, `closure` for a change and its dependents, `full` for the whole repo plus the ratchet. Hooks run the gate for you.
+- `scripts/gate --scope file|closure` fixes, then checks; `--scope full` only checks. A clean run prints nothing. You pick the scope and `--timeout`; `file` for one file, `closure` for a change and its dependents, `full` for the whole repo plus the ratchet. Hooks run the gate for you.
 - Output is `path:line rule message` (the layout check reports `layout/*` rules such as `layout/misplaced`, `layout/naming`, `layout/test-location`) plus a final `rerun:` line. Fix what it prints, then rerun that command.
 - A `software-design: skipped <reason>` notice means the gate could not run (missing tool, timeout, no git), not that the code passed.
 - Use the stack's codemod or refactoring tool for a rename or move across files, and delete the superseded pattern instead of leaving two.

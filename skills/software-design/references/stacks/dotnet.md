@@ -8,7 +8,7 @@ installed only when the target file is absent, and `install.sh` prints a `merge:
 
 | Layer | Tool | Scope behaviour |
 | --- | --- | --- |
-| Format (fix) | `dotnet format` | `file`/`closure`: `--include <changed .cs files>` per owning project; `full`: every target |
+| Format (fix) | `dotnet format` | `file`/`closure`: `--include <changed .cs files>` per owning project; `full`: never (use `gate --format`) |
 | Types + lint | `dotnet build --no-incremental` diagnostics | `file`: file's project, diagnostics for that file only; `closure`: affected projects; `full`: solution or every project |
 | Architecture | NetArchTest test project | `dotnet test --filter Category=Architecture` when any C# or project file changed |
 | Naming | IDE1006 | reported by the build diagnostics |
@@ -113,7 +113,9 @@ Not gated by the adapter. Runtime fail-closed and tenant-scoping rules are code 
 adapter. `sd_dotnet_fingerprints` feeds the baseline and ratchet: build diagnostics become
 `msbuild|CODE|path|message` (line and column dropped, whitespace collapsed) and architecture failures
 become `netarchtest|arch.<rule>|path|message`, so baselines live in `design/baseline/dotnet-msbuild.txt`
-and `dotnet-netarchtest.txt`. Failing unit tests are not fingerprinted. Codemods: Roslyn code fixes
+and `dotnet-netarchtest.txt`. A tool that cannot run prints
+`software-design: skipped-tool <tool>: <reason>` on stderr, so its baseline is left untouched.
+Failing unit tests are not fingerprinted. Codemods: Roslyn code fixes
 through `dotnet format style|analyzers --diagnostics <ID>`.
 
 Fragments: `.github/workflows/software-design-dotnet.yml` (full gate on pull requests) and
