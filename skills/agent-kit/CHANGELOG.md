@@ -6,6 +6,18 @@ The kit version is `metadata.version` in [SKILL.md](SKILL.md); the emitter write
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-28
+
+### Added
+
+- Optional `flags.public_listing` (interview question 10, default no): persists `options.public_listing` in the manifest and prints one stderr note; it changes no emitted file. The weekly adopters workflow lists a public GitHub repository with the committed manifest unless it is on the opt-out list. Nothing is sent by the install.
+- The `/agent-kit` report prints the optional `gh repo edit --add-topic agent-kit` command and a pre-filled registration link for the Used by page when `flags.public_listing` is set on a GitHub repository.
+
+### Changed
+
+- The README now covers the Used by listing question (interview question 10) in its interview lists.
+- The `Upgrading from the private setup kit` subsection of `SKILL.md` moved verbatim to `reference/private-setup-kit.md`, leaving a pointer, to keep `SKILL.md` under 500 lines.
+
 ## [2.9.2] - 2026-12-27
 
 ### Fixed

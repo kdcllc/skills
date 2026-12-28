@@ -47,13 +47,13 @@ ALLOW=(
   'templates/memory/README.md|Leftover empty `_goals/` and `_research/`'
   'templates/memory/README.md|`_goals/<g>/goal.md`'
   'templates/skills/goal-criteria/SKILL.template.md|legacy `_goals/` / `_goals/archive/`'
-  'SKILL.md|Legacy layout migration:'
-  'SKILL.md|when `_goals/` or `_research/` still exist'
-  'SKILL.md|`_goals/\*/orchestration-log.md merge=union'
-  'SKILL.md|`_goals/LEARNINGS.md merge=union'
-  'SKILL.md|`_goals/ESCALATIONS.md merge=union'
-  'SKILL.md|`_goals/breaker-state.json`'
-  'SKILL.md|list `_goals/backlog.md` as a seed'
+  'reference/private-setup-kit.md|Legacy layout migration:'
+  'reference/private-setup-kit.md|when `_goals/` or `_research/` still exist'
+  'reference/private-setup-kit.md|`_goals/\*/orchestration-log.md merge=union'
+  'reference/private-setup-kit.md|`_goals/LEARNINGS.md merge=union'
+  'reference/private-setup-kit.md|`_goals/ESCALATIONS.md merge=union'
+  'reference/private-setup-kit.md|`_goals/breaker-state.json`'
+  'reference/private-setup-kit.md|list `_goals/backlog.md` as a seed'
   'README.md|when `_goals/` or `_research/` remain'
   'bin/README.md|legacy `_goals/` / `_research/`'
   'reference/harness-matrix.md|Legacy top-level `_goals/` / `_research/`'
@@ -119,9 +119,9 @@ rm -f "$neg"
 
 # Negative control 2: allow-listed file copy with a non-matching legacy token line
 neg2="$(mktemp "${TMPDIR:-/tmp}/legpath2.XXXXXX")"
-cp "$KIT/SKILL.md" "$neg2"
+cp "$KIT/reference/private-setup-kit.md" "$neg2"
 printf '\nDo not use _goals/planted/evil in new code.\n' >> "$neg2"
-if scan_file 'SKILL.md' "$neg2"; then
+if scan_file 'reference/private-setup-kit.md' "$neg2"; then
   report FAIL "legacy-path negative control (allow-listed file)" "non-matching planted line did not fail guard"
 else
   report PASS "legacy-path negative control: non-matching line in allow-listed file fails guard"

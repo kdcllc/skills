@@ -61,6 +61,11 @@
 #   remove those hook entries; enabled with copilot or codex ⇒ one partial-support warning per
 #   harness (no telemetry hook). The spawn-depth warning is independent.
 #
+#   Optional flags.public_listing (boolean): absent ⇒ false; non-boolean ⇒ exit 3. Persists as
+#   options.public_listing when present; drives no template and no emitted file. When true, one
+#   stderr `emit: note: public listing is on — …` line, after the summary line (or after the
+#   --dry-run action list); it is not a warning and is not counted in warnings W.
+#
 #   Every warning counted in the stdout `warnings W` prints one stderr line. A retired kit-owned
 #   file kept because it was modified, and a file recorded in the previous manifest that is now
 #   missing, each print a warning line; unanswered bootstrap ids are not counted (--check-answers
@@ -73,7 +78,7 @@
 #
 #   Exit codes: 0 ok · 2 usage / no sha256 tool / answers file unreadable · 3 answers
 #   invalid, unanswered ids under --check-answers, loop_chain usage-credit denylist
-#   entry, flags.loop_worktree, flags.opt_in, flags.kit_guard, or flags.hook_telemetry wrong type,
+#   entry, flags.loop_worktree, flags.opt_in, flags.kit_guard, flags.hook_telemetry, or flags.public_listing wrong type,
 #   or models.<h>.fast / arbiter_same_family wrong JSON type · 4 emit blocked by user-modified kit files or pre-existing files at kit paths
 #   with no prior manifest entry (listed on stderr; --force overrides file writes) · 5 verify failed ·
 #   6 template syntax error. Errors: one stderr line each, prefixed `emit: `.
@@ -113,6 +118,7 @@ usage: emit.sh [--answers F] [--upgrade] [--dry-run] [--force] [--check-answers]
   --check      run kit-guard check on --root (0 clean · 2 usage/no manifest · 4 modified/missing)
   answers flags.kit_guard (boolean; absent ⇒ false, non-boolean ⇒ exit 3): emits _kit/kit-guard.sh/.cmd + absent hook configs; hook warnings on stderr (see header)
   answers flags.hook_telemetry (boolean; absent ⇒ false, non-boolean ⇒ exit 3): emits _kit/hook-log.sh/.cmd + stop hooks in absent configs; hook warnings on stderr (see header)
+  answers flags.public_listing (boolean; absent ⇒ false, non-boolean ⇒ exit 3): opt in to the Used by page; one note on stderr when true (see header)
 exit: 0 ok · 2 usage/sha256/unreadable · 3 answers invalid · 4 blocked · 5 verify · 6 template syntax
 EOF
 }
@@ -941,7 +947,7 @@ known_flag() {
 # Flags live in plain variables FLAG_<name> (true|false).
 flag_set() { printf -v "FLAG_$1" '%s' "$2"; }
 flag_is() { local _fv="FLAG_$1"; [ "${!_fv:-false}" = true ]; }
-for _f in research loop greenfield lint typecheck models_pinned opt_in kit_guard hook_telemetry \
+for _f in research loop greenfield lint typecheck models_pinned opt_in kit_guard hook_telemetry public_listing \
           is_claude is_cursor is_copilot is_codex \
           want_claude want_cursor want_copilot want_codex; do
   flag_set "$_f" false
@@ -2448,6 +2454,19 @@ EOF
       fi
     fi
   fi
+  jt_q_into ty "$ANSWERS" type flags public_listing
+  if [ "$ty" != missing ]; then
+    if [ "$ty" != boolean ]; then
+      add_problem "flags.public_listing must be a boolean"
+    else
+      jt_q_into flag_is "$ANSWERS" istrue flags public_listing
+      if [ "$flag_is" = true ]; then
+        flag_set public_listing true
+      else
+        flag_set public_listing false
+      fi
+    fi
+  fi
   jt_q_into FORGE_KIND "$ANSWERS" rawe forge kind
   jt_q_into FORGE_HOST "$ANSWERS" rawe forge host
   case "$FORGE_KIND" in
@@ -3412,6 +3431,10 @@ write_manifest() {
   if [ "$ty" != missing ]; then
     MT+="$(jt_sub "$ANSWERS" "${J_US}flags${J_US}hook_telemetry" "${J_US}options${J_US}hook_telemetry")"$'\n'
   fi
+  jt_q_into ty "$ANSWERS" type flags public_listing
+  if [ "$ty" != missing ]; then
+    MT+="$(jt_sub "$ANSWERS" "${J_US}flags${J_US}public_listing" "${J_US}options${J_US}public_listing")"$'\n'
+  fi
   MT+="${J_US}seedFiles"$'\t'array$'\t\n'
   if [ -n "$SEED_CONTENT" ]; then
     mt_str "${J_US}seedFiles${J_US}0" "_memory/loop/backlog.md"
@@ -3537,6 +3560,12 @@ print_summary() {
     "$WRITTEN_N" "$UNCHANGED_M" "$PRUNED_P" "$SEEDS_KEPT" "$MIGRATED_N" "$WARNINGS" "$VERSION"
 }
 
+# A note, not a warning: never through record_warn_line, never counted in warnings W.
+print_public_listing_note() {
+  flag_is public_listing || return 0
+  printf 'emit: note: public listing is on — this repository becomes eligible for the agent-kit Used by page (https://kdcllc.github.io/skills/used-by/) once it is public on GitHub with orchestration-kit.manifest.json committed and found by the weekly code search; a repository on the opt-out list is never listed\n' >&2
+}
+
 
 # ---------------------------------------------------------------------------
 # main
@@ -3634,6 +3663,7 @@ run_emit() {
   if [ "$DRY_RUN" -eq 1 ]; then
     flush_warn_lines
     printf '%s\n' ${DRY_ACTIONS[@]+"${DRY_ACTIONS[@]}"} | LC_ALL=C sort
+    print_public_listing_note
     exit 0
   fi
 
@@ -3650,6 +3680,7 @@ run_emit() {
     exit 5
   fi
   print_summary
+  print_public_listing_note
   exit 0
 }
 
