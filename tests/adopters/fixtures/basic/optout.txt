@@ -1,0 +1,2 @@
+# Opt-out list used by the basic fixture run.
+Example-Org/Opted-Out  # matched case-insensitively

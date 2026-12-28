@@ -1,0 +1,273 @@
+{
+ "GET /search/code?q=filename%3Aorchestration-kit.manifest.json%20agent-kit&per_page=100&page=1": {
+  "status": 200,
+  "body": {
+   "total_count": 10,
+   "items": [
+    {
+     "repository": {
+      "full_name": "example-org/fork"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/private"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/opted-out"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/wrong-kit"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/no-manifest"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/bad-version"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/bad-harness"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/bad-date"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/bad-forge"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "kdcllc/skills"
+     }
+    }
+   ]
+  }
+ },
+ "GET /repos/example-org/fork": {
+  "status": 200,
+  "body": {
+   "full_name": "example-org/fork",
+   "private": false,
+   "fork": true,
+   "archived": false,
+   "owner": {
+    "type": "Organization"
+   },
+   "description": null,
+   "stargazers_count": 5,
+   "topics": []
+  }
+ },
+ "GET /repos/example-org/fork/contents/orchestration-kit.manifest.json": {
+  "status": 200,
+  "body": {
+   "encoding": "base64",
+   "content": "eyJraXQiOiAiYWdlbnQta2l0IiwgImtpdFZlcnNpb24iOiAiMS4wLjAiLCAiaW5zdGFsbGVkQXQiOiAiMjAyNi0xMS0wMSIsICJoYXJuZXNzZXMiOiBbImNsYXVkZS1jb2RlIl0sICJwcmltYXJ5IjogImNsYXVkZS1jb2RlIiwgIm9wdGlvbnMiOiB7ImZvcmdlIjogImdpdGh1YiIsICJwdWJsaWNfbGlzdGluZyI6IHRydWV9fQ=="
+  }
+ },
+ "GET /repos/example-org/private": {
+  "status": 200,
+  "body": {
+   "full_name": "example-org/private",
+   "private": true,
+   "fork": false,
+   "archived": false,
+   "owner": {
+    "type": "Organization"
+   },
+   "description": null,
+   "stargazers_count": 5,
+   "topics": []
+  }
+ },
+ "GET /repos/example-org/private/contents/orchestration-kit.manifest.json": {
+  "status": 200,
+  "body": {
+   "encoding": "base64",
+   "content": "eyJraXQiOiAiYWdlbnQta2l0IiwgImtpdFZlcnNpb24iOiAiMS4wLjAiLCAiaW5zdGFsbGVkQXQiOiAiMjAyNi0xMS0wMSIsICJoYXJuZXNzZXMiOiBbImNsYXVkZS1jb2RlIl0sICJwcmltYXJ5IjogImNsYXVkZS1jb2RlIiwgIm9wdGlvbnMiOiB7ImZvcmdlIjogImdpdGh1YiIsICJwdWJsaWNfbGlzdGluZyI6IHRydWV9fQ=="
+  }
+ },
+ "GET /repos/example-org/opted-out": {
+  "status": 200,
+  "body": {
+   "full_name": "example-org/opted-out",
+   "private": false,
+   "fork": false,
+   "archived": false,
+   "owner": {
+    "type": "Organization"
+   },
+   "description": null,
+   "stargazers_count": 5,
+   "topics": []
+  }
+ },
+ "GET /repos/example-org/opted-out/contents/orchestration-kit.manifest.json": {
+  "status": 200,
+  "body": {
+   "encoding": "base64",
+   "content": "eyJraXQiOiAiYWdlbnQta2l0IiwgImtpdFZlcnNpb24iOiAiMS4wLjAiLCAiaW5zdGFsbGVkQXQiOiAiMjAyNi0xMS0wMSIsICJoYXJuZXNzZXMiOiBbImNsYXVkZS1jb2RlIl0sICJwcmltYXJ5IjogImNsYXVkZS1jb2RlIiwgIm9wdGlvbnMiOiB7ImZvcmdlIjogImdpdGh1YiIsICJwdWJsaWNfbGlzdGluZyI6IHRydWV9fQ=="
+  }
+ },
+ "GET /repos/example-org/wrong-kit": {
+  "status": 200,
+  "body": {
+   "full_name": "example-org/wrong-kit",
+   "private": false,
+   "fork": false,
+   "archived": false,
+   "owner": {
+    "type": "Organization"
+   },
+   "description": null,
+   "stargazers_count": 5,
+   "topics": []
+  }
+ },
+ "GET /repos/example-org/wrong-kit/contents/orchestration-kit.manifest.json": {
+  "status": 200,
+  "body": {
+   "encoding": "base64",
+   "content": "eyJraXQiOiAib3RoZXIta2l0IiwgImtpdFZlcnNpb24iOiAiMS4wLjAiLCAiaW5zdGFsbGVkQXQiOiAiMjAyNi0xMS0wMSIsICJoYXJuZXNzZXMiOiBbImNsYXVkZS1jb2RlIl0sICJwcmltYXJ5IjogImNsYXVkZS1jb2RlIiwgIm9wdGlvbnMiOiB7ImZvcmdlIjogImdpdGh1YiIsICJwdWJsaWNfbGlzdGluZyI6IHRydWV9fQ=="
+  }
+ },
+ "GET /repos/example-org/no-manifest": {
+  "status": 200,
+  "body": {
+   "full_name": "example-org/no-manifest",
+   "private": false,
+   "fork": false,
+   "archived": false,
+   "owner": {
+    "type": "Organization"
+   },
+   "description": null,
+   "stargazers_count": 5,
+   "topics": []
+  }
+ },
+ "GET /repos/example-org/bad-version": {
+  "status": 200,
+  "body": {
+   "full_name": "example-org/bad-version",
+   "private": false,
+   "fork": false,
+   "archived": false,
+   "owner": {
+    "type": "Organization"
+   },
+   "description": null,
+   "stargazers_count": 5,
+   "topics": []
+  }
+ },
+ "GET /repos/example-org/bad-version/contents/orchestration-kit.manifest.json": {
+  "status": 200,
+  "body": {
+   "encoding": "base64",
+   "content": "eyJraXQiOiAiYWdlbnQta2l0IiwgImtpdFZlcnNpb24iOiAiMS4wIiwgImluc3RhbGxlZEF0IjogIjIwMjYtMTEtMDEiLCAiaGFybmVzc2VzIjogWyJjbGF1ZGUtY29kZSJdLCAicHJpbWFyeSI6ICJjbGF1ZGUtY29kZSIsICJvcHRpb25zIjogeyJmb3JnZSI6ICJnaXRodWIiLCAicHVibGljX2xpc3RpbmciOiB0cnVlfX0="
+  }
+ },
+ "GET /repos/example-org/bad-harness": {
+  "status": 200,
+  "body": {
+   "full_name": "example-org/bad-harness",
+   "private": false,
+   "fork": false,
+   "archived": false,
+   "owner": {
+    "type": "Organization"
+   },
+   "description": null,
+   "stargazers_count": 5,
+   "topics": []
+  }
+ },
+ "GET /repos/example-org/bad-harness/contents/orchestration-kit.manifest.json": {
+  "status": 200,
+  "body": {
+   "encoding": "base64",
+   "content": "eyJraXQiOiAiYWdlbnQta2l0IiwgImtpdFZlcnNpb24iOiAiMS4wLjAiLCAiaW5zdGFsbGVkQXQiOiAiMjAyNi0xMS0wMSIsICJoYXJuZXNzZXMiOiBbImNsYXVkZS1jb2RlIiwgIm15c3RlcnkiXSwgInByaW1hcnkiOiAiY2xhdWRlLWNvZGUiLCAib3B0aW9ucyI6IHsiZm9yZ2UiOiAiZ2l0aHViIiwgInB1YmxpY19saXN0aW5nIjogdHJ1ZX19"
+  }
+ },
+ "GET /repos/example-org/bad-date": {
+  "status": 200,
+  "body": {
+   "full_name": "example-org/bad-date",
+   "private": false,
+   "fork": false,
+   "archived": false,
+   "owner": {
+    "type": "Organization"
+   },
+   "description": null,
+   "stargazers_count": 5,
+   "topics": []
+  }
+ },
+ "GET /repos/example-org/bad-date/contents/orchestration-kit.manifest.json": {
+  "status": 200,
+  "body": {
+   "encoding": "base64",
+   "content": "eyJraXQiOiAiYWdlbnQta2l0IiwgImtpdFZlcnNpb24iOiAiMS4wLjAiLCAiaW5zdGFsbGVkQXQiOiAiMjAyNi0xMS0wMVxuIiwgImhhcm5lc3NlcyI6IFsiY2xhdWRlLWNvZGUiXSwgInByaW1hcnkiOiAiY2xhdWRlLWNvZGUiLCAib3B0aW9ucyI6IHsiZm9yZ2UiOiAiZ2l0aHViIiwgInB1YmxpY19saXN0aW5nIjogdHJ1ZX19"
+  }
+ },
+ "GET /repos/example-org/bad-forge": {
+  "status": 200,
+  "body": {
+   "full_name": "example-org/bad-forge",
+   "private": false,
+   "fork": false,
+   "archived": false,
+   "owner": {
+    "type": "Organization"
+   },
+   "description": null,
+   "stargazers_count": 5,
+   "topics": []
+  }
+ },
+ "GET /repos/example-org/bad-forge/contents/orchestration-kit.manifest.json": {
+  "status": 200,
+  "body": {
+   "encoding": "base64",
+   "content": "eyJraXQiOiAiYWdlbnQta2l0IiwgImtpdFZlcnNpb24iOiAiMS4wLjAiLCAiaW5zdGFsbGVkQXQiOiAiMjAyNi0xMS0wMSIsICJoYXJuZXNzZXMiOiBbImNsYXVkZS1jb2RlIl0sICJwcmltYXJ5IjogImNsYXVkZS1jb2RlIiwgIm9wdGlvbnMiOiB7ImZvcmdlIjogInNvdXJjZWh1dCIsICJwdWJsaWNfbGlzdGluZyI6IHRydWV9fQ=="
+  }
+ },
+ "GET /repos/kdcllc/skills": {
+  "status": 200,
+  "body": {
+   "full_name": "kdcllc/skills",
+   "private": false,
+   "fork": false,
+   "archived": false,
+   "owner": {
+    "type": "Organization"
+   },
+   "description": null,
+   "stargazers_count": 5,
+   "topics": []
+  }
+ },
+ "GET /repos/kdcllc/skills/contents/orchestration-kit.manifest.json": {
+  "status": 200,
+  "body": {
+   "encoding": "base64",
+   "content": "eyJraXQiOiAiYWdlbnQta2l0IiwgImtpdFZlcnNpb24iOiAiMS4wLjAiLCAiaW5zdGFsbGVkQXQiOiAiMjAyNi0xMS0wMSIsICJoYXJuZXNzZXMiOiBbImNsYXVkZS1jb2RlIl0sICJwcmltYXJ5IjogImNsYXVkZS1jb2RlIiwgIm9wdGlvbnMiOiB7ImZvcmdlIjogImdpdGh1YiIsICJwdWJsaWNfbGlzdGluZyI6IHRydWV9fQ=="
+  }
+ }
+}

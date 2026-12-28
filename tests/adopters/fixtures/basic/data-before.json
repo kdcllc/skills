@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-01",
+  "method": "Public GitHub repositories with a validated agent-kit manifest at the root. Only repositories that opted in are listed by name; all others are counted in totals.",
+  "totals": {
+    "validatedPublicRepos": 1,
+    "named": 1,
+    "archived": 0,
+    "byKitVersion": {
+      "2.8.0": 1
+    },
+    "byHarness": {
+      "cursor": 1
+    },
+    "byForge": {
+      "azuredevops": 1
+    }
+  },
+  "named": [
+    {
+      "repo": "example-user/bravo",
+      "url": "https://github.com/example-user/bravo",
+      "ownerType": "User",
+      "listingBasis": "topic",
+      "description": "Bravo tools",
+      "stars": 4,
+      "kitVersion": "2.8.0",
+      "harnesses": [
+        "cursor"
+      ],
+      "primary": "cursor",
+      "installedAt": "2026-09-15",
+      "firstSeen": "2026-10-01"
+    }
+  ]
+}

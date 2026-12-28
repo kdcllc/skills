@@ -4,6 +4,8 @@ repo_url: https://github.com/kdcllc/skills
 edit_uri: edit/master/docs/
 docs_dir: docs
 site_dir: site
+exclude_docs: |
+  data/adopters-optout.txt
 theme:
   name: material
   palette:
@@ -53,6 +55,7 @@ nav:
       - case-studies/fin-app.md
       - case-studies/moedim-book-platform.md
       - case-studies/methodology.md
+  - Used by: used-by.md
   - Skills:
       - Azure Terraform:
           - terraform-azure: skills/terraform-azure.md

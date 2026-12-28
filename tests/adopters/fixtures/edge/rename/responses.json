@@ -1,0 +1,24 @@
+{
+ "GET /repos/example-org/old-name": {
+  "status": 200,
+  "body": {
+   "full_name": "example-org/new-name",
+   "private": false,
+   "fork": false,
+   "archived": false,
+   "owner": {
+    "type": "Organization"
+   },
+   "description": null,
+   "stargazers_count": 5,
+   "topics": []
+  }
+ },
+ "GET /repos/example-org/old-name/contents/orchestration-kit.manifest.json": {
+  "status": 200,
+  "body": {
+   "encoding": "base64",
+   "content": "eyJraXQiOiAiYWdlbnQta2l0IiwgImtpdFZlcnNpb24iOiAiMS4wLjAiLCAiaW5zdGFsbGVkQXQiOiAiMjAyNi0xMS0wMSIsICJoYXJuZXNzZXMiOiBbImNsYXVkZS1jb2RlIl0sICJwcmltYXJ5IjogImNsYXVkZS1jb2RlIiwgIm9wdGlvbnMiOiB7ImZvcmdlIjogImdpdGh1YiIsICJwdWJsaWNfbGlzdGluZyI6IHRydWV9fQ=="
+  }
+ }
+}

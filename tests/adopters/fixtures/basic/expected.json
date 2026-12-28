@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-28",
+  "method": "Public GitHub repositories with a validated agent-kit manifest at the root. Only repositories that opted in are listed by name; all others are counted in totals.",
+  "totals": {
+    "validatedPublicRepos": 5,
+    "named": 3,
+    "archived": 1,
+    "byKitVersion": {
+      "1.0.0": 1,
+      "2.10.0": 1,
+      "2.9.2": 3
+    },
+    "byHarness": {
+      "claude-code": 2,
+      "codex": 2,
+      "copilot": 1,
+      "cursor": 2
+    },
+    "byForge": {
+      "azuredevops": 1,
+      "github": 1,
+      "gitlab": 1,
+      "none": 1,
+      "unknown": 1
+    }
+  },
+  "named": [
+    {
+      "repo": "example-user/bravo",
+      "url": "https://github.com/example-user/bravo",
+      "ownerType": "User",
+      "listingBasis": "topic",
+      "description": "Bravo tools",
+      "stars": 30,
+      "kitVersion": "2.9.2",
+      "harnesses": [
+        "cursor"
+      ],
+      "primary": "cursor",
+      "installedAt": "2026-09-15",
+      "firstSeen": "2026-10-01"
+    },
+    {
+      "repo": "example-org/alpha",
+      "url": "https://github.com/example-org/alpha",
+      "ownerType": "Organization",
+      "listingBasis": "manifest-flag",
+      "description": "Alpha <b>demo</b> — café",
+      "stars": 12,
+      "kitVersion": "2.9.2",
+      "harnesses": [
+        "claude-code",
+        "cursor"
+      ],
+      "primary": "claude-code",
+      "installedAt": "2026-11-01",
+      "firstSeen": "2026-12-28"
+    },
+    {
+      "repo": "example-user/charlie",
+      "url": "https://github.com/example-user/charlie",
+      "ownerType": "User",
+      "listingBasis": "issue",
+      "description": "",
+      "stars": 12,
+      "kitVersion": "2.10.0",
+      "harnesses": [
+        "copilot",
+        "codex"
+      ],
+      "primary": "codex",
+      "installedAt": "2026-12-20",
+      "firstSeen": "2026-12-28"
+    }
+  ]
+}
