@@ -145,7 +145,7 @@ The docs site is built with MkDocs (`mkdocs==1.6.1`) and `mkdocs-material==9.8.2
 
 [.github/workflows/pages.yml](.github/workflows/pages.yml) builds the site on pull requests and pushes to `master` that touch `docs/**`, `skills/*/README.md`, `mkdocs.yml`, `requirements-docs.txt`, `scripts/site/**`, or the workflow. It deploys to GitHub Pages only from `master`, or from a manual run. A repo admin must do one setup step once: Settings → Pages → Source: GitHub Actions.
 
-Each skill page has a summary, exactly one `## How it works` heading, at least one `mermaid` diagram (`flowchart`, `sequenceDiagram`, or `stateDiagram-v2`; no `%%{init`), and a numbered walkthrough. It ends with the line `<!-- include-readme: <name> -->`. The hook `scripts/site/hooks.py` replaces that line at build time with the skill's README, without its H1 and with links rewritten.
+Each skill page has a summary, exactly one `## How it works` heading, at least one `mermaid` diagram (`flowchart`, `sequenceDiagram`, or `stateDiagram-v2`; no `%%{init`), and a numbered walkthrough. It ends with the line `<!-- include-readme: <name> -->`. The hook `scripts/site/hooks.py` replaces that line at build time with the skill's README, without its H1 and with links rewritten. The same hook replaces the `<!-- adopters: totals -->` and `<!-- adopters: table -->` lines in [docs/used-by.md](docs/used-by.md) with content from `docs/data/adopters.json` (see [Adopters](#adopters-used-by-page)).
 
 Build the site locally. The script creates or reuses a `.venv-docs` virtualenv from `requirements-docs.txt` and runs `mkdocs build --strict` into `site/`. `site/` and `.venv-docs/` are gitignored:
 
@@ -197,6 +197,23 @@ bash tests/commercial/run.sh
 
 ```bash
 bash tests/directory/run.sh
+```
+
+## Adopters ("Used by" page)
+
+[.github/workflows/adopters.yml](.github/workflows/adopters.yml) runs weekly (Mondays 04:17 UTC) and on demand. Its `refresh` job runs `scripts/adopters/refresh.py`, checks the result, and opens or updates a pull request from `bot/adopters-refresh` when `docs/data/adopters.json` changed. A read-only `build` job then runs `mkdocs build --strict` on that branch. Other checks do not run on these bot pull requests, so merge one only when `build` is green. The data contract is [scripts/adopters/README.md](scripts/adopters/README.md).
+
+A maintainer does the one-time setup (the search token secret, two labels, and the Actions pull request setting) as listed in [scripts/adopters/README.md § Setup](scripts/adopters/README.md#setup), which also covers branch protection.
+
+Registrations and removals arrive through the "List or remove my repo" issue form ([.github/ISSUE_TEMPLATE/adopter.yml](.github/ISSUE_TEMPLATE/adopter.yml)):
+
+- To approve a listing, verify that the requester owns the repository, then apply the `adopter-approved` label.
+- To honour a removal, add `owner/name` on its own line to `docs/data/adopters-optout.txt`. The repository is then neither named nor counted from the next refresh.
+
+`tests/adopters/run.sh` is the suite (bash, python3 and PyYAML; offline). The Validate workflow runs it in the step "Adopters tooling". Run it after changing the script, the workflow, the issue form or the data contract:
+
+```bash
+bash tests/adopters/run.sh
 ```
 
 ## Releases

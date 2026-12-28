@@ -1,0 +1,16 @@
+{
+ "GET /search/code?q=filename%3Aorchestration-kit.manifest.json%20agent-kit&per_page=100&page=1": {
+  "status": 200,
+  "body": {
+   "total_count": 0,
+   "items": []
+  }
+ },
+ "GET /search/code?q=filename%3Aorchestration-kit.manifest.json%20kitVersion&per_page=100&page=1": {
+  "status": 200,
+  "body": {
+   "total_count": 0,
+   "items": []
+  }
+ }
+}

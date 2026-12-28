@@ -1,0 +1,545 @@
+{
+ "GET /search/code?q=filename%3Aorchestration-kit.manifest.json%20agent-kit&per_page=100&page=1": {
+  "status": 200,
+  "body": {
+   "total_count": 100,
+   "items": [
+    {
+     "repository": {
+      "full_name": "example-org/gone0"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone1"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone2"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone3"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone4"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone5"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone6"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone7"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone8"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone9"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone10"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone11"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone12"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone13"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone14"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone15"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone16"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone17"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone18"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone19"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone20"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone21"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone22"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone23"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone24"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone25"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone26"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone27"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone28"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone29"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone30"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone31"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone32"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone33"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone34"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone35"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone36"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone37"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone38"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone39"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone40"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone41"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone42"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone43"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone44"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone45"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone46"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone47"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone48"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone49"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone50"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone51"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone52"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone53"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone54"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone55"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone56"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone57"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone58"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone59"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone60"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone61"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone62"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone63"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone64"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone65"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone66"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone67"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone68"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone69"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone70"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone71"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone72"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone73"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone74"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone75"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone76"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone77"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone78"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone79"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone80"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone81"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone82"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone83"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone84"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone85"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone86"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone87"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone88"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone89"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone90"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone91"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone92"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone93"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone94"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone95"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone96"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone97"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone98"
+     }
+    },
+    {
+     "repository": {
+      "full_name": "example-org/gone99"
+     }
+    }
+   ]
+  }
+ },
+ "GET /search/code?q=filename%3Aorchestration-kit.manifest.json%20agent-kit&per_page=100&page=2": {
+  "status": 200,
+  "body": {
+   "total_count": 1,
+   "items": [
+    {
+     "repository": {
+      "full_name": "example-org/page-two"
+     }
+    }
+   ]
+  }
+ },
+ "GET /repos/example-org/page-two": {
+  "status": 200,
+  "body": {
+   "full_name": "example-org/page-two",
+   "private": false,
+   "fork": false,
+   "archived": false,
+   "owner": {
+    "type": "Organization"
+   },
+   "description": null,
+   "stargazers_count": 5,
+   "topics": []
+  }
+ },
+ "GET /repos/example-org/page-two/contents/orchestration-kit.manifest.json": {
+  "status": 200,
+  "body": {
+   "encoding": "base64",
+   "content": "eyJraXQiOiAiYWdlbnQta2l0IiwgImtpdFZlcnNpb24iOiAiMS4wLjAiLCAiaW5zdGFsbGVkQXQiOiAiMjAyNi0xMS0wMSIsICJoYXJuZXNzZXMiOiBbImNsYXVkZS1jb2RlIl0sICJwcmltYXJ5IjogImNsYXVkZS1jb2RlIiwgIm9wdGlvbnMiOiB7ImZvcmdlIjogImdpdGh1YiIsICJwdWJsaWNfbGlzdGluZyI6IHRydWV9fQ=="
+  }
+ }
+}

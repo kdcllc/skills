@@ -1,0 +1,4 @@
+# Repositories whose owners asked not to be listed or counted.
+# Format: one owner/name per line, matched case-insensitively.
+# A # starts a comment; blank lines are ignored.
+# This file is not published on the docs site.

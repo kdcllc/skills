@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-28",
+  "method": "Public GitHub repositories with a validated agent-kit manifest at the root. Only repositories that opted in are listed by name; all others are counted in totals.",
+  "totals": {
+    "validatedPublicRepos": 0,
+    "named": 0,
+    "archived": 0,
+    "byKitVersion": {},
+    "byHarness": {},
+    "byForge": {}
+  },
+  "named": []
+}

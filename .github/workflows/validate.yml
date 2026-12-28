@@ -32,6 +32,16 @@ jobs:
       - name: Commercial surfaces
         run: bash tests/commercial/run.sh
 
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML (adopters tooling)
+        run: python -m pip install pyyaml
+
+      - name: Adopters tooling
+        run: bash tests/adopters/run.sh
+
       - name: Plugin directory build
         run: bash tests/directory/run.sh
 

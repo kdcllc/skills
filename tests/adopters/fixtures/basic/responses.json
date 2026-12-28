@@ -1,0 +1,489 @@
+{
+  "GET /search/code?q=filename%3Aorchestration-kit.manifest.json%20agent-kit&per_page=100&page=1": {
+    "status": 200,
+    "body": {
+      "total_count": 11,
+      "items": [
+        {
+          "repository": {
+            "full_name": "example-org/alpha"
+          }
+        },
+        {
+          "repository": {
+            "full_name": "example-org/delta"
+          }
+        },
+        {
+          "repository": {
+            "full_name": "example-org/echo"
+          }
+        },
+        {
+          "repository": {
+            "full_name": "example-user/forked"
+          }
+        },
+        {
+          "repository": {
+            "full_name": "example-user/private-repo"
+          }
+        },
+        {
+          "repository": {
+            "full_name": "example-org/opted-out"
+          }
+        },
+        {
+          "repository": {
+            "full_name": "kdcllc/skills"
+          }
+        },
+        {
+          "repository": {
+            "full_name": "example-org/other-kit"
+          }
+        },
+        {
+          "repository": {
+            "full_name": "example-org/no-manifest"
+          }
+        },
+        {
+          "repository": {
+            "full_name": "example-org/script-version"
+          }
+        },
+        {
+          "repository": {
+            "full_name": "example-org/unknown-harness"
+          }
+        }
+      ]
+    }
+  },
+  "GET /search/code?q=filename%3Aorchestration-kit.manifest.json%20kitVersion&per_page=100&page=1": {
+    "status": 200,
+    "body": {
+      "total_count": 4,
+      "items": [
+        {
+          "repository": {
+            "full_name": "Example-Org/Alpha"
+          }
+        },
+        {
+          "repository": {
+            "full_name": "example-user/bravo"
+          }
+        },
+        {
+          "repository": {
+            "full_name": "example-org/legal-block"
+          }
+        },
+        {
+          "repository": {
+            "full_name": "example-org/forbidden"
+          }
+        }
+      ]
+    }
+  },
+  "GET /search/repositories?q=topic%3Aagent-kit&per_page=100&page=1": {
+    "status": 200,
+    "body": {
+      "total_count": 1,
+      "items": [
+        {
+          "full_name": "example-user/bravo"
+        }
+      ]
+    }
+  },
+  "GET /repos/kdcllc/skills/issues?labels=adopter-approved&state=all&per_page=100&page=1": {
+    "status": 200,
+    "body": [
+      {
+        "body": "### Repository\n\nhttps://github.com/example-user/charlie.git\n\n### Action\n\nList my repository\n"
+      },
+      {
+        "body": "### Repository\n\nexample-user/removal\n\n### Action\n\nRemove my repository\n"
+      }
+    ]
+  },
+  "GET /repos/example-org/alpha": {
+    "status": 200,
+    "body": {
+      "full_name": "example-org/alpha",
+      "private": false,
+      "fork": false,
+      "archived": false,
+      "owner": {
+        "type": "Organization"
+      },
+      "description": "Alpha <b>demo</b> \u2014 caf\u00e9",
+      "stargazers_count": 12,
+      "topics": []
+    }
+  },
+  "GET /repos/example-org/alpha/contents/orchestration-kit.manifest.json": {
+    "status": 200,
+    "body": {
+      "encoding": "base64",
+      "content": "eyJraXQiOiJhZ2VudC1raXQiLCJraXRWZXJzaW9uIjoiMi45LjIiLCJpbnN0YWxsZWRBdCI6IjIw\nMjYtMTEtMDEiLCJoYXJuZXNzZXMiOlsiY2xhdWRlLWNvZGUiLCJjdXJzb3IiLCJjbGF1ZGUtY29k\nZSJdLCJwcmltYXJ5IjoiY2xhdWRlLWNvZGUiLCJvcHRpb25zIjp7ImZvcmdlIjoiZ2l0aHViIiwi\ncHVibGljX2xpc3RpbmciOnRydWV9fQ==\n"
+    }
+  },
+  "GET /repos/example-user/bravo": {
+    "status": 200,
+    "body": {
+      "full_name": "example-user/bravo",
+      "private": false,
+      "fork": false,
+      "archived": false,
+      "owner": {
+        "type": "User"
+      },
+      "description": "Bravo tools",
+      "stargazers_count": 30,
+      "topics": [
+        "agent-kit",
+        "tools"
+      ]
+    }
+  },
+  "GET /repos/example-user/bravo/contents/orchestration-kit.manifest.json": {
+    "status": 200,
+    "body": {
+      "encoding": "base64",
+      "content": "eyJraXQiOiJhZ2VudC1raXQiLCJraXRWZXJzaW9uIjoiMi45LjIiLCJpbnN0YWxsZWRBdCI6IjIw\nMjYtMDktMTUiLCJoYXJuZXNzZXMiOlsiY3Vyc29yIl0sInByaW1hcnkiOiJjdXJzb3IiLCJvcHRp\nb25zIjp7ImZvcmdlIjoiYXp1cmVkZXZvcHMifX0=\n"
+    }
+  },
+  "GET /repos/example-user/charlie": {
+    "status": 200,
+    "body": {
+      "full_name": "example-user/charlie",
+      "private": false,
+      "fork": false,
+      "archived": false,
+      "owner": {
+        "type": "User"
+      },
+      "description": null,
+      "stargazers_count": 12,
+      "topics": []
+    }
+  },
+  "GET /repos/example-user/charlie/contents/orchestration-kit.manifest.json": {
+    "status": 200,
+    "body": {
+      "encoding": "base64",
+      "content": "eyJraXQiOiJhZ2VudC1raXQiLCJraXRWZXJzaW9uIjoiMi4xMC4wIiwiaW5zdGFsbGVkQXQiOiIy\nMDI2LTEyLTIwIiwiaGFybmVzc2VzIjpbImNvcGlsb3QiLCJjb2RleCJdLCJwcmltYXJ5IjoiY29k\nZXgiLCJvcHRpb25zIjp7ImZvcmdlIjoiZ2l0bGFiIn19\n"
+    }
+  },
+  "GET /repos/example-org/delta": {
+    "status": 200,
+    "body": {
+      "full_name": "example-org/delta",
+      "private": false,
+      "fork": false,
+      "archived": false,
+      "owner": {
+        "type": "Organization"
+      },
+      "description": "Aggregate only",
+      "stargazers_count": 99,
+      "topics": []
+    }
+  },
+  "GET /repos/example-org/delta/contents/orchestration-kit.manifest.json": {
+    "status": 200,
+    "body": {
+      "encoding": "base64",
+      "content": "eyJraXQiOiJhZ2VudC1raXQiLCJraXRWZXJzaW9uIjoiMi45LjIiLCJpbnN0YWxsZWRBdCI6IjIw\nMjYtMTEtMDEiLCJoYXJuZXNzZXMiOlsiY2xhdWRlLWNvZGUiXSwicHJpbWFyeSI6ImNsYXVkZS1j\nb2RlIn0=\n"
+    }
+  },
+  "GET /repos/example-org/echo": {
+    "status": 200,
+    "body": {
+      "full_name": "example-org/echo",
+      "private": false,
+      "fork": false,
+      "archived": true,
+      "owner": {
+        "type": "Organization"
+      },
+      "description": null,
+      "stargazers_count": 50,
+      "topics": [
+        "agent-kit"
+      ]
+    }
+  },
+  "GET /repos/example-org/echo/contents/orchestration-kit.manifest.json": {
+    "status": 200,
+    "body": {
+      "encoding": "base64",
+      "content": "eyJraXQiOiJhZ2VudC1raXQiLCJraXRWZXJzaW9uIjoiMS4wLjAiLCJpbnN0YWxsZWRBdCI6IjIw\nMjYtMTEtMDEiLCJoYXJuZXNzZXMiOlsiY29kZXgiXSwicHJpbWFyeSI6ImNvZGV4Iiwib3B0aW9u\ncyI6eyJmb3JnZSI6Im5vbmUiLCJwdWJsaWNfbGlzdGluZyI6dHJ1ZX19\n"
+    }
+  },
+  "GET /repos/example-user/forked": {
+    "status": 200,
+    "body": {
+      "full_name": "example-user/forked",
+      "private": false,
+      "fork": true,
+      "archived": false,
+      "owner": {
+        "type": "User"
+      },
+      "description": null,
+      "stargazers_count": 1,
+      "topics": []
+    }
+  },
+  "GET /repos/example-user/forked/contents/orchestration-kit.manifest.json": {
+    "status": 200,
+    "body": {
+      "encoding": "base64",
+      "content": "eyJraXQiOiJhZ2VudC1raXQiLCJraXRWZXJzaW9uIjoiMi45LjIiLCJpbnN0YWxsZWRBdCI6IjIw\nMjYtMTEtMDEiLCJoYXJuZXNzZXMiOlsiY2xhdWRlLWNvZGUiXSwicHJpbWFyeSI6ImNsYXVkZS1j\nb2RlIiwib3B0aW9ucyI6eyJmb3JnZSI6ImdpdGh1YiIsInB1YmxpY19saXN0aW5nIjp0cnVlfX0=\n"
+    }
+  },
+  "GET /repos/example-user/private-repo": {
+    "status": 200,
+    "body": {
+      "full_name": "example-user/private-repo",
+      "private": true,
+      "fork": false,
+      "archived": false,
+      "owner": {
+        "type": "User"
+      },
+      "description": null,
+      "stargazers_count": 1,
+      "topics": []
+    }
+  },
+  "GET /repos/example-user/private-repo/contents/orchestration-kit.manifest.json": {
+    "status": 200,
+    "body": {
+      "encoding": "base64",
+      "content": "eyJraXQiOiJhZ2VudC1raXQiLCJraXRWZXJzaW9uIjoiMi45LjIiLCJpbnN0YWxsZWRBdCI6IjIw\nMjYtMTEtMDEiLCJoYXJuZXNzZXMiOlsiY2xhdWRlLWNvZGUiXSwicHJpbWFyeSI6ImNsYXVkZS1j\nb2RlIiwib3B0aW9ucyI6eyJmb3JnZSI6ImdpdGh1YiIsInB1YmxpY19saXN0aW5nIjp0cnVlfX0=\n"
+    }
+  },
+  "GET /repos/example-org/opted-out": {
+    "status": 200,
+    "body": {
+      "full_name": "example-org/opted-out",
+      "private": false,
+      "fork": false,
+      "archived": false,
+      "owner": {
+        "type": "Organization"
+      },
+      "description": null,
+      "stargazers_count": 1,
+      "topics": []
+    }
+  },
+  "GET /repos/example-org/opted-out/contents/orchestration-kit.manifest.json": {
+    "status": 200,
+    "body": {
+      "encoding": "base64",
+      "content": "eyJraXQiOiJhZ2VudC1raXQiLCJraXRWZXJzaW9uIjoiMi45LjIiLCJpbnN0YWxsZWRBdCI6IjIw\nMjYtMTEtMDEiLCJoYXJuZXNzZXMiOlsiY2xhdWRlLWNvZGUiXSwicHJpbWFyeSI6ImNsYXVkZS1j\nb2RlIiwib3B0aW9ucyI6eyJmb3JnZSI6ImdpdGh1YiIsInB1YmxpY19saXN0aW5nIjp0cnVlfX0=\n"
+    }
+  },
+  "GET /repos/kdcllc/skills": {
+    "status": 200,
+    "body": {
+      "full_name": "kdcllc/skills",
+      "private": false,
+      "fork": false,
+      "archived": false,
+      "owner": {
+        "type": "User"
+      },
+      "description": null,
+      "stargazers_count": 1,
+      "topics": []
+    }
+  },
+  "GET /repos/kdcllc/skills/contents/orchestration-kit.manifest.json": {
+    "status": 200,
+    "body": {
+      "encoding": "base64",
+      "content": "eyJraXQiOiJhZ2VudC1raXQiLCJraXRWZXJzaW9uIjoiMi45LjIiLCJpbnN0YWxsZWRBdCI6IjIw\nMjYtMTEtMDEiLCJoYXJuZXNzZXMiOlsiY2xhdWRlLWNvZGUiXSwicHJpbWFyeSI6ImNsYXVkZS1j\nb2RlIiwib3B0aW9ucyI6eyJmb3JnZSI6ImdpdGh1YiIsInB1YmxpY19saXN0aW5nIjp0cnVlfX0=\n"
+    }
+  },
+  "GET /repos/example-org/other-kit": {
+    "status": 200,
+    "body": {
+      "full_name": "example-org/other-kit",
+      "private": false,
+      "fork": false,
+      "archived": false,
+      "owner": {
+        "type": "Organization"
+      },
+      "description": null,
+      "stargazers_count": 1,
+      "topics": []
+    }
+  },
+  "GET /repos/example-org/other-kit/contents/orchestration-kit.manifest.json": {
+    "status": 200,
+    "body": {
+      "encoding": "base64",
+      "content": "eyJraXQiOiJvdGhlci1raXQiLCJraXRWZXJzaW9uIjoiMi45LjIiLCJpbnN0YWxsZWRBdCI6IjIw\nMjYtMTEtMDEiLCJoYXJuZXNzZXMiOlsiY2xhdWRlLWNvZGUiXSwicHJpbWFyeSI6ImNsYXVkZS1j\nb2RlIiwib3B0aW9ucyI6eyJmb3JnZSI6ImdpdGh1YiIsInB1YmxpY19saXN0aW5nIjp0cnVlfX0=\n"
+    }
+  },
+  "GET /repos/example-org/no-manifest": {
+    "status": 200,
+    "body": {
+      "full_name": "example-org/no-manifest",
+      "private": false,
+      "fork": false,
+      "archived": false,
+      "owner": {
+        "type": "Organization"
+      },
+      "description": null,
+      "stargazers_count": 1,
+      "topics": [
+        "agent-kit"
+      ]
+    }
+  },
+  "GET /repos/example-org/no-manifest/contents/orchestration-kit.manifest.json": {
+    "status": 404,
+    "body": {
+      "message": "Not Found"
+    }
+  },
+  "GET /repos/example-org/script-version": {
+    "status": 200,
+    "body": {
+      "full_name": "example-org/script-version",
+      "private": false,
+      "fork": false,
+      "archived": false,
+      "owner": {
+        "type": "Organization"
+      },
+      "description": null,
+      "stargazers_count": 1,
+      "topics": []
+    }
+  },
+  "GET /repos/example-org/script-version/contents/orchestration-kit.manifest.json": {
+    "status": 200,
+    "body": {
+      "encoding": "base64",
+      "content": "eyJraXQiOiJhZ2VudC1raXQiLCJraXRWZXJzaW9uIjoiMi45LjI8c2NyaXB0PiIsImluc3RhbGxl\nZEF0IjoiMjAyNi0xMS0wMSIsImhhcm5lc3NlcyI6WyJjbGF1ZGUtY29kZSJdLCJwcmltYXJ5Ijoi\nY2xhdWRlLWNvZGUiLCJvcHRpb25zIjp7ImZvcmdlIjoiZ2l0aHViIiwicHVibGljX2xpc3Rpbmci\nOnRydWV9fQ==\n"
+    }
+  },
+  "GET /repos/example-org/unknown-harness": {
+    "status": 200,
+    "body": {
+      "full_name": "example-org/unknown-harness",
+      "private": false,
+      "fork": false,
+      "archived": false,
+      "owner": {
+        "type": "Organization"
+      },
+      "description": null,
+      "stargazers_count": 1,
+      "topics": []
+    }
+  },
+  "GET /repos/example-org/unknown-harness/contents/orchestration-kit.manifest.json": {
+    "status": 200,
+    "body": {
+      "encoding": "base64",
+      "content": "eyJraXQiOiJhZ2VudC1raXQiLCJraXRWZXJzaW9uIjoiMi45LjIiLCJpbnN0YWxsZWRBdCI6IjIw\nMjYtMTEtMDEiLCJoYXJuZXNzZXMiOlsiY2xhdWRlLWNvZGUiLCJteXN0ZXJ5Il0sInByaW1hcnki\nOiJjbGF1ZGUtY29kZSIsIm9wdGlvbnMiOnsiZm9yZ2UiOiJnaXRodWIiLCJwdWJsaWNfbGlzdGlu\nZyI6dHJ1ZX19\n"
+    }
+  },
+  "GET /repos/example-user/removal": {
+    "status": 200,
+    "body": {
+      "full_name": "example-user/removal",
+      "private": false,
+      "fork": false,
+      "archived": false,
+      "owner": {
+        "type": "User"
+      },
+      "description": null,
+      "stargazers_count": 1,
+      "topics": []
+    }
+  },
+  "GET /repos/example-user/removal/contents/orchestration-kit.manifest.json": {
+    "status": 200,
+    "body": {
+      "encoding": "base64",
+      "content": "eyJraXQiOiJhZ2VudC1raXQiLCJraXRWZXJzaW9uIjoiMi45LjIiLCJpbnN0YWxsZWRBdCI6IjIw\nMjYtMTEtMDEiLCJoYXJuZXNzZXMiOlsiY2xhdWRlLWNvZGUiXSwicHJpbWFyeSI6ImNsYXVkZS1j\nb2RlIiwib3B0aW9ucyI6eyJmb3JnZSI6ImdpdGh1YiIsInB1YmxpY19saXN0aW5nIjp0cnVlfX0=\n"
+    }
+  },
+  "GET /repos/example-org/legal-block": [
+    {
+      "status": 451,
+      "body": {
+        "message": "Unavailable"
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "full_name": "example-org/legal-block",
+        "private": false,
+        "fork": false,
+        "archived": false,
+        "owner": {
+          "type": "Organization"
+        },
+        "description": null,
+        "stargazers_count": 1,
+        "topics": []
+      }
+    }
+  ],
+  "GET /repos/example-org/legal-block/contents/orchestration-kit.manifest.json": {
+    "status": 200,
+    "body": {
+      "encoding": "base64",
+      "content": "eyJraXQiOiJhZ2VudC1raXQiLCJraXRWZXJzaW9uIjoiMi45LjIiLCJpbnN0YWxsZWRBdCI6IjIw\nMjYtMTEtMDEiLCJoYXJuZXNzZXMiOlsiY2xhdWRlLWNvZGUiXSwicHJpbWFyeSI6ImNsYXVkZS1j\nb2RlIiwib3B0aW9ucyI6eyJmb3JnZSI6ImdpdGh1YiIsInB1YmxpY19saXN0aW5nIjp0cnVlfX0=\n"
+    }
+  },
+  "GET /repos/example-org/forbidden": {
+    "status": 200,
+    "body": {
+      "full_name": "example-org/forbidden",
+      "private": false,
+      "fork": false,
+      "archived": false,
+      "owner": {
+        "type": "Organization"
+      },
+      "description": null,
+      "stargazers_count": 1,
+      "topics": []
+    }
+  },
+  "GET /repos/example-org/forbidden/contents/orchestration-kit.manifest.json": [
+    {
+      "status": 403,
+      "body": {
+        "message": "Unavailable"
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "encoding": "base64",
+        "content": "eyJraXQiOiJhZ2VudC1raXQiLCJraXRWZXJzaW9uIjoiMi45LjIiLCJpbnN0YWxsZWRBdCI6IjIw\nMjYtMTEtMDEiLCJoYXJuZXNzZXMiOlsiY2xhdWRlLWNvZGUiXSwicHJpbWFyeSI6ImNsYXVkZS1j\nb2RlIiwib3B0aW9ucyI6eyJmb3JnZSI6ImdpdGh1YiIsInB1YmxpY19saXN0aW5nIjp0cnVlfX0=\n"
+      }
+    }
+  ]
+}

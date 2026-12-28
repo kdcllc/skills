@@ -1,0 +1,111 @@
+name: Adopters refresh
+
+# Weekly refresh of docs/data/adopters.json. Opens or updates one pull request
+# when the file changes. One-time setup: scripts/adopters/README.md (Setup).
+
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: adopters-refresh
+  cancel-in-progress: false
+
+jobs:
+  # Holds the write token, so it installs nothing and runs no third-party code.
+  refresh:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      changed: ${{ steps.pr.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # A manual run from another branch must not carry its commits into the PR.
+          ref: master
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Refresh adopters data
+        env:
+          ADOPTERS_SEARCH_TOKEN: ${{ secrets.ADOPTERS_SEARCH_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/adopters/refresh.py
+
+      - name: Check data file
+        run: python3 -I scripts/adopters/refresh.py --check docs/data/adopters.json
+
+      - name: Open or update the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # "shell: bash" runs with -e and fails a pipeline on any failing command.
+        shell: bash
+        run: |
+          set -u
+          branch=bot/adopters-refresh
+          data=docs/data/adopters.json
+          title="chore(adopters): weekly refresh"
+
+          # Only a PR from this repository counts; a fork may reuse the branch name.
+          pr="$(gh pr list --head "$branch" --base master --state open \
+            --json number,isCrossRepository \
+            --jq 'map(select(.isCrossRepository | not)) | .[0].number // empty')"
+          changes="$(git status --porcelain --untracked-files=all -- "$data")"
+
+          if [ -z "$changes" ]; then
+            echo "no change"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            # Close an open PR only when it has nothing left to add to master.
+            if [ -n "$pr" ] \
+              && git diff --quiet origin/master "origin/$branch" -- "$data" \
+              && git diff --quiet "origin/master...origin/$branch" -- . ":(exclude)$data"; then
+              gh pr close "$pr" --delete-branch --comment "superseded: no change"
+            fi
+            exit 0
+          fi
+
+          git checkout -B "$branch"
+          git add -- "$data"
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "$title" -- "$data"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" \
+            push --force origin "HEAD:refs/heads/$branch"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+          if [ -z "$pr" ]; then
+            gh pr create --base master --head "$branch" --title "$title" \
+              --body "Automated refresh of \`$data\`. In the run that opened this pull request, the data file passed the schema check. The \`build\` job of the same run builds the site strictly and must be green before merging. Other checks do not run on bot pull requests."
+          fi
+
+  build:
+    needs: refresh
+    if: needs.refresh.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: bot/adopters-refresh
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install docs dependencies
+        run: pip install -r requirements-docs.txt
+
+      - name: Build site (strict)
+        run: mkdocs build --strict

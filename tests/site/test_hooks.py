@@ -3,7 +3,9 @@
 Set SITE_HOOKS_PATH to load a different hooks file (used for regression proofs).
 """
 import importlib.util
+import json
 import os
+import re
 import tempfile
 import unittest
 
@@ -94,6 +96,76 @@ class IncludeReadmeTests(unittest.TestCase):
         root = self._root()
         md = 'text <!-- include-readme: foo --> inline\nplain'
         self.assertEqual(hooks.include_readmes(md, root, PAGE, BLOB, DDIR), md)
+
+
+class RenderAdoptersTests(unittest.TestCase):
+    TOTALS = '<!-- adopters: totals -->'
+    TABLE = '<!-- adopters: table -->'
+
+    def _data(self, *parts):
+        with open(os.path.join(REPO, *parts), encoding='utf-8') as fh:
+            return json.load(fh)
+
+    def _basic(self):
+        return self._data('tests', 'adopters', 'fixtures', 'basic', 'expected.json')
+
+    def _render(self, data):
+        return hooks.render_adopters(self.TOTALS + '\n\n' + self.TABLE, data)
+
+    def test_10_empty_data_shows_empty_line_and_no_kit_table(self):
+        data = self._basic()
+        data['totals'].update(validatedPublicRepos=0, named=0, archived=0,
+                              byKitVersion={}, byHarness={}, byForge={})
+        data['named'] = []
+        out = self._render(data)
+        self.assertIn('No repositories are listed yet.', out)
+        self.assertNotIn('Kit version', out)
+        self.assertNotIn('|', out)
+
+    def test_11_one_table_row_per_named_entry(self):
+        data = self._basic()
+        out = hooks.render_adopters(self.TABLE, data).split('\n')
+        self.assertEqual(len(out), 2 + len(data['named']))
+        for row, entry in zip(out[2:], data['named']):
+            self.assertTrue(row.startswith('| [%s](%s) |' % (entry['repo'], entry['url'])), row)
+
+    def test_12_pipe_in_a_cell_is_escaped(self):
+        data = self._basic()
+        data['named'][0]['ownerType'] = 'a|b'
+        row = hooks.render_adopters(self.TABLE, data).split('\n')[2]
+        self.assertIn('a\\|b', row)
+        self.assertEqual(len(re.findall(r'(?<!\\)\|', row)), 8)
+
+    def test_13_script_in_description_or_repo_is_never_raw(self):
+        data = self._basic()
+        data['named'][0]['description'] = '<script>alert(1)</script>'
+        data['named'][0]['repo'] = '<script>alert(1)</script>'
+        out = self._render(data)
+        self.assertNotIn('<script', out)
+        self.assertIn('&lt;script&gt;', out)
+
+    def test_14_map_keys_lose_quotes_and_angle_brackets(self):
+        data = self._basic()
+        data['totals']['byKitVersion'] = {'9"<x': 7}
+        data['totals']['byHarness'] = {'h"<y': 8}
+        out = hooks.render_adopters(self.TOTALS, data).split('\n')
+        self.assertIn('| 9__x | 7 |', out)
+        self.assertIn('- h__y: 8', out)
+
+    def test_15_non_github_url_renders_no_link(self):
+        data = self._basic()
+        data['named'] = data['named'][:1]
+        data['named'][0]['url'] = 'javascript:alert(1)'
+        out = hooks.render_adopters(self.TABLE, data)
+        self.assertIn('| example-user/bravo |', out)
+        self.assertNotIn('](', out)
+        self.assertNotIn('javascript', out)
+
+    def test_16_page_without_markers_and_unknown_marker_unchanged(self):
+        data = self._basic()
+        for md in ('# Title\n\n| a |\n', '<!-- adopters: nope -->',
+                   'text ' + self.TABLE, '  ' + self.TOTALS):
+            self.assertEqual(hooks.render_adopters(md, data), md)
 
 
 if __name__ == '__main__':

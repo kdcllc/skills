@@ -137,7 +137,7 @@ The `kdcllc-azure` bundle adds `azure-rbac-least-privilege` to these four. Opera
 
 ## Free forever
 
-The pack is [MIT licensed](LICENSE) and stays free. Paid help is services around it: see [commercial options](COMMERCIAL.md) and [support options](SUPPORT.md). The [case studies](https://kdcllc.github.io/skills/case-studies/) ([source](docs/case-studies/index.md)) show agent-kit on real projects, in aggregate figures.
+The pack is [MIT licensed](LICENSE) and stays free. Paid help is services around it: see [commercial options](COMMERCIAL.md) and [support options](SUPPORT.md). The [case studies](https://kdcllc.github.io/skills/case-studies/) ([source](docs/case-studies/index.md)) show agent-kit on real projects, in aggregate figures. The [Used by](https://kdcllc.github.io/skills/used-by/) page ([source](docs/used-by.md)) names the public repositories that opted in.
 
 ## Data and privacy
 
@@ -176,6 +176,7 @@ SUPPORT.md                         # free support, security reports, supported v
 PRIVACY.md                         # privacy policy: no data collected; tools per skill
 .github/FUNDING.yml                # sponsor button funding sources
 .github/workflows/claude-directory.yml  # publishes the directory build to the claude-directory branch
+.github/workflows/adopters.yml     # weekly refresh of the "Used by" data; opens a pull request when it changes
 templates/                         # SKILL.md and CHANGELOG.md starters used by scripts/new-skill.sh
 scripts/new-skill.sh               # scaffold a new skill
 scripts/validate-skills.sh         # repo, frontmatter, and version checks (also run in CI)
@@ -183,6 +184,7 @@ scripts/checks/                    # skill-specific content guards, plus the doc
 scripts/release-skill.sh           # manual fallback: tag a release the pull request already recorded (bumps too if it did not)
 scripts/tag-released-skills.sh     # tag every recorded skill version that has no tag; run by the tag-on-merge workflow
 scripts/check-skill-versions.sh    # check a pull request carries the version and dated changelog heading of every skill it changes (run in CI on pull requests)
+scripts/adopters/                  # adopters refresh script (refresh.py) and its data contract and setup (README.md)
 scripts/agent-kit/                 # agent-kit dogfood installer (self-install.sh)
 scripts/site/                      # docs site tooling: build.sh, check-mermaid.sh, hooks.py
 scripts/demo/                      # script that generates the plugin icon
@@ -191,9 +193,11 @@ docs/index.md                      # docs site home page
 docs/skills/                       # docs site pages, one per skill
 docs/case-studies/                 # agent-kit case studies and their methodology
 docs/assets/                       # images, including the README hero GIF and the plugin icon
+docs/data/                         # generated "Used by" data (adopters.json) and the opt-out list
 mkdocs.yml                         # docs site config (MkDocs)
 requirements-docs.txt              # pinned docs site build dependencies
 docs/agent-kit/                    # agent-kit developer guide, also published on the site (research briefs: _memory/research/) (not shipped)
+tests/adopters/                    # adopters tooling suite (run.sh; python3 and PyYAML, offline)
 tests/agent-kit/                   # agent-kit test suites; run-all.sh runs everything
 tests/agent-composer/              # agent-composer fixture suite (run.sh; python3, plus PyYAML for most cases)
 tests/orchestration-advisor/       # orchestration-advisor script and guard suite (run.sh; bash only)
