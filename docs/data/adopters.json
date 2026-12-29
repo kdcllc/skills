@@ -1,14 +1,28 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-28",
+  "generatedAt": "2026-12-29",
   "method": "Public GitHub repositories with a validated agent-kit manifest at the root. Only repositories that opted in are listed by name; all others are counted in totals.",
   "totals": {
-    "validatedPublicRepos": 0,
+    "validatedPublicRepos": 14,
     "named": 0,
     "archived": 0,
-    "byKitVersion": {},
-    "byHarness": {},
-    "byForge": {}
+    "byKitVersion": {
+      "1.1.3": 1,
+      "2.2.0": 1,
+      "2.4.1": 2,
+      "2.7.2": 1,
+      "2.8.0": 3,
+      "2.9.1": 1,
+      "2.9.2": 5
+    },
+    "byHarness": {
+      "claude-code": 14,
+      "copilot": 1
+    },
+    "byForge": {
+      "github": 13,
+      "none": 1
+    }
   },
   "named": []
 }
