@@ -17,24 +17,13 @@ DEFAULT_DATA = "docs/data/adopters.json"
 DEFAULT_OPTOUT = "docs/data/adopters-optout.txt"
 MANIFEST = "orchestration-kit.manifest.json"
 SELF_REPO = "kdcllc/skills"
-SCHEMA_VERSION = 2
-READ_VERSIONS = (1, 2)
 METHOD = (
-    "Public GitHub repositories with a validated agent-kit manifest at the root. "
-    "All validated public repositories found are listed; those that opted in are featured; "
-    "opted-out repositories are neither listed nor counted."
-)
-# schemaVersion 1 rules, kept so a data file written before version 2 still reads.
-METHOD_V1 = (
     "Public GitHub repositories with a validated agent-kit manifest at the root. "
     "Only repositories that opted in are listed by name; all others are counted in totals."
 )
 
 TOP_KEYS = ["schemaVersion", "generatedAt", "method", "totals", "named"]
-TOTAL_KEYS_V1 = ["validatedPublicRepos", "named", "archived", "byKitVersion", "byHarness", "byForge"]
-TOTAL_KEYS = ["validatedPublicRepos", "named", "featured", "archived",
-              "byKitVersion", "byHarness", "byForge"]
-MAP_TOTALS = ("byKitVersion", "byHarness", "byForge")
+TOTAL_KEYS = ["validatedPublicRepos", "named", "archived", "byKitVersion", "byHarness", "byForge"]
 NAMED_KEYS = [
     "repo", "url", "ownerType", "listingBasis", "description", "stars",
     "kitVersion", "harnesses", "primary", "installedAt", "firstSeen",
@@ -42,8 +31,7 @@ NAMED_KEYS = [
 HARNESSES = ("claude-code", "cursor", "copilot", "codex")
 FORGES = ("github", "azuredevops", "gitlab", "none")
 OWNER_TYPES = ("User", "Organization")
-BASES_V1 = ("manifest-flag", "topic", "issue")
-BASES = BASES_V1 + ("found",)
+BASES = ("manifest-flag", "topic", "issue")
 NAME_RE = r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+"
 VERSION_RE = r"[0-9]+\.[0-9]+\.[0-9]+"
 DATE_RE = r"[0-9]{4}-[0-9]{2}-[0-9]{2}"
@@ -342,7 +330,7 @@ def listing_basis(repo, manifest, sources):
     topics = repo.get("topics")
     if isinstance(topics, list) and "agent-kit" in topics:
         return "topic"
-    return "issue" if 4 in sources else "found"
+    return "issue" if 4 in sources else None
 
 
 def clean_text(value):
@@ -387,6 +375,8 @@ def build_document(validated, first_seen, run_date, generated_at):
             archived += 1
             continue
         basis = listing_basis(repo, manifest, entry["sources"])
+        if basis is None:
+            continue
         seen = first_seen.get(key) or min(
             (first_seen[k] for k in entry["requested"] if k in first_seen), default=run_date
         )
@@ -403,17 +393,15 @@ def build_document(validated, first_seen, run_date, generated_at):
             "installedAt": manifest["installedAt"],
             "firstSeen": seen,
         })
-    named.sort(key=lambda item: (item["listingBasis"] == "found", -item["stars"],
-                                 item["repo"].lower()))
+    named.sort(key=lambda item: (-item["stars"], item["repo"].lower()))
     manifests = [entry["manifest"] for entry in validated.values()]
     return {
-        "schemaVersion": SCHEMA_VERSION,
+        "schemaVersion": 1,
         "generatedAt": generated_at,
         "method": METHOD,
         "totals": {
             "validatedPublicRepos": len(validated),
             "named": len(named),
-            "featured": sum(1 for item in named if item["listingBasis"] != "found"),
             "archived": archived,
             "byKitVersion": counted(m["kitVersion"] for m in manifests),
             "byHarness": counted(h for m in manifests for h in m["harnesses"]),
@@ -453,7 +441,7 @@ def check_map(value, where, key_ok, errors):
     return len(errors) == before
 
 
-def check_entry(entry, where, errors, bases):
+def check_entry(entry, where, errors):
     if not has_keys(entry, NAMED_KEYS, where, errors):
         return False
     before = len(errors)
@@ -463,7 +451,7 @@ def check_entry(entry, where, errors, bases):
         ("url", isinstance(entry["repo"], str)
             and entry["url"] == "https://github.com/" + entry["repo"]),
         ("ownerType", entry["ownerType"] in OWNER_TYPES),
-        ("listingBasis", entry["listingBasis"] in bases),
+        ("listingBasis", entry["listingBasis"] in BASES),
         ("description", isinstance(entry["description"], str)),
         ("stars", is_count(entry["stars"])),
         ("kitVersion", fullmatch(VERSION_RE, entry["kitVersion"])),
@@ -479,23 +467,15 @@ def check_entry(entry, where, errors, bases):
 
 
 def check_document(document):
-    """Return the list of schema errors (empty when valid).
-
-    schemaVersion 1 is read under the version 1 rules; any other value is judged
-    under the current (version 2) rules.
-    """
+    """Return the list of schema errors (empty when valid)."""
     errors = []
-    version = document.get("schemaVersion") if isinstance(document, dict) else None
-    legacy = type(version) is int and version == 1
-    total_keys = TOTAL_KEYS_V1 if legacy else TOTAL_KEYS
-    bases = BASES_V1 if legacy else BASES
     if not has_keys(document, TOP_KEYS, "top level", errors):
         return errors
-    if type(version) is not int or version not in READ_VERSIONS:
-        errors.append("schemaVersion must be 1 or 2")
+    if type(document["schemaVersion"]) is not int or document["schemaVersion"] != 1:
+        errors.append("schemaVersion must be 1")
     if not fullmatch(DATE_RE, document["generatedAt"]):
         errors.append("generatedAt must be YYYY-MM-DD")
-    if document["method"] != (METHOD_V1 if legacy else METHOD):
+    if document["method"] != METHOD:
         errors.append("method is not the fixed string")
 
     named = document["named"]
@@ -503,28 +483,22 @@ def check_document(document):
     if not named_ok:
         errors.append("named must be an array")
     else:
-        results = [check_entry(e, "named[%d]" % i, errors, bases) for i, e in enumerate(named)]
+        results = [check_entry(e, "named[%d]" % i, errors) for i, e in enumerate(named)]
         named_ok = all(results)
     if named_ok:
         repos = [entry["repo"].lower() for entry in named]
         if len(set(repos)) != len(repos):
             errors.append("named repos must be unique")
-        if legacy:
-            order = [(-entry["stars"], entry["repo"].lower()) for entry in named]
-            message = "named is not sorted by stars descending, then repo"
-        else:
-            order = [(entry["listingBasis"] == "found", -entry["stars"], entry["repo"].lower())
-                     for entry in named]
-            message = "named is not sorted by featured first, then stars descending, then repo"
+        order = [(-entry["stars"], entry["repo"].lower()) for entry in named]
         if order != sorted(order):
-            errors.append(message)
+            errors.append("named is not sorted by stars descending, then repo")
 
     totals = document["totals"]
-    if not has_keys(totals, total_keys, "totals", errors):
+    if not has_keys(totals, TOTAL_KEYS, "totals", errors):
         return errors
     counts_ok = True
-    for key in total_keys:
-        if key not in MAP_TOTALS and not is_count(totals[key]):
+    for key in TOTAL_KEYS[:3]:
+        if not is_count(totals[key]):
             errors.append("totals.%s must be a non-negative integer" % key)
             counts_ok = False
     maps_ok = {
@@ -539,10 +513,6 @@ def check_document(document):
         validated = totals["validatedPublicRepos"]
         if totals["named"] != len(named):
             errors.append("totals.named does not match the named array")
-        if not legacy and named_ok:
-            featured = sum(1 for entry in named if entry["listingBasis"] != "found")
-            if totals["featured"] != featured:
-                errors.append("totals.featured does not match the featured entries in named")
         if validated < len(named) + totals["archived"]:
             errors.append("totals.validatedPublicRepos is below named plus archived")
         for key in ("byKitVersion", "byForge"):
@@ -667,10 +637,8 @@ def refresh(args):
         write_data(data_path, serialize(result))
         status = "written"
     totals = result["totals"]
-    print("adopters: validated %d \u00b7 named %d \u00b7 featured %d \u00b7 archived %d "
-          "\u00b7 dropped %d \u00b7 %s" % (
-              totals["validatedPublicRepos"], totals["named"], totals["featured"],
-              totals["archived"], dropped, status))
+    print("adopters: validated %d \u00b7 named %d \u00b7 archived %d \u00b7 dropped %d \u00b7 %s" % (
+        totals["validatedPublicRepos"], totals["named"], totals["archived"], dropped, status))
     return 0
 
 

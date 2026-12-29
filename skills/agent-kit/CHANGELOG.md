@@ -6,6 +6,12 @@ The kit version is `metadata.version` in [SKILL.md](SKILL.md); the emitter write
 
 ## [Unreleased]
 
+## [2.10.2] - 2026-12-29
+
+### Changed
+
+- The Used by page is opt-in only again: the weekly scan names a repository only when its owner opted in (manifest `options.public_listing`, the `agent-kit` topic, or an approved issue); every other repository it finds is counted in totals, never named. Interview question 10 is back to "List this repository on the agent-kit Used by page?" (default no), and the emit note, usage text and docs say so. This reverts the 2.10.1 list-everything behavior, which a security audit flagged because a "no" answer did not keep the repository off the page.
+
 ## [2.10.1] - 2026-12-29
 
 ### Changed
