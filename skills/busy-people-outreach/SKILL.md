@@ -3,7 +3,7 @@ name: busy-people-outreach
 description: "Write short, specific, human messages that busy people actually answer: the 'one big question' email to an expert or industry leader, a note to the people around a famous person (assistant, team, co-founder), an intro request, a physical letter, a one-time follow-up, and personal messages offering your product to friends, past colleagues and customers who already trust you. Drafts from the user's real details in their own voice, runs a checker for length, single ask, placeholders and stock phrases that read as AI-written, and keeps a simple tracker. Use this whenever the user wants to email, DM or write to an expert, founder, author, investor, influencer or potential mentor, asks how to get a reply from someone busy, wants to tell their network about a new business, or needs a cold or warm outreach message, even if they don't call it outreach."
 license: MIT
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
   source: "The Diary Of A CEO with Daniel Priestley and Chris Koerner (https://www.youtube.com/watch?v=xxu6uc6Xxdc)"
 ---
 

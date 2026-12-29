@@ -3,7 +3,7 @@ name: agent-kit
 description: "Install the orchestrator/worker/evaluator multi-agent system into the current project for Claude Code, Cursor, GitHub Copilot (VS Code), and/or OpenAI Codex: seven subagents (evaluator, qa-evaluator, implementer, test-writer, evidence-collector, terminal, diagnostician) with tiered model pins, orchestrator and criteria skills, an optional autonomous feature loop, and a project-specific ORCHESTRATION.md, plus skills.sh suggestions from the repo's signals. Use when adding, upgrading or re-targeting multi-agent orchestration in a repository. On an empty or near-empty directory it first asks whether to scaffold a project tree and creates nothing until the user confirms."
 license: MIT
 metadata:
-  version: "2.9.2"
+  version: "2.10.0"
 ---
 
 # Agent Kit (Orchestration Kit Compiler)
@@ -289,11 +289,16 @@ Ask (multiple-choice where possible) only what you could not infer:
    `.claude/settings.json` (Claude Code) and/or `.cursor/hooks.json` (Cursor), reversible by deleting
    those entries (or the file if emit created it). `memory.sh prune`/`--force` delete only gitignored
    scratch (goal/work folders) after records are archived — never tracked or shared files.
-10. **Delivery forge (Phase 7)** — present the detected forge and the chosen remote.
+10. **List this repository on the agent-kit Used by page?** (default no.)
+    `flags.public_listing: true` writes `options.public_listing` into the manifest. The weekly
+    adopters workflow then names the repository once it is public on GitHub with the manifest
+    committed and found by code search, unless it is on the opt-out list. Nothing is sent
+    anywhere by the install. Record `flags.public_listing`.
+11. **Delivery forge (Phase 7)** — present the detected forge and the chosen remote.
     Confirm or override with any of `github` / `azuredevops` / `gitlab` / `none`
     (plus `forgeHost` for self-hosted). The `ship-pr` skill is always emitted;
     `none` means the draft + hand-over branch.
-11. **Ground-truth doc** — the committed reference file for domain decisions.
+12. **Ground-truth doc** — the committed reference file for domain decisions.
 
 The live model check happens here — the script never fetches anything. See `emitters/`
 for each harness's live-check URL and silent-fallback / cost-tier warnings.
@@ -339,7 +344,7 @@ Each detected path-scoped rule file (Step 2) gets one
 existing-agents finding to `bootstrap.existing-agents` (which project agent covers
 which role and which agent the orchestrator uses for kit work), or `""` when no project
 agents exist. In `flags`, `loop_worktree` is optional (absent ⇒ false).
-`opt_in`, `kit_guard` and `hook_telemetry` are each optional (absent ⇒ false;
+`opt_in`, `kit_guard`, `hook_telemetry` and `public_listing` are each optional (absent ⇒ false;
 non-boolean ⇒ exit 3).
 `scaffold` is optional: per-tier `thin|full` (defaults full/full/full for frontier/light/fast; other values ⇒ exit 3; no value warns on a fresh emit; `--upgrade` of a 2.6.x install with frontier thin prints one warning, see `bin/README.md`; frontier `thin` is the opt-in, see `reference/freehand.md`). It selects, per role tier, a thin pointer or the inlined procedure for each agent-template marker `<!-- INCLUDE <skill>/reference/<file>.md :: <pointer sentence> -->` (own line; Codex always inlines; see `bin/README.md`).
 In any table cell the kit writes, bootstrap rows included, escape a literal `|` as `\|`; never emit a bare `|` inside a cell.
@@ -420,6 +425,10 @@ Read the summary line (`emit: written N · unchanged M · pruned P · seeds-kept
 Delete `orchestration-kit.answers.json` (the manifest holds `answers`).
 Report written / pruned / warnings and the next step (`/feature`).
 The script writes the manifest; schema in `bin/README.md`.
+With `flags.public_listing` and forge `github`, also print the optional topic command
+`gh repo edit --add-topic agent-kit` and, for a repository code search has not found yet,
+`https://github.com/kdcllc/skills/issues/new?template=adopter.yml&repository=<owner>/<name>`
+(`<owner>/<name>` from the chosen remote). Other forges: listing currently needs a public GitHub repository.
 Manifest `options` is flat — `"forge": "<detected>"` plus optional `forgeHost`.
 `seedFiles` lists seeds (today `_memory/loop/backlog.md`); they are never overwritten
 on upgrade.
@@ -454,7 +463,7 @@ existing `.claude/settings.json` / `.cursor/hooks.json` are never edited — cop
 the snippet from the emit warning; `bash $SETUP/bin/emit.sh --check` (or
 `_kit/kit-guard.sh check`) reports edited kit files at any time. To add hook
 telemetry, set `"hook_telemetry": true` the same way; existing configs get a merge
-snippet from the emit warning.
+snippet from the emit warning. To list the repository, set `"public_listing": true` the same way.
 
 On every re-run, re-detect the forge from the current remotes. If detection agrees
 with the manifest, refresh silently. If it disagrees (remote migrated, e.g.
@@ -464,36 +473,4 @@ keep a stale value unmentioned.
 Paths listed in `seedFiles` are outside the overwrite flow: create a seed if it is
 missing, otherwise leave it exactly as it is.
 
-### Upgrading from the private setup kit
-
-For projects that previously used the private `setup` skill: re-add with
-`npx skills add kdcllc/skills --skill agent-kit`, delete old `setup` compiler copies
-under each harness's `skills/` tree, then re-emit with `--upgrade` as above. Installs
-from the private `setup` kit before 0.27.0 have no embedded `answers` — run Steps 1–4
-once, then `--answers … --upgrade`.
-
-**Legacy layout migration:** when `_goals/` or `_research/` still exist, emit moves
-them into `_memory/loop/` (loop files) and `_memory/work/` (goal and research scratch)
-before writing kit files — `git mv` when tracked, plain `mv` otherwise. `--dry-run`
-prints planned actions including `migrate <src> -> <dst>` for these moves. Previously
-tracked goal/research trees and `breaker-state.json` are untracked afterward
-(`git rm --cached`; files stay on disk). Loop markdown stays tracked. Retired kit
-`.gitattributes` / `.gitignore` lines (`_goals/*/orchestration-log.md merge=union`,
-`_goals/LEARNINGS.md merge=union`, `_goals/ESCALATIONS.md merge=union`,
-`_goals/breaker-state.json`) are removed by exact line match; user lines are kept.
-If a target path already exists, emit exits 4 before moving anything unless
-`--force` (conflicting sources stay put with a warning; nothing is overwritten).
-A second upgrade with nothing left to move reports `migrated 0`. After a move, stderr
-prints a hint to run `_kit/memory.sh backfill --plan`. See `_memory/README.md` §
-Upgrade migration.
-
-**Warnings after layout migration:**
-
-- `LOOP_WORKTREE=1` users must commit the staged `_memory/loop/` move so worktrees
-  see tracked loop files.
-- Committing the untracking of goal/research folders removes those paths from
-  teammates' working trees on pull — teammates should upgrade locally first, or the
-  team should back-fill and coordinate before committing the layout change.
-
-Manifests from older kits may still list `_goals/backlog.md` as a seed; that path is
-treated as a seed, not foreign.
+Upgrading from the private `setup` kit (pre-0.27.0 installs, legacy layout migration): see [reference/private-setup-kit.md](reference/private-setup-kit.md).
