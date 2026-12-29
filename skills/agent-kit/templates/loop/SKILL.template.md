@@ -95,7 +95,7 @@ appearing alongside `error|status|http|rate|too many` on that SAME line — a ba
 Mechanism B, one machine: OPEN sleeps the remaining cooldown, then trials HALF-OPEN
 in the same iteration (no "slept pass", no loop restructure).
 
-CB1 carve-out + honest ceiling: a rate-limited pass never increments CB1's
+CB1 carve-out + honest ceiling: a rate-limited pass (other than a `timeout` or `capped` one) never increments CB1's
 `no_progress` counter — the breaker owns recovery for it instead, so the loop
 survives its own cooldowns. But chain exhaustion plus continued rate limits still
 ends the run via the ordinary failure paths: a fully rate-limited run occupies
@@ -297,7 +297,7 @@ a stderr run summary on exit (never in `--lint` mode). With `LOOP_ITER_TIMEOUT` 
 driver may interrupt a long iteration; with `LOOP_TAMPER_CHECK=fail` in worktree mode
 (`LOOP_WORKTREE=1`) it may quarantine a branch that deletes, skips, or weakens tests — slots
 must never do that to pass.
-When `LOOP_ITER_TIMEOUT` or a Claude Code spend limit (`LOOP_ITER_BUDGET_USD`, spliced as `--max-budget-usd`) is active, the dispatched prompt ends with a blank line and then: `This iteration stops at a wall-clock limit of <N>s and a spend limit of USD <X>. Keep <outbox>/attempt.md current as you work, so a stop leaves an accurate record.` Only the active limits are named. A Claude Code spend-limit stop (result subtype `error_max_budget_usd`) is recorded as ledger outcome `capped` and counted as `capped: N` in the run summary. It is handled like `timeout` and is not a quarantine reason. Usage and cost from a Claude Code result envelope without `.result` (any `error_*` subtype) still count toward the `usage:` line and the run and story budgets.
+When `LOOP_ITER_TIMEOUT` or a Claude Code spend limit (`LOOP_ITER_BUDGET_USD`, spliced as `--max-budget-usd`) is active, the dispatched prompt ends with a blank line and then: `This iteration stops at a wall-clock limit of <N>s and a spend limit of USD <X>. Keep <outbox>/attempt.md current as you work, so a stop leaves an accurate record.` Only the active limits are named: `<limits>` is `a wall-clock limit of <N>s`, `a spend limit of USD <X>`, or both joined by `and` (wall clock first). A Claude Code spend-limit stop (result subtype `error_max_budget_usd`) is recorded as ledger outcome `capped` and counted as `capped: N` in the run summary (stderr: `!!! slot <s>: iteration stopped at LOOP_ITER_BUDGET_USD — capped`; any other `error_*` subtype prints `!!! slot <s>: result subtype <subtype>`). It is handled like `timeout`, and `timeout` wins when both apply. It is not a quarantine reason; under `LOOP_WORKTREE=1` the branch may still be quarantined, as with `timeout`: reason `mismatch` when no ITERATION line was written, `abnormal` on a nonzero exit or a dirty worktree. Usage and cost from a Claude Code result envelope without `.result` (any `error_*` subtype) still count toward the `usage:` line and the run and story budgets.
 After each reap the driver also prints one stderr progress line, `Progress: <pct>% (<done>/<total> steps[, <B> blocked], metric v1); <story> attempt <n> <outcome>, <in flight>.`; its loop `metric v1` (steps are backlog stories) is defined in the `_loop/loop.sh` header.
 
 ## Output contract (the loop driver parses this)

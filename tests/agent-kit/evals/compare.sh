@@ -38,6 +38,7 @@ MODE=run
 CAND_ARGS=""
 WITH_BASELINE=0
 TASKS_ARG=""
+TASKS_SET=0
 RUNS_ARG=""
 MODEL_ARG=""
 BUDGET_ARG=""
@@ -57,7 +58,7 @@ while [ $# -gt 0 ]; do
       [ $# -ge 2 ] || die_usage "$1 needs a value"
       case "$1" in
         --cand) CAND_ARGS="$CAND_ARGS$2"$'\n' ;;
-        --tasks) TASKS_ARG="$2" ;;
+        --tasks) TASKS_ARG="$2"; TASKS_SET=1 ;;
         --runs) RUNS_ARG="$2"; RUNS_SET=1 ;;
         --model) MODEL_ARG="$2" ;;
         --budget-usd) BUDGET_ARG="$2"; BUDGET_SET=1 ;;
@@ -69,6 +70,16 @@ while [ $# -gt 0 ]; do
     *) die_usage "unknown argument: $1" ;;
   esac
 done
+
+# --tasks needs at least one non-empty id (run.sh would refuse an empty list too).
+if [ "$TASKS_SET" -eq 1 ] && [ "$MODE" != check ]; then
+  _tids=0
+  _oldifs="$IFS"
+  IFS=','
+  for _t in $TASKS_ARG; do [ -n "$_t" ] && _tids=$((_tids + 1)); done
+  IFS="$_oldifs"
+  [ "$_tids" -gt 0 ] || die_usage "--tasks has no task ids"
+fi
 
 abs_path() { # path -> absolute path (no symlink resolution)
   case "$1" in
@@ -88,7 +99,10 @@ if [ -d "$CAND_DIR" ]; then
   for _d in "$CAND_DIR"/*/; do
     [ -d "$_d" ] || continue
     _d="${_d%/}"
-    [ -f "$_d/patch.diff" ] || continue
+    if [ ! -f "$_d/patch.diff" ]; then
+      echo "compare.sh: skipping ${_d##*/}: no patch.diff" >&2
+      continue
+    fi
     ALL_CANDS="$ALL_CANDS${_d##*/}"$'\n'
   done
 fi
@@ -97,7 +111,7 @@ ALL_CANDS="$(printf '%s' "$ALL_CANDS" | LC_ALL=C sort)"
 while IFS= read -r _n; do
   [ -n "$_n" ] || continue
   case "$_n" in
-    kit | baseline) echo "compare.sh: candidate directory name '$_n' is reserved" >&2; usage ;;
+    kit | baseline | stock) echo "compare.sh: candidate directory name '$_n' is reserved" >&2; usage ;;
   esac
 done <<EOF
 $ALL_CANDS
@@ -146,12 +160,15 @@ if [ "$MODE" = plan ]; then
   case "$_budget" in
     '' | *[!0-9.]* | *.*.* | .) die_usage "--budget-usd must be a positive number" ;;
   esac
+  _bint="${_budget%%.*}"
+  _bint="${_bint#"${_bint%%[!0]*}"}"
+  [ "${#_bint}" -le 9 ] || die_usage "--budget-usd is too large"
   awk -v b="$_budget" 'BEGIN { exit !(b + 0 > 0) }' || die_usage "--budget-usd must be a positive number"
-  if [ -n "$TASKS_ARG" ]; then
+  if [ "$TASKS_SET" -eq 1 ]; then
     _tcount=0
     _oldifs="$IFS"
     IFS=','
-    for _t in $TASKS_ARG; do _tcount=$((_tcount + 1)); done
+    for _t in $TASKS_ARG; do [ -n "$_t" ] && _tcount=$((_tcount + 1)); done
     IFS="$_oldifs"
   else
     _tcount=0
@@ -275,9 +292,9 @@ OUT="$(abs_path "$OUT")"
 
 PASS_ARGS=()
 [ -n "$TASKS_ARG" ] && PASS_ARGS+=(--tasks "$TASKS_ARG")
-[ -n "$RUNS_ARG" ] && PASS_ARGS+=(--runs "$RUNS_ARG")
+[ "$RUNS_SET" -eq 1 ] && PASS_ARGS+=(--runs "$RUNS_ARG")
 [ -n "$MODEL_ARG" ] && PASS_ARGS+=(--model "$MODEL_ARG")
-[ -n "$BUDGET_ARG" ] && PASS_ARGS+=(--budget-usd "$BUDGET_ARG")
+[ "$BUDGET_SET" -eq 1 ] && PASS_ARGS+=(--budget-usd "$BUDGET_ARG")
 [ -n "$TIMEOUT_ARG" ] && PASS_ARGS+=(--timeout "$TIMEOUT_ARG")
 [ "$KEEP" -eq 1 ] && PASS_ARGS+=(--keep)
 
@@ -297,6 +314,7 @@ run_arm() {
       ${PASS_ARGS[@]+"${PASS_ARGS[@]}"}
   fi
   rc=$?
+  [ "$rc" -ne 0 ] && echo "compare.sh: arm '$label': run.sh exited $rc" >&2
   [ "$rc" -ne 0 ] && [ "$FIRST_RC" -eq 0 ] && FIRST_RC=$rc
   if [ -s "$OUT/$label/results.jsonl" ]; then
     REPORT_DIRS+=("$OUT/$label")

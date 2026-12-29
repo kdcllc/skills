@@ -133,7 +133,7 @@ For each validated repo:
 
 - Archived (`archived: true`): counts in `validatedPublicRepos` and `archived`, and is never named.
 - Otherwise it is named with the first basis that applies:
-  1. `manifest-flag`: manifest `options.public_listing` is the JSON boolean `true`.
+  1. `manifest-flag`: manifest `options.public_listing` is the JSON boolean `true`. agent-kit 2.10.0 and later writes this key from the installer's `flags.public_listing` answer.
   2. `topic`: the repo response `topics` contains `agent-kit`.
   3. `issue`: it came from an `adopter-approved` issue (source 4).
 - With none of these, it counts in totals only.

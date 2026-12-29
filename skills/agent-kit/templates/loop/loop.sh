@@ -201,9 +201,11 @@ case "$usage_format_resolved" in
   codex) LOOP_CLI="$LOOP_CLI --json" ;;
 esac
 
+_loop_spend_spliced=0
 if [[ -n "${LOOP_ITER_BUDGET_USD:-}" ]]; then
   if [[ "$usage_format_resolved" == "claude" || "$usage_format_resolved" == "claude-stream" ]]; then
     LOOP_CLI="$LOOP_CLI --max-budget-usd ${LOOP_ITER_BUDGET_USD}"
+    _loop_spend_spliced=1
   else
     echo "note: LOOP_ITER_BUDGET_USD ignored for usage format $usage_format_resolved (Claude Code only)" >&2
   fi
@@ -473,12 +475,16 @@ _loop_claude_stream_text_fallback_raw() {
 }
 
 # _loop_last_json_line <raw> [needle] -> last line starting with `{`, optionally
-# containing <needle> (empty needle = any `{` line).
+# containing <needle> (empty needle = any `{` line). A `":"` in the needle also
+# matches with whitespace around the colon (`"type" : "result"`); every other
+# regex metacharacter in the needle is escaped, so it matches only its literal text.
 _loop_last_json_line() {
-  local raw="$1" needle="${2:-}" line last=""
+  local raw="$1" needle="${2:-}" line last="" sp='[[:space:]]*' re=""
+  re="$(printf '%s' "$needle" | sed 's/[].[*^$+?(){}|\\]/\\&/g')"
+  re="${re//\":\"/\"${sp}:${sp}\"}"
   while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$line" == \{* ]] || continue
-    if [[ -z "$needle" || "$line" == *"$needle"* ]]; then
+    if [[ -z "$needle" || "$line" == *"$needle"* || "$line" =~ $re ]]; then
       last="$line"
     fi
   done <<< "$raw"
@@ -1000,7 +1006,7 @@ _loop_limit_notice() {
   if (( _loop_iter_timeout > 0 )); then
     limits=" a wall-clock limit of ${_loop_iter_timeout}s"
   fi
-  if [[ -n "${LOOP_ITER_BUDGET_USD:-}" && "$LOOP_CLI" == *"--max-budget-usd"* ]]; then
+  if (( _loop_spend_spliced == 1 )) && [[ -n "${LOOP_ITER_BUDGET_USD:-}" ]]; then
     if [[ -n "$limits" ]]; then
       limits="${limits} and"
     fi
@@ -3109,8 +3115,8 @@ _loop_reap_slot() {
   # Circuit breaker 1: no new commit for 3 consecutive iterations (per-slot
   # counter, unchanged threshold). RETIRES the slot (D2) instead of ending
   # the run -- other slots keep going; FILL skips a retired slot forever.
-  # CB1 carve-out (amended scope): a rate-limited pass never counts against this
-  # counter — the breaker owns recovery for it instead. Non-rate-limited no-commit
+  # CB1 carve-out (amended scope): a rate-limited pass (other than a timeout or
+  # capped one) never counts against this counter — the breaker owns recovery for it instead. Non-rate-limited no-commit
   # passes increment no_progress exactly as before.
   if [[ "$head_after" == "$head_before" ]]; then
     if (( detected == 1 )) && (( _loop_reap_timeout == 0 )) && (( _loop_reap_capped == 0 )); then

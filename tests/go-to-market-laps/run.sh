@@ -24,7 +24,7 @@ t "plan custom rates: targets 240/48/24/6 and high-lead warning" \
 run plan --sales 10 --weeks 5 --start 2027-01-06
 t "plan --sales: targets 39/10/7/2, no dollar goal" \
   '[ $RC -eq 0 ] && has "Goal: 10 sales over 5 weeks." && has "| Target | 39 | 10 | 7 | 2 |" && ! has "a lot of leads"'
-t "plan --start: 5 weekly rows from that week'\''s Monday" \
+t "plan --start: 5 weekly rows from that week's Monday" \
   'has "| Mon Jan 4, 2027 | /39 | /10 | /7 | /2 | |" && has "| Mon Feb 1, 2027 |" && [ "$(grep -c "^| Mon " "$OUT")" -eq 5 ]'
 
 run plan --goal 5000

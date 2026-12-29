@@ -36,7 +36,7 @@ Ask your agent to help you write to a specific person or group; it asks only for
 
 **What you get:** a message ready to copy with a subject line, one line on why it is built that way, and a reminder to retype it in your own words before sending.
 
-**Run it yourself:** `python3 scripts/check_ask.py drafts.txt --kind cold`
+**Run it yourself:** `python3 <skill-dir>/scripts/check_ask.py drafts.txt --kind cold`
 
 ### Reach someone through the people around them
 
@@ -46,7 +46,7 @@ Ask your agent to help you write to a specific person or group; it asks only for
 
 **What you get:** a short note ready to copy, checked for length, a single question, placeholders and stock phrases.
 
-**Run it yourself:** `python3 scripts/check_ask.py drafts.txt --kind gatekeeper`
+**Run it yourself:** `python3 <skill-dir>/scripts/check_ask.py drafts.txt --kind gatekeeper`
 
 ### Tell your network about a new offer
 
@@ -56,7 +56,7 @@ Ask your agent to help you write to a specific person or group; it asks only for
 
 **What you get:** messages ready to personalize with one specific line each, the public post, and a tracker saved as `outreach-tracker.md` with room for one follow-up per person.
 
-**Run it yourself:** `python3 scripts/check_ask.py drafts.txt --kind warm` (separate messages with a line containing only `---`)
+**Run it yourself:** `python3 <skill-dir>/scripts/check_ask.py drafts.txt --kind warm` (separate messages with a line containing only `---`)
 
 ## Requirements
 
