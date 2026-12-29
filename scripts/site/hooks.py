@@ -123,24 +123,6 @@ def _key(value):
     return _cell(re.sub(r'[^A-Za-z0-9._ -]', '_', str(value)))
 
 
-_FEATURED_LABELS = {
-    'manifest-flag': 'Yes (manifest flag)',
-    'topic': 'Yes (topic)',
-    'issue': 'Yes (issue)',
-}
-
-
-def _featured_count(data):
-    # schemaVersion 1 files have no totals.featured: derive it from the basis.
-    if 'featured' in data['totals']:
-        return data['totals']['featured']
-    return sum(1 for e in data['named'] if e['listingBasis'] in _FEATURED_LABELS)
-
-
-def _featured_cell(entry):
-    return _FEATURED_LABELS.get(entry['listingBasis'], '\u2014')
-
-
 def _totals_block(data):
     totals = data['totals']
     out = [
@@ -148,9 +130,8 @@ def _totals_block(data):
         'refreshed weekly).' % (_cell(totals['validatedPublicRepos']),
                                _cell(data['generatedAt'])),
         '',
-        'Listed: %s, featured: %s. Archived: %s.' % (
-            _cell(totals['named']), _cell(_featured_count(data)),
-            _cell(totals['archived'])),
+        'Listed by name: %s. Archived: %s.' % (_cell(totals['named']),
+                                               _cell(totals['archived'])),
     ]
     if totals['byKitVersion']:
         out += ['', '| Kit version | Repositories |', '| --- | --- |']
@@ -177,7 +158,7 @@ def _table_block(data):
         return [_ADOPTERS_EMPTY]
     out = [
         '| Repository | Owner type | Stars | Kit version | Harnesses '
-        '| Featured | First seen |',
+        '| Listed by | First seen |',
         '| --- | --- | --- | --- | --- | --- | --- |',
     ]
     for entry in data['named']:
@@ -187,7 +168,7 @@ def _table_block(data):
             _cell(entry['stars']),
             _cell(entry['kitVersion']),
             _cell(', '.join(entry['harnesses'])),
-            _featured_cell(entry),
+            _cell(entry['listingBasis']),
             _cell(entry['firstSeen']),
         ]
         out.append('| %s |' % ' | '.join(cells))

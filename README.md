@@ -137,7 +137,7 @@ The `kdcllc-azure` bundle adds `azure-rbac-least-privilege` to these four. Opera
 
 ## Free forever
 
-The pack is [MIT licensed](LICENSE) and stays free. Paid help is services around it: see [commercial options](COMMERCIAL.md) and [support options](SUPPORT.md). The [case studies](https://kdcllc.github.io/skills/case-studies/) ([source](docs/case-studies/index.md)) show agent-kit on real projects, in aggregate figures. The [Used by](https://kdcllc.github.io/skills/used-by/) page ([source](docs/used-by.md)) lists the public repositories that use agent-kit and features those that opted in.
+The pack is [MIT licensed](LICENSE) and stays free. Paid help is services around it: see [commercial options](COMMERCIAL.md) and [support options](SUPPORT.md). The [case studies](https://kdcllc.github.io/skills/case-studies/) ([source](docs/case-studies/index.md)) show agent-kit on real projects, in aggregate figures. The [Used by](https://kdcllc.github.io/skills/used-by/) page ([source](docs/used-by.md)) names the public repositories that opted in.
 
 ## Data and privacy
 

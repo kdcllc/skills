@@ -207,8 +207,8 @@ A maintainer does the one-time setup (the search token secret, two labels, and t
 
 Registrations and removals arrive through the "List or remove my repo" issue form ([.github/ISSUE_TEMPLATE/adopter.yml](.github/ISSUE_TEMPLATE/adopter.yml)):
 
-- To approve a listing request, verify that the requester owns the repository, then apply the `adopter-approved` label. The repository is then featured (shown first); the totals count every listed repository and say how many of them are featured.
-- To honour a removal, add `owner/name` on its own line to `docs/data/adopters-optout.txt`. The repository is then neither listed nor counted from the next refresh.
+- To approve a listing, verify that the requester owns the repository, then apply the `adopter-approved` label.
+- To honour a removal, add `owner/name` on its own line to `docs/data/adopters-optout.txt`. The repository is then neither named nor counted from the next refresh.
 
 `tests/adopters/run.sh` is the suite (bash, python3 and PyYAML; offline). The Validate workflow runs it in the step "Adopters tooling". Run it after changing the script, the workflow, the issue form or the data contract:
 

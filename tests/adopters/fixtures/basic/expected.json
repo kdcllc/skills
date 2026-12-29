@@ -1,11 +1,10 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 1,
   "generatedAt": "2026-12-28",
-  "method": "Public GitHub repositories with a validated agent-kit manifest at the root. All validated public repositories found are listed; those that opted in are featured; opted-out repositories are neither listed nor counted.",
+  "method": "Public GitHub repositories with a validated agent-kit manifest at the root. Only repositories that opted in are listed by name; all others are counted in totals.",
   "totals": {
     "validatedPublicRepos": 5,
-    "named": 4,
-    "featured": 3,
+    "named": 3,
     "archived": 1,
     "byKitVersion": {
       "1.0.0": 1,
@@ -72,21 +71,6 @@
       ],
       "primary": "codex",
       "installedAt": "2026-12-20",
-      "firstSeen": "2026-12-28"
-    },
-    {
-      "repo": "example-org/delta",
-      "url": "https://github.com/example-org/delta",
-      "ownerType": "Organization",
-      "listingBasis": "found",
-      "description": "Aggregate only",
-      "stars": 99,
-      "kitVersion": "2.9.2",
-      "harnesses": [
-        "claude-code"
-      ],
-      "primary": "claude-code",
-      "installedAt": "2026-11-01",
       "firstSeen": "2026-12-28"
     }
   ]

@@ -96,7 +96,7 @@ count_text() { # file fixed-substring → how many lines contain it
 }
 
 # The exact note, written out here rather than derived from the emitter.
-NOTE='emit: note: public listing is on — this repository will be featured on the agent-kit Used by page (https://kdcllc.github.io/skills/used-by/) once it is public on GitHub with orchestration-kit.manifest.json committed and found by the weekly code search; a repository on the opt-out list is never listed'
+NOTE='emit: note: public listing is on — this repository becomes eligible for the agent-kit Used by page (https://kdcllc.github.io/skills/used-by/) once it is public on GitHub with orchestration-kit.manifest.json committed and found by the weekly code search; a repository on the opt-out list is never listed'
 INVALID_MSG='flags.public_listing must be a boolean'
 
 eq_text() { # file text — the file holds exactly <text> plus one trailing newline

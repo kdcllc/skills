@@ -10,7 +10,7 @@ Path: `docs/data/adopters.json`. No other keys than the ones below are allowed a
 
 | # | Key | Type | Value |
 |---|-----|------|-------|
-| 1 | `schemaVersion` | integer | `2` when written; readers also accept `1` (see Schema versions) |
+| 1 | `schemaVersion` | integer | `1` |
 | 2 | `generatedAt` | string | `YYYY-MM-DD` |
 | 3 | `method` | string | the fixed string below |
 | 4 | `totals` | object | see Totals |
@@ -19,12 +19,8 @@ Path: `docs/data/adopters.json`. No other keys than the ones below are allowed a
 The `method` string is exactly:
 
 ```text
-Public GitHub repositories with a validated agent-kit manifest at the root. All validated public repositories found are listed; those that opted in are featured; opted-out repositories are neither listed nor counted.
+Public GitHub repositories with a validated agent-kit manifest at the root. Only repositories that opted in are listed by name; all others are counted in totals.
 ```
-
-### Schema versions
-
-Written documents have `schemaVersion` `2`: `named` holds every validated repo that is not archived and not opted out, not only opted-in ones. A reader (`load_data`, which checks the existing data file before a refresh, and `--check`) also accepts `schemaVersion` `1` and applies the version 1 rules to that file: the old method string (`Only repositories that opted in are listed by name; all others are counted in totals.`), no `totals.featured`, no `found` basis, and order `(-stars, repo.lower())`. So the first refresh after this change reads the existing version 1 file, and the file it writes is version 2. Any other `schemaVersion` is invalid.
 
 ### Totals
 
@@ -32,11 +28,10 @@ Written documents have `schemaVersion` `2`: `named` holds every validated repo t
 |---|-----|------|-------|
 | 1 | `validatedPublicRepos` | integer | all validated repos, archived ones included |
 | 2 | `named` | integer | length of the `named` array |
-| 3 | `featured` | integer | entries of `named` whose `listingBasis` is not `found` (version 2 only) |
-| 4 | `archived` | integer | validated repos that are archived |
-| 5 | `byKitVersion` | object, string to integer | repos per `kitVersion` |
-| 6 | `byHarness` | object, string to integer | repos per harness; a repo counts once for each distinct harness it lists |
-| 7 | `byForge` | object, string to integer | repos per manifest `options.forge`; `unknown` when absent or not allowed |
+| 3 | `archived` | integer | validated repos that are archived |
+| 4 | `byKitVersion` | object, string to integer | repos per `kitVersion` |
+| 5 | `byHarness` | object, string to integer | repos per harness; a repo counts once for each distinct harness it lists |
+| 6 | `byForge` | object, string to integer | repos per manifest `options.forge`; `unknown` when absent or not allowed |
 
 The three maps cover every validated repo (archived included). Their keys are sorted ordinally (Python `sorted()`). A key with a zero count is not written.
 
@@ -47,7 +42,7 @@ The three maps cover every validated repo (archived included). Their keys are so
 | 1 | `repo` | string | `owner/name`, the `full_name` of the repo response |
 | 2 | `url` | string | `https://github.com/` followed by `repo` |
 | 3 | `ownerType` | string | `User` or `Organization` (`owner.type`) |
-| 4 | `listingBasis` | string | `manifest-flag`, `topic`, `issue` or `found` (`found` is version 2 only) |
+| 4 | `listingBasis` | string | `manifest-flag`, `topic` or `issue` |
 | 5 | `description` | string | `description` from the API, stored as-is; empty string when null |
 | 6 | `stars` | integer | `stargazers_count` |
 | 7 | `kitVersion` | string | from the manifest |
@@ -56,13 +51,13 @@ The three maps cover every validated repo (archived included). Their keys are so
 | 10 | `installedAt` | string | `YYYY-MM-DD`, from the manifest |
 | 11 | `firstSeen` | string | `YYYY-MM-DD` |
 
-An entry is featured when its `listingBasis` is not `found`. The schema has no avatar, email or real-name field, and none may be added. `description` is untrusted text: the renderer must escape it.
+The schema has no avatar, email or real-name field, and none may be added. `description` is untrusted text: the renderer must escape it.
 
-`named` lists every validated repo that is not archived and not opted out. `firstSeen` is carried forward from the current data file for a repo already in `named` (matched case-insensitively, by the response `full_name` or by the registry name it was requested as). Otherwise it is the run date.
+`firstSeen` is carried forward from the current data file for a repo already in `named` (matched case-insensitively, by the response `full_name` or by the registry name it was requested as). Otherwise it is the run date.
 
 ### Ordering
 
-`named` is sorted featured first, then `stars` descending, then `repo` ascending (ordinal, case-insensitive): key `(listingBasis == "found", -stars, repo.lower())`. A version 1 file is sorted by `(-stars, repo.lower())`.
+`named` is sorted by `stars` descending, then `repo` ascending (ordinal, case-insensitive): key `(-stars, repo.lower())`.
 
 ### Serialization and churn
 
@@ -137,19 +132,17 @@ Manifests are untrusted third-party input. A manifest is dropped unless all of t
 For each validated repo:
 
 - Archived (`archived: true`): counts in `validatedPublicRepos` and `archived`, and is never named.
-- Otherwise it is always named. Its basis is the first opt-in basis that applies:
+- Otherwise it is named with the first basis that applies:
   1. `manifest-flag`: manifest `options.public_listing` is the JSON boolean `true`. agent-kit 2.10.0 and later writes this key from the installer's `flags.public_listing` answer.
   2. `topic`: the repo response `topics` contains `agent-kit`.
   3. `issue`: it came from an `adopter-approved` issue (source 4).
-  4. `found`: none of the above applies. The repo is listed but not featured.
+- With none of these, it counts in totals only.
 
-An entry with basis 1, 2 or 3 is featured. The basis is re-evaluated on every run. Being in the registry (source 5) is not an opt-in signal by itself. The registry holds every listed repo, so `firstSeen` is carried forward for all of them.
-
-A `Remove my repository` issue is not a candidate source and does not remove a listing; only the opt-out file does.
+The basis is re-evaluated on every run. Being in the registry (source 5) is not an opt-in signal by itself. No state is stored about repos that are not named.
 
 ## Opt-out
 
-File: `docs/data/adopters-optout.txt`. One `owner/name` per line. `#` starts a comment (the rest of the line is ignored), surrounding whitespace is stripped, and blank lines are ignored. An opted-out repo is neither named nor counted. Opting out is the only way to leave the list.
+File: `docs/data/adopters-optout.txt`. One `owner/name` per line. `#` starts a comment (the rest of the line is ignored), surrounding whitespace is stripped, and blank lines are ignored. An opted-out repo is neither named nor counted.
 
 The file is never published on the site: `mkdocs.yml` sets `exclude_docs: data/adopters-optout.txt`.
 
@@ -225,10 +218,10 @@ On exit `2` or `3` the data file is left untouched.
 ### `--check` rules
 
 - Every object has exactly the keys above, in order, with the listed types (a boolean is not an integer). Counts and `stars` are not negative.
-- `schemaVersion` is `1` or `2`. A version 1 file is checked under the version 1 rules (see Schema versions); a version 2 file under the rules below. `method` is the fixed string of that version, and dates, `kitVersion`, `ownerType`, `listingBasis`, `harnesses` (no duplicates) and `primary` follow the rules above.
+- `schemaVersion` is `1`, `method` is the fixed string, and dates, `kitVersion`, `ownerType`, `listingBasis`, `harnesses` (no duplicates) and `primary` follow the rules above.
 - `repo` is a valid candidate name and unique case-insensitively; `url` matches it.
 - Map keys are sorted. `byHarness` keys are allowed harnesses; `byForge` keys are allowed forges or `unknown`; `byKitVersion` keys are versions.
-- `listingBasis` may be `found` only in version 2. `named` is in order (featured first, then stars descending, then repo), `totals.named` equals its length, `totals.featured` equals the number of entries whose basis is not `found`, `validatedPublicRepos` is at least `named` plus `archived`, and `byKitVersion` and `byForge` values each sum to `validatedPublicRepos`.
+- `named` is in order, `totals.named` equals its length, `validatedPublicRepos` is at least `named` plus `archived`, and `byKitVersion` and `byForge` values each sum to `validatedPublicRepos`.
 
 It prints one line per error.
 
