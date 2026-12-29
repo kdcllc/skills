@@ -1,10 +1,11 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "generatedAt": "2026-12-29",
-  "method": "Public GitHub repositories with a validated agent-kit manifest at the root. Only repositories that opted in are listed by name; all others are counted in totals.",
+  "method": "Public GitHub repositories with a validated agent-kit manifest at the root. All validated public repositories found are listed; those that opted in are featured; opted-out repositories are neither listed nor counted.",
   "totals": {
     "validatedPublicRepos": 14,
-    "named": 0,
+    "named": 14,
+    "featured": 0,
     "archived": 0,
     "byKitVersion": {
       "1.1.3": 1,
@@ -24,5 +25,217 @@
       "none": 1
     }
   },
-  "named": []
+  "named": [
+    {
+      "repo": "kdcllc/CronScheduler.AspNetCore",
+      "url": "https://github.com/kdcllc/CronScheduler.AspNetCore",
+      "ownerType": "User",
+      "listingBasis": "found",
+      "description": "A powerful Cron Jobs Scheduler for ASP.NET Core and .NET Core (2.x-8.x). Simplify the management of self-hosted and ASP.NET Core-based scheduled tasks with a flexible and reliable solution. Designed for developers needing robust task scheduling in modern frameworks.",
+      "stars": 188,
+      "kitVersion": "2.2.0",
+      "harnesses": [
+        "claude-code"
+      ],
+      "primary": "claude-code",
+      "installedAt": "2026-11-02",
+      "firstSeen": "2026-12-29"
+    },
+    {
+      "repo": "kdcllc/CometD.NetCore",
+      "url": "https://github.com/kdcllc/CometD.NetCore",
+      "ownerType": "User",
+      "listingBasis": "found",
+      "description": "CometD for use with Salesforce Platform Events",
+      "stars": 32,
+      "kitVersion": "2.9.2",
+      "harnesses": [
+        "claude-code"
+      ],
+      "primary": "claude-code",
+      "installedAt": "2026-12-27",
+      "firstSeen": "2026-12-29"
+    },
+    {
+      "repo": "kdcllc/Moedim.ACA.Sessions",
+      "url": "https://github.com/kdcllc/Moedim.ACA.Sessions",
+      "ownerType": "User",
+      "listingBasis": "found",
+      "description": "Library for dynamic sessions in Azure Container Apps",
+      "stars": 2,
+      "kitVersion": "2.9.2",
+      "harnesses": [
+        "claude-code"
+      ],
+      "primary": "claude-code",
+      "installedAt": "2026-12-28",
+      "firstSeen": "2026-12-29"
+    },
+    {
+      "repo": "kdcllc/Moedim.Edgar",
+      "url": "https://github.com/kdcllc/Moedim.Edgar",
+      "ownerType": "User",
+      "listingBasis": "found",
+      "description": "Modern .NET class library for accessing the Security Exchange Commission's EDGAR database. With MCP Support.",
+      "stars": 2,
+      "kitVersion": "2.9.2",
+      "harnesses": [
+        "claude-code"
+      ],
+      "primary": "claude-code",
+      "installedAt": "2026-12-28",
+      "firstSeen": "2026-12-29"
+    },
+    {
+      "repo": "kdcllc/AI-Driven-Dev-Env",
+      "url": "https://github.com/kdcllc/AI-Driven-Dev-Env",
+      "ownerType": "User",
+      "listingBasis": "found",
+      "description": "Configure your AI-driven development environment with pre-defined settings, guidelines, and best practices for business applications.",
+      "stars": 1,
+      "kitVersion": "1.1.3",
+      "harnesses": [
+        "claude-code",
+        "copilot"
+      ],
+      "primary": "claude-code",
+      "installedAt": "2026-10-25",
+      "firstSeen": "2026-12-29"
+    },
+    {
+      "repo": "kdcllc/fin-app",
+      "url": "https://github.com/kdcllc/fin-app",
+      "ownerType": "User",
+      "listingBasis": "found",
+      "description": "Your money, on your own computer. For households and small businesses",
+      "stars": 1,
+      "kitVersion": "2.9.2",
+      "harnesses": [
+        "claude-code"
+      ],
+      "primary": "claude-code",
+      "installedAt": "2026-08-24",
+      "firstSeen": "2026-12-29"
+    },
+    {
+      "repo": "kdcllc/headroom",
+      "url": "https://github.com/kdcllc/headroom",
+      "ownerType": "User",
+      "listingBasis": "found",
+      "description": "Ubuntu App Dev Machine cleaner",
+      "stars": 1,
+      "kitVersion": "2.8.0",
+      "harnesses": [
+        "claude-code"
+      ],
+      "primary": "claude-code",
+      "installedAt": "2026-10-23",
+      "firstSeen": "2026-12-29"
+    },
+    {
+      "repo": "kdcllc/moedim-blog-nextjs",
+      "url": "https://github.com/kdcllc/moedim-blog-nextjs",
+      "ownerType": "User",
+      "listingBasis": "found",
+      "description": "Moedim Blog with NextJs implementation",
+      "stars": 1,
+      "kitVersion": "2.4.1",
+      "harnesses": [
+        "claude-code"
+      ],
+      "primary": "claude-code",
+      "installedAt": "2026-11-28",
+      "firstSeen": "2026-12-29"
+    },
+    {
+      "repo": "kdcllc/moedim-book-platform",
+      "url": "https://github.com/kdcllc/moedim-book-platform",
+      "ownerType": "User",
+      "listingBasis": "found",
+      "description": "Messianic Jewish book publishing platform (moedim.dev)",
+      "stars": 1,
+      "kitVersion": "2.7.2",
+      "harnesses": [
+        "claude-code"
+      ],
+      "primary": "claude-code",
+      "installedAt": "2026-11-15",
+      "firstSeen": "2026-12-29"
+    },
+    {
+      "repo": "kdcllc/Moedim.Mcp.Fabric",
+      "url": "https://github.com/kdcllc/Moedim.Mcp.Fabric",
+      "ownerType": "User",
+      "listingBasis": "found",
+      "description": "A Model Context Protocol (MCP) server that exposes Microsoft Fabric Semantic Models as tools for AI agents via direct REST API access and DAX query execution.",
+      "stars": 1,
+      "kitVersion": "2.9.2",
+      "harnesses": [
+        "claude-code"
+      ],
+      "primary": "claude-code",
+      "installedAt": "2026-12-28",
+      "firstSeen": "2026-12-29"
+    },
+    {
+      "repo": "kdcllc/rvtrip-planner",
+      "url": "https://github.com/kdcllc/rvtrip-planner",
+      "ownerType": "User",
+      "listingBasis": "found",
+      "description": "RV trip planner: routes, stops, weather and fuel estimates",
+      "stars": 1,
+      "kitVersion": "2.4.1",
+      "harnesses": [
+        "claude-code"
+      ],
+      "primary": "claude-code",
+      "installedAt": "2026-09-06",
+      "firstSeen": "2026-12-29"
+    },
+    {
+      "repo": "kdcllc/shir",
+      "url": "https://github.com/kdcllc/shir",
+      "ownerType": "User",
+      "listingBasis": "found",
+      "description": "Hebrew + English Guitar Chord Manager (Ubuntu + Windows)",
+      "stars": 1,
+      "kitVersion": "2.8.0",
+      "harnesses": [
+        "claude-code"
+      ],
+      "primary": "claude-code",
+      "installedAt": "2026-11-12",
+      "firstSeen": "2026-12-29"
+    },
+    {
+      "repo": "kdcllc/plumb-tuner",
+      "url": "https://github.com/kdcllc/plumb-tuner",
+      "ownerType": "User",
+      "listingBasis": "found",
+      "description": "Plumb: an installable, offline instrument tuner with an adjustable A4 (432, 434, 440 Hz and others)",
+      "stars": 0,
+      "kitVersion": "2.9.1",
+      "harnesses": [
+        "claude-code"
+      ],
+      "primary": "claude-code",
+      "installedAt": "2026-12-27",
+      "firstSeen": "2026-12-29"
+    },
+    {
+      "repo": "kdcllc/shoresh",
+      "url": "https://github.com/kdcllc/shoresh",
+      "ownerType": "User",
+      "listingBasis": "found",
+      "description": "Hebrew learning PWA: vocabulary review, word roots (shoresh) and stories from the words you know",
+      "stars": 0,
+      "kitVersion": "2.8.0",
+      "harnesses": [
+        "claude-code"
+      ],
+      "primary": "claude-code",
+      "installedAt": "2026-12-11",
+      "firstSeen": "2026-12-29"
+    }
+  ]
 }
