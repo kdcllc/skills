@@ -91,10 +91,10 @@ Optional `flags.public_listing` (boolean): absent ⇒ false; a present non-boole
 (`flags.public_listing must be a boolean`); persists as `options.public_listing` when present and
 changes no emitted file. When true, emit prints one line on stderr, after the summary line (on
 `--dry-run`, after the action list):
-`emit: note: public listing is on — this repository becomes eligible for the agent-kit Used by page (https://kdcllc.github.io/skills/used-by/) once it is public on GitHub with orchestration-kit.manifest.json committed and found by the weekly code search; a repository on the opt-out list is never listed`
+`emit: note: public listing is on — this repository will be featured on the agent-kit Used by page (https://kdcllc.github.io/skills/used-by/) once it is public on GitHub with orchestration-kit.manifest.json committed and found by the weekly code search; a repository on the opt-out list is never listed`
 It is a note, not an error or a warning: it is not counted in `warnings W`, and success stdout
 stays one line. The adopters workflow ([`scripts/adopters/README.md`](https://github.com/kdcllc/skills/blob/master/scripts/adopters/README.md) § Classification in
-`kdcllc/skills`) treats `options.public_listing: true` as the `manifest-flag` listing basis.
+`kdcllc/skills`) treats `options.public_listing: true` as the `manifest-flag` listing basis: the repository is featured and listed first.
 
 Emit warnings (stderr, counted in `warnings W`, exit unchanged) include same-family / reused
 arbiter model lines from the model map, and
@@ -190,7 +190,7 @@ to WSL's `System32\bash.exe`, whose Windows-style paths never match the root —
 open.
 
 **CI recipe:** install the kit (e.g.
-`npx skills add kdcllc/skills#agent-kit/v2.10.0 --skill agent-kit`) and run
+`npx skills add kdcllc/skills#agent-kit/v2.10.1 --skill agent-kit`) and run
 `bash <kit>/bin/emit.sh --check --root .`.
 
 ## `_kit/trace-lint.sh`

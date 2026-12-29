@@ -6,6 +6,12 @@ The kit version is `metadata.version` in [SKILL.md](SKILL.md); the emitter write
 
 ## [Unreleased]
 
+## [2.10.1] - 2026-12-29
+
+### Changed
+
+- The install question, emit note, usage text and docs now say that the weekly scan lists every public repository it finds and that answering yes features the repository on the Used by page, listed first. Wording only; no behavior change.
+
 ## [2.10.0] - 2026-12-28
 
 ### Added

@@ -3,7 +3,7 @@ name: agent-kit
 description: "Install the orchestrator/worker/evaluator multi-agent system into the current project for Claude Code, Cursor, GitHub Copilot (VS Code), and/or OpenAI Codex: seven subagents (evaluator, qa-evaluator, implementer, test-writer, evidence-collector, terminal, diagnostician) with tiered model pins, orchestrator and criteria skills, an optional autonomous feature loop, and a project-specific ORCHESTRATION.md, plus skills.sh suggestions from the repo's signals. Use when adding, upgrading or re-targeting multi-agent orchestration in a repository. On an empty or near-empty directory it first asks whether to scaffold a project tree and creates nothing until the user confirms."
 license: MIT
 metadata:
-  version: "2.10.0"
+  version: "2.10.1"
 ---
 
 # Agent Kit (Orchestration Kit Compiler)
@@ -289,11 +289,11 @@ Ask (multiple-choice where possible) only what you could not infer:
    `.claude/settings.json` (Claude Code) and/or `.cursor/hooks.json` (Cursor), reversible by deleting
    those entries (or the file if emit created it). `memory.sh prune`/`--force` delete only gitignored
    scratch (goal/work folders) after records are archived — never tracked or shared files.
-10. **List this repository on the agent-kit Used by page?** (default no.)
-    `flags.public_listing: true` writes `options.public_listing` into the manifest. The weekly
-    adopters workflow then names the repository once it is public on GitHub with the manifest
-    committed and found by code search, unless it is on the opt-out list. Nothing is sent
-    anywhere by the install. Record `flags.public_listing`.
+10. **Feature this repository on the agent-kit Used by page?** (default no.) The weekly scan lists
+    a public repository with a committed manifest once code search finds it, whatever the answer;
+    yes writes `options.public_listing` and features the repository, listed first. To leave the
+    list, the owner uses the "Remove my repository" form (opt-out list). Nothing is sent anywhere
+    by the install. Record `flags.public_listing`.
 11. **Delivery forge (Phase 7)** — present the detected forge and the chosen remote.
     Confirm or override with any of `github` / `azuredevops` / `gitlab` / `none`
     (plus `forgeHost` for self-hosted). The `ship-pr` skill is always emitted;
@@ -426,9 +426,9 @@ Delete `orchestration-kit.answers.json` (the manifest holds `answers`).
 Report written / pruned / warnings and the next step (`/feature`).
 The script writes the manifest; schema in `bin/README.md`.
 With `flags.public_listing` and forge `github`, also print the optional topic command
-`gh repo edit --add-topic agent-kit` and, for a repository code search has not found yet,
+that features the repository, `gh repo edit --add-topic agent-kit`, and, for a repository code search has not found yet,
 `https://github.com/kdcllc/skills/issues/new?template=adopter.yml&repository=<owner>/<name>`
-(`<owner>/<name>` from the chosen remote). Other forges: listing currently needs a public GitHub repository.
+to feature it (`<owner>/<name>` from the chosen remote). Other forges: listing currently needs a public GitHub repository.
 Manifest `options` is flat — `"forge": "<detected>"` plus optional `forgeHost`.
 `seedFiles` lists seeds (today `_memory/loop/backlog.md`); they are never overwritten
 on upgrade.
