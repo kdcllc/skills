@@ -40,7 +40,7 @@ scenarios below show what happens behind each one.
 **What the agent does:**
 
 1. Detects the harnesses in the repo and asks you which to target (Claude Code, Cursor, Copilot, Codex), then inspects the repo for stack, test commands, layers and existing agents.
-2. Asks only what it cannot infer (project name, model tiers, QA surfaces, research workflow, autonomous loop, featuring on the Used by page, delivery forge) and offers skill suggestions from skills.sh; nothing installs unless you pick it.
+2. Asks only what it cannot infer (project name, model tiers, QA surfaces, research workflow, autonomous loop, listing on the Used by page, delivery forge) and offers skill suggestions from skills.sh; nothing installs unless you pick it.
 3. Writes `orchestration-kit.answers.json` and runs `bash .claude/skills/agent-kit/bin/emit.sh --answers orchestration-kit.answers.json` (the emitter exits 4 and lists files instead of overwriting pre-existing ones until you confirm `--force`).
 4. Deletes the answers file and reports what was written, pruned and warned about.
 
@@ -269,7 +269,7 @@ Then, in a session inside that project, run `/agent-kit`. It detects which harne
 target (several at once is normal), inspects the repo (stack, test commands, layers,
 user-facing surfaces, existing agents), interviews you only for what it can't infer
 (project name, model tiers, QA surfaces, research workflow, autonomous loop, opt-in-only
-skills, kit-file guard, hook telemetry, featuring on the Used by page, delivery forge), writes `orchestration-kit.answers.json`, and runs
+skills, kit-file guard, hook telemetry, listing on the Used by page, delivery forge), writes `orchestration-kit.answers.json`, and runs
 the emitter:
 
 ```bash
