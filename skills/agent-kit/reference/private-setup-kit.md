@@ -2,7 +2,7 @@
 
 For projects that previously used the private `setup` skill: re-add with
 `npx skills add kdcllc/skills --skill agent-kit`, delete old `setup` compiler copies
-under each harness's `skills/` tree, then re-emit with `--upgrade` as above. Installs
+under each harness's `skills/` tree, then re-emit with `--upgrade` (see [SKILL.md § Upgrading / re-running](../SKILL.md)). Installs
 from the private `setup` kit before 0.27.0 have no embedded `answers` — run Steps 1–4
 once, then `--answers … --upgrade`.
 

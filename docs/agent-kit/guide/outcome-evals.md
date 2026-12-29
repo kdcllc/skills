@@ -6,7 +6,7 @@ The kit's other tests check that templates and emitters produce the right files.
 
 Measuring outcomes is what makes it possible to judge a kit change on evidence. A change that tightens a gate, trims a prompt, or swaps a model tier can be run as a candidate kit and compared with the current kit and with no kit at all.
 
-Three candidate changes to the kit wait for this eval set so their effect can be measured (they are named K1, K2 and K4 in the coordination-patterns research brief): K1, changing the test-writer, which today reads the modules under test, by folding it into the implementer or pointing it at the task spec; K2, a right-sizing gate before `/feature` so small work does not pay the full orchestration cost; and K4, verifier additions, namely per-criterion structured verdicts and a stop after cycles with no new findings. Each would be built as a candidate kit and run as the third arm described below. Four such candidates now exist and are described under [Comparing candidate kits](#comparing-candidate-kits).
+Three candidate changes to the kit wait for this eval set so their effect can be measured (they are named K1, K2 and K4 in the coordination-patterns research brief): K1, changing the test-writer, which today reads the modules under test, by folding it into the implementer or pointing it at the task spec; K2, a right-sizing gate before `/feature` so small work does not pay the full orchestration cost; and K4, verifier additions, namely per-criterion structured verdicts and a stop after cycles with no new findings (the no-new-findings stop rule is not a candidate; see [README Candidates](../../../tests/agent-kit/evals/README.md#candidates)). Each would be built as a candidate kit and run as the third arm described below. Four such candidates now exist and are described under [Comparing candidate kits](#comparing-candidate-kits).
 
 The full contract (task format, grader interface, runner procedure, result rows, report format, stub CLI, self-test cases, candidate kits and `compare.sh`) is in [`tests/agent-kit/evals/README.md`](../../../tests/agent-kit/evals/README.md). This page summarizes it and does not copy it; when the two disagree, the README wins.
 
@@ -14,7 +14,7 @@ The full contract (task format, grader interface, runner procedure, result rows,
 
 - **Baseline arm:** the Claude Code CLI gets only the task prompt, in a scratch copy of the task's seed project, plus a short fixed paragraph saying no user is available.
 - **Kit arm:** the runner first emits agent-kit into the scratch copy, then gives the CLI `/feature` followed by the same prompt, a fixed headless preamble, and the task's confirmed Phase 1 answers. The preamble overrides the interactive parts of Phase 1 and Phase 7 (no waiting for confirmation, no pull request) and stops after the Phase 5 audit and quality checks.
-- **Candidate kit (third arm):** the same kit arm, pointed at a kit source in another checkout with `--kit-src` and recorded under its own `--label`. The report compares it with the first label.
+- **Candidate kit (third arm):** the same kit arm, pointed at a kit source in another checkout with `--kit-src` and recorded under its own `--label`; `compare.sh` points `--kit-src` at a patched scratch copy of the stock kit. The report compares it with the first label.
 
 Each run happens in a throwaway scratch directory outside the repository. The hidden grader and the solution overlay are never copied into scratch.
 
@@ -93,7 +93,7 @@ The report always ends with a caveat line, and the caveat is the reading rule: a
 
 ## Comparing candidate kits
 
-A candidate is a proposed change to the kit, stored as a patch under `tests/agent-kit/evals/candidates/<name>/` (`patch.diff` and a `README.md` with the hypothesis, the change, the expected effect and a marker string). It is temporary: nothing under `skills/` changes while it is measured, and a later goal either adopts it into the kit with a version bump or deletes it. The four candidates are:
+A candidate is a proposed change to the kit, stored as a patch under `tests/agent-kit/evals/candidates/<name>/` (`patch.diff` and a `README.md` with the hypothesis, the change, the files touched, the expected effect and a marker string). It is temporary: nothing under `skills/` changes while it is measured, and a later goal either adopts it into the kit with a version bump or deletes it. The four candidates are:
 
 - `k1-fold` (K1): the test task goes to `implementer`, with no `test-writer` spawn.
 - `k1-spec` (K1): `test-writer` writes black-box tests from the task spec and the public signatures, not from module bodies.
@@ -131,7 +131,7 @@ A real comparison costs money, so the maintainer runs it in three stages, each l
    bash tests/agent-kit/evals/compare.sh --cand k1-spec --cand k2-rightsize --runs 3
    ```
 
-Reading the result works as in the previous section, with the stock kit as the first label. Each candidate gets a line `vs kit: <candidate> wins <w>, losses <l>, ties <t>`, counted per task. One run per task (stage 2) shows only which candidates are worth a closer look, since a single run can pass or fail by chance. Even at three runs the caveat applies: a gap smaller than the noise band is no gap. Judge `k2-rightsize` mainly on the cost and duration columns, because its goal is cheaper work at an unchanged pass rate; for the others, read pass rate first and cost and duration next to it.
+Reading the result works as in the previous section, with the stock kit as the first label. Each candidate gets a line `vs kit: <candidate> wins <w>, losses <l>, ties <t>`, counted per task; with `--with-baseline` the baseline arm gets its own `vs kit:` line. One run per task (stage 2) shows only which candidates are worth a closer look, since a single run can pass or fail by chance. Even at three runs the caveat applies: a gap smaller than the noise band is no gap. Judge `k2-rightsize` mainly on the cost and duration columns, because its goal is cheaper work at an unchanged pass rate; for the others, read pass rate first and cost and duration next to it.
 
 ## Adding a task
 

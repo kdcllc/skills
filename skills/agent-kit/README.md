@@ -269,7 +269,7 @@ Then, in a session inside that project, run `/agent-kit`. It detects which harne
 target (several at once is normal), inspects the repo (stack, test commands, layers,
 user-facing surfaces, existing agents), interviews you only for what it can't infer
 (project name, model tiers, QA surfaces, research workflow, autonomous loop, opt-in-only
-skills, kit-file guard, listing on the Used by page, delivery forge), writes `orchestration-kit.answers.json`, and runs
+skills, kit-file guard, hook telemetry, listing on the Used by page, delivery forge), writes `orchestration-kit.answers.json`, and runs
 the emitter:
 
 ```bash
@@ -386,7 +386,7 @@ pruning are in
 | `bin/` | `emit.sh` + `emit.cmd` (Windows launcher), the deterministic emitter ([bin/README.md](bin/README.md)) |
 | `templates/` | The canonical source: architecture doc, `models.map.md`, seven agents, the skills, the loop scripts, and the `_kit/` tools |
 | `emitters/` | Per-harness notes (live model-check URLs, fallback warnings) |
-| `reference/` | `harness-matrix.md` (verified harness facts), `bootstrap-ids.md` (answers-file id table) and `private-setup-kit.md` (upgrading from the private setup kit) |
+| `reference/` | `harness-matrix.md` (verified harness facts), `bootstrap-ids.md` (answers-file id table), `private-setup-kit.md` (upgrading from the private setup kit), `freehand.md` (what the kit took from FreeHand) and `windows-launcher.md` (the Windows `.cmd` launcher) |
 | `CHANGELOG.md` | Release history and upgrade notes |
 
 Maintainer material (the developer guide, research briefs, test suites, and the dogfood

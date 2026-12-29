@@ -224,6 +224,8 @@ case "$LRB_STUB_MODE" in
       truncated)
         printf '{"type":"assistant","message":{"content":[{"type":"te\n'
         emit_stream_result "$(pick_story "$@")" passed ;;
+      rate_result_spaced)
+        printf '{"type" : "result","subtype":"error_during_execution","result":"rate limit exceeded","total_cost_usd":0.01}\n' ;;
       stderr_rate)
         echo 'rate limit exceeded' >&2
         emit_stream_result "$(pick_story "$@")" failed ;;
@@ -811,6 +813,18 @@ case_12_claude_stream() {
   jq -e '(.["gen_ai.usage.input_tokens"]|type=="number") and (.["gen_ai.usage.output_tokens"]|type=="number")' <<< "$line" >/dev/null \
     || { report FAIL "case 12: claude-stream" "trunc tokens"; return; }
   report PASS "case 12: claude-stream"
+}
+
+case_12a_stream_spaced_result_rate_limit() {
+  (( LRB_HAVE_JQ )) || { report SKIP "case 12a: spaced result envelope rate limit" "jq"; return; }
+  local dir="$FIXTURE_TMPDIR/c12a"
+  _lrb_c12_sandbox "$dir" || { report FAIL "case 12a: spaced result envelope rate limit" "sandbox setup"; return; }
+  # The only rate-limit text is inside a result envelope written as "type" : "result" (spaces around the colon).
+  _lrb_run_loop "$dir" 1 LOOP_USAGE_FORMAT=claude-stream LRB_STUB_MODE=stream LRB_STREAM_KIND=rate_result_spaced \
+    LRB_STREAM_EXIT=1 LOOP_CLI="$dir/_loop/stub.sh"
+  jq -e '.rate_limited==true' <<< "$(tail -1 "$dir/_memory/loop/ledger.jsonl")" >/dev/null \
+    || { report FAIL "case 12a: spaced result envelope rate limit" "not rate limited: $(tail -1 "$dir/_memory/loop/ledger.jsonl")"; return; }
+  report PASS "case 12a: spaced result envelope rate limit"
 }
 
 case_13_tamper_classifier() {
@@ -1461,6 +1475,7 @@ case_9a_restore_deeper
 case_10_compatibility
 case_11_driver_probe
 case_12_claude_stream
+case_12a_stream_spaced_result_rate_limit
 case_13_tamper_classifier
 case_14_tamper_perf
 case_15_ledger_escaping

@@ -118,7 +118,7 @@ usage: emit.sh [--answers F] [--upgrade] [--dry-run] [--force] [--check-answers]
   --check      run kit-guard check on --root (0 clean · 2 usage/no manifest · 4 modified/missing)
   answers flags.kit_guard (boolean; absent ⇒ false, non-boolean ⇒ exit 3): emits _kit/kit-guard.sh/.cmd + absent hook configs; hook warnings on stderr (see header)
   answers flags.hook_telemetry (boolean; absent ⇒ false, non-boolean ⇒ exit 3): emits _kit/hook-log.sh/.cmd + stop hooks in absent configs; hook warnings on stderr (see header)
-  answers flags.public_listing (boolean; absent ⇒ false, non-boolean ⇒ exit 3): opt in to the Used by page; one note on stderr when true (see header)
+  answers flags.public_listing (boolean; absent ⇒ false, non-boolean ⇒ exit 3): make the repository eligible for the Used by page; one note on stderr when true (see header)
 exit: 0 ok · 2 usage/sha256/unreadable · 3 answers invalid · 4 blocked · 5 verify · 6 template syntax
 EOF
 }

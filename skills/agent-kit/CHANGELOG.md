@@ -10,13 +10,25 @@ The kit version is `metadata.version` in [SKILL.md](SKILL.md); the emitter write
 
 ### Added
 
-- Optional `flags.public_listing` (interview question 10, default no): persists `options.public_listing` in the manifest and prints one stderr note; it changes no emitted file. The weekly adopters workflow lists a public GitHub repository with the committed manifest unless it is on the opt-out list. Nothing is sent by the install.
+- Optional `flags.public_listing` (interview question 10, default no): persists `options.public_listing` in the manifest and prints one stderr note; it changes no emitted file. The weekly adopters workflow lists a public GitHub repository with the committed manifest, once found by code search, unless it is on the opt-out list. Nothing is sent by the install.
 - The `/agent-kit` report prints the optional `gh repo edit --add-topic agent-kit` command and a pre-filled registration link for the Used by page when `flags.public_listing` is set on a GitHub repository.
 
 ### Changed
 
+- Loop test suites: `loop-guards` gains spaced-envelope, spend-limit naming, `LOOP_WORKTREE=1` capped and nonzero-exit-without-subtype cases, a stronger case 23 and notice regex, no dead stub, and `BREAKER_SRC`/`PROMPT_SRC` resolved from the driver directory; `loop-retry-breaker` gains a spaced rate-limit case.
 - The README now covers the Used by listing question (interview question 10) in its interview lists.
 - The `Upgrading from the private setup kit` subsection of `SKILL.md` moved verbatim to `reference/private-setup-kit.md`, leaving a pointer, to keep `SKILL.md` under 500 lines.
+
+### Fixed
+
+- `_loop/loop.sh` matches the `result` line with whitespace tolerated around `:` and escapes other regex metacharacters, and names the spend limit only when the driver itself spliced `--max-budget-usd`.
+- The loop skill template quotes the capped and result-subtype stderr lines, the single-limit `<limits>` forms and the timeout-wins precedence, and its `CB1` sentence covers rate-limited `timeout` and `capped` passes; it and `ORCHESTRATION.md` now say a capped branch under `LOOP_WORKTREE=1` may still be quarantined (`mismatch` or `abnormal`).
+- `docs/agent-kit/guide/autonomous-loop.md` now says `timeout` and `capped` passes are not CB1-exempt, matching the driver; in `reference/harness-matrix.md` the Claude Code spend-limit bullet now follows the Codex bullet.
+- Public-listing polish: absolute `scripts/adopters/README.md` link and the current CI-recipe pin in `bin/README.md`, `emit.sh` usage says the flag makes the repository eligible for the Used by page, the private-setup-kit pointer names `SKILL.md` § Upgrading / re-running, and the README, contributing guide and Used by page list hook telemetry, `freehand.md`, `windows-launcher.md` and the opt-out condition.
+
+### Upgrade notes
+
+- Re-emit with `emit.sh --upgrade` to refresh `_loop/loop.sh` and the loop skill (`auto-loop`).
 
 ## [2.9.2] - 2026-12-27
 

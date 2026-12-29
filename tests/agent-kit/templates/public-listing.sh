@@ -195,7 +195,7 @@ c4_validation() {
         capture_emit_sh "$root" --answers "$ans"
       fi
       ck "validation rc 3 ($val, $mode)" test "$EMIT_RC" -eq 3 || return 1
-      ck "validation message ($val, $mode)" grep -qF "$INVALID_MSG" "$EMIT_STDERR" || return 1
+      ck "validation message ($val, $mode)" grep -qxF "emit: $INVALID_MSG" "$EMIT_STDERR" || return 1
       ck "no note on invalid ($val, $mode)" test "$(count_text "$EMIT_STDERR" 'public listing is on')" -eq 0 || return 1
       ck "nothing emitted on invalid ($val, $mode)" not test -e "$root/_kit" || return 1
     done

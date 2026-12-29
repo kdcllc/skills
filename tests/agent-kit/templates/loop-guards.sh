@@ -11,8 +11,8 @@ export TMPDIR="$FIXTURE_TMPDIR"
 source "$HERE/../lib/fixture-root.sh"
 
 DRIVER_SRC="${LOOP_GUARDS_DRIVER:-$REPO_ROOT/_loop/loop.sh}"
-BREAKER_SRC="$REPO_ROOT/_loop/breaker.sh"
-PROMPT_SRC="$REPO_ROOT/_loop/PROMPT.md"
+BREAKER_SRC="$(dirname "$DRIVER_SRC")/breaker.sh"
+PROMPT_SRC="$(dirname "$DRIVER_SRC")/PROMPT.md"
 EMIT_SH="$REPO_ROOT/skills/agent-kit/bin/emit.sh"
 SELF_ANSWERS="$REPO_ROOT/tests/agent-kit/fixtures/self-answers.json"
 KIT="$REPO_ROOT/skills/agent-kit"
@@ -1180,13 +1180,12 @@ case "$LG_CAP_MODE" in
     printf '{"type":"result","subtype":"success","result":"ITERATION: STORY-101 passed (attempt 1/3)","total_cost_usd":0.01,%s}\n' "$U"; exit 0 ;;
   capped) printf '{"type":"result",%s,"total_cost_usd":0.5,%s}\n' "$CAP" "$U"; exit 1 ;;
   capped_spaced) printf '{"type":"result", "subtype" : "error_max_budget_usd","total_cost_usd":0.5,%s}\n' "$U"; exit 1 ;;
+  capped_typespaced) printf '{"type" : "result",%s,"total_cost_usd":0.5,%s}\n' "$CAP" "$U"; exit 1 ;;
+  nosubtype_fail) printf '{"type":"result","result":"ITERATION: STORY-101 failed (attempt 1/3)","total_cost_usd":0.01,%s}\n' "$U"; exit 1 ;;
   capped_stream)
     printf '{"type":"system","subtype":"init"}\n{"type":"result",%s,"total_cost_usd":0.5,%s}\n' "$CAP" "$U"; exit 1 ;;
   capped_rate)
     echo 'rate limit exceeded'
-    printf '{"type":"result",%s,"total_cost_usd":0.5,%s}\n' "$CAP" "$U"; exit 1 ;;
-  capped_notes)
-    printf 'slot notes from the stopped attempt\n' > "${LG_CAP_OUTBOX_NOTE:-/dev/null}" 2>/dev/null
     printf '{"type":"result",%s,"total_cost_usd":0.5,%s}\n' "$CAP" "$U"; exit 1 ;;
   maxturns) printf '{"type":"result","subtype":"error_max_turns","total_cost_usd":0.25,%s}\n' "$U"; exit 1 ;;
   plain_fail)
@@ -1210,7 +1209,7 @@ _lg_cap_run() {
   shift 3
   lg_dir="$FIXTURE_TMPDIR/$name"
   lg_argv="$FIXTURE_TMPDIR/$name-argv"
-  lg_make_sandbox "$lg_dir" ".claude" 0 1 "${LG_CAP_N:-1}" || return 1
+  lg_make_sandbox "$lg_dir" ".claude" "${LG_CAP_TRACK_LOOP:-0}" 1 "${LG_CAP_N:-1}" || return 1
   _lg_write_cap_stub "$lg_dir/_loop/stub.sh" || return 1
   : > "$lg_argv"
   _lg_run_loop "$lg_dir" "${LG_CAP_N:-1}" LOOP_USAGE_FORMAT="$fmt" LG_STUB_ARGV="$lg_argv" LG_CAP_MODE="$mode" \
@@ -1228,7 +1227,8 @@ _lg_notice_line() {
   printf '%s' "$last"
 }
 
-_lg_notice_tail_re='\. Keep .+/attempt\.md current as you work, so a stop leaves an accurate record\.$'
+# The outbox is a mktemp dir directly under $FIXTURE_TMPDIR (TMPDIR), so the path is pinned to it.
+_lg_notice_tail_re='\. Keep '"$(printf '%s' "$FIXTURE_TMPDIR" | sed 's/[].[*^$+?(){}|\\]/\\&/g')"'/tmp\.[A-Za-z0-9]+/attempt\.md current as you work, so a stop leaves an accurate record\.$'
 
 # _lg_notice_case <label> <expected-limits-text> <env...>: the dispatched prompt ends with blank line + the I1 sentence.
 _lg_notice_case() {
@@ -1265,6 +1265,15 @@ case_23_notice_neither() {
   _lg_cap_run c23n claude pass || { report FAIL "case 23: notice neither" "setup"; return; }
   grep -qF 'STORY-101' "$lg_argv" || { report FAIL "case 23: notice neither" "prompt not dispatched"; return; }
   grep -qF 'This iteration stops at' "$lg_argv" && { report FAIL "case 23: notice neither" "notice present without limits"; return; }
+  # Byte equality against an oracle built from PROMPT.md: the driver adds nothing without limits.
+  local outbox expected actual
+  outbox="$(grep -oE "${FIXTURE_TMPDIR//./\\.}/tmp\.[A-Za-z0-9]+" "$lg_argv" | head -1)"
+  [[ -n "$outbox" ]] || { report FAIL "case 23: notice neither" "outbox path not found in prompt"; return; }
+  expected="$(cat "$PROMPT_SRC")"
+  expected="${expected//%%STORY_ID%%/STORY-101}"
+  expected="--output-format json ${expected//%%OUTBOX_DIR%%/$outbox}"
+  actual="$(<"$lg_argv")"
+  [[ "$actual" == "$expected" ]] || { report FAIL "case 23: notice neither" "prompt bytes differ from PROMPT.md oracle"; return; }
   report PASS "case 23: notice neither"
 }
 
@@ -1278,6 +1287,17 @@ case_24_notice_codex_cursor() {
     grep -qF -- '--max-budget-usd' "$lg_argv" && { report FAIL "case 24: notice codex/cursor" "$fmt spliced flag"; return; }
   done
   report PASS "case 24: notice codex/cursor"
+}
+
+case_24a_spend_notice_needs_splice() {
+  (( LG_HAVE_JQ )) || { report SKIP "case 24a: no spend notice when not spliced" "jq"; return; }
+  # A non-claude format never splices --max-budget-usd, even if the user's own LOOP_CLI carries it.
+  _lg_cap_run c24a codex pass LOOP_ITER_BUDGET_USD=0.50 LOOP_CLI="$FIXTURE_TMPDIR/c24a/_loop/stub.sh --max-budget-usd 5" \
+    || { report FAIL "case 24a: no spend notice when not spliced" "setup"; return; }
+  grep -qF 'STORY-101' "$lg_argv" || { report FAIL "case 24a: no spend notice when not spliced" "prompt not dispatched"; return; }
+  grep -qF 'spend limit' "$lg_argv" && { report FAIL "case 24a: no spend notice when not spliced" "names a spend limit"; return; }
+  grep -qF 'This iteration stops at' "$lg_argv" && { report FAIL "case 24a: no spend notice when not spliced" "notice present"; return; }
+  report PASS "case 24a: no spend notice when not spliced"
 }
 
 case_25_capped_ledger_summary() {
@@ -1296,6 +1316,13 @@ case_26_capped_spaced_subtype() {
   _lg_cap_run c26 claude capped_spaced LOOP_ITER_BUDGET_USD=0.50 || { report FAIL "case 26: capped spaced subtype" "setup"; return; }
   [[ "$(_lg_last_outcome "$lg_dir")" == "capped" ]] || { report FAIL "case 26: capped spaced subtype" "outcome=$(_lg_last_outcome "$lg_dir")"; return; }
   report PASS "case 26: capped spaced subtype"
+}
+
+case_26a_capped_typespaced() {
+  (( LG_HAVE_JQ )) || { report SKIP "case 26a: capped spaced type" "jq"; return; }
+  _lg_cap_run c26a claude capped_typespaced LOOP_ITER_BUDGET_USD=0.50 || { report FAIL "case 26a: capped spaced type" "setup"; return; }
+  [[ "$(_lg_last_outcome "$lg_dir")" == "capped" ]] || { report FAIL "case 26a: capped spaced type" "outcome=$(_lg_last_outcome "$lg_dir")"; return; }
+  report PASS "case 26a: capped spaced type"
 }
 
 case_27_capped_stream() {
@@ -1332,6 +1359,34 @@ case_30_max_turns_not_capped() {
   grep -qF 'LOOP_ITER_BUDGET_USD — capped' "$lg_err" && { report FAIL "case 30: error_max_turns not capped" "capped line"; return; }
   grep -qF 'tokens: 15 cost_usd=0.25' "$lg_err" || { report FAIL "case 30: error_max_turns not capped" "usage not counted: $(grep '^tokens:' "$lg_err")"; return; }
   report PASS "case 30: error_max_turns not capped"
+}
+
+case_30a_no_subtype_failure() {
+  (( LG_HAVE_JQ )) || { report SKIP "case 30a: no-subtype nonzero exit" "jq"; return; }
+  _lg_cap_run c30a claude nosubtype_fail LOOP_ITER_BUDGET_USD=0.50 || { report FAIL "case 30a: no-subtype nonzero exit" "setup"; return; }
+  # A nonzero exit that is not a capped reap is an abnormal exit in the ledger (a failed verdict with exit 0 is "failed").
+  [[ "$(_lg_last_outcome "$lg_dir")" == "abnormal" ]] || { report FAIL "case 30a: no-subtype nonzero exit" "outcome=$(_lg_last_outcome "$lg_dir")"; return; }
+  grep -qF 'capped' "$lg_err" && { report FAIL "case 30a: no-subtype nonzero exit" "stderr mentions capped"; return; }
+  grep -qE '!!! slot [0-9]+: result subtype' "$lg_err" && { report FAIL "case 30a: no-subtype nonzero exit" "result subtype line"; return; }
+  report PASS "case 30a: no-subtype nonzero exit"
+}
+
+case_30b_capped_worktree() {
+  (( LG_HAVE_JQ )) || { report SKIP "case 30b: capped under LOOP_WORKTREE" "jq"; return; }
+  local marker
+  # Worktree mode needs the loop instance tracked (track_loop=1). The capped reap has no ITERATION line, so the
+  # slot is quarantined as a mismatch while the ledger outcome stays capped.
+  LG_CAP_TRACK_LOOP=1 _lg_cap_run c30b claude capped LOOP_WORKTREE=1 LOOP_ITER_BUDGET_USD=0.50 \
+    || { report FAIL "case 30b: capped under LOOP_WORKTREE" "setup"; return; }
+  [[ "$(_lg_last_outcome "$lg_dir")" == "capped" ]] || { report FAIL "case 30b: capped under LOOP_WORKTREE" "outcome=$(_lg_last_outcome "$lg_dir")"; return; }
+  grep -qxF 'capped: 1' "$lg_err" || { report FAIL "case 30b: capped under LOOP_WORKTREE" "summary line"; return; }
+  marker="$(ls "$lg_dir"/.loop-worktrees/QUARANTINE-*.md 2>/dev/null | head -1)"
+  [[ -n "$marker" ]] || { report FAIL "case 30b: capped under LOOP_WORKTREE" "no quarantine marker"; return; }
+  grep -qxF 'story: STORY-101' "$marker" || { report FAIL "case 30b: capped under LOOP_WORKTREE" "marker story"; return; }
+  grep -qxF 'reason: mismatch' "$marker" || { report FAIL "case 30b: capped under LOOP_WORKTREE" "marker reason: $(grep '^reason:' "$marker")"; return; }
+  git -C "$lg_dir" rev-parse --verify -q refs/heads/loop/iter-1 >/dev/null \
+    || { report FAIL "case 30b: capped under LOOP_WORKTREE" "branch not retained"; return; }
+  report PASS "case 30b: capped under LOOP_WORKTREE"
 }
 
 case_31_error_envelope_usage_line() {
@@ -1423,12 +1478,16 @@ case_21_notice_budget_only
 case_22_notice_both
 case_23_notice_neither
 case_24_notice_codex_cursor
+case_24a_spend_notice_needs_splice
 case_25_capped_ledger_summary
 case_26_capped_spaced_subtype
+case_26a_capped_typespaced
 case_27_capped_stream
 case_28_plain_failure_not_capped
 case_29_codex_cursor_not_capped
 case_30_max_turns_not_capped
+case_30a_no_subtype_failure
+case_30b_capped_worktree
 case_31_error_envelope_usage_line
 case_32_error_envelope_run_budget
 case_33_timeout_beats_capped

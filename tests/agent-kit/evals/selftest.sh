@@ -323,7 +323,7 @@ bash "$REPORT" "$ST/emptyreport" > "$ST/o/er.log" 2>&1
 expect_eq "report/empty-dir-exit-2" "$?" "2"
 
 # --- compare.sh and the candidates ----------------------------------------------------------
-COMPARE="$HERE/compare.sh"
+COMPARE="${EVAL_SELFTEST_COMPARE:-$HERE/compare.sh}"
 CANDS_DIR="$HERE/candidates"
 first_cand=""
 for d in "$CANDS_DIR"/*/; do
@@ -340,21 +340,57 @@ for d in "$CANDS_DIR"/*/; do
   fi
 done
 
-bash "$COMPARE" --plan --cand no-such-cand > "$ST/o/c1.log" 2>&1
-expect_eq "compare/unknown-cand-exit-2" "$?" "2"
-bash "$COMPARE" --no-such-flag > "$ST/o/c2.log" 2>&1
-expect_eq "compare/unknown-flag-exit-2" "$?" "2"
-bash "$COMPARE" --plan --check > "$ST/o/c3.log" 2>&1
-expect_eq "compare/plan-check-exclusive-exit-2" "$?" "2"
+# usage_case <case> <want-reason> <compare args...>: exit 2 and the reason text on stderr.
+usage_case() {
+  local name="$1" want="$2" out rc
+  shift 2
+  out="$(bash "$COMPARE" "$@" 2>&1)"; rc=$?
+  if [ "$rc" -eq 2 ] && printf '%s\n' "$out" | grep -qF -- "$want"; then ok "$name"; else bad "$name" "rc=$rc, want 2 and '$want'; got '$(printf '%s\n' "$out" | head -1)'"; fi
+}
+usage_case "compare/unknown-cand-exit-2" "unknown candidate: no-such-cand" --plan --cand no-such-cand
+usage_case "compare/unknown-flag-exit-2" "unknown argument: --no-such-flag" --no-such-flag
+usage_case "compare/plan-check-exclusive-exit-2" "cannot be combined" --plan --check
+usage_case "compare/plan-empty-runs-exit-2" "--runs must be an integer" --plan --runs ''
+usage_case "compare/plan-empty-budget-exit-2" "--budget-usd must be a positive number" --plan --budget-usd ''
+usage_case "compare/plan-empty-tasks-exit-2" "--tasks has no task ids" --plan --tasks ''
+usage_case "compare/plan-comma-tasks-exit-2" "--tasks has no task ids" --plan --tasks ,,
+usage_case "compare/plan-huge-budget-exit-2" "--budget-usd is too large" --plan --budget-usd 99999999999999999999
+
+mkdir -p "$ST/nocands"
+# marker_of_readme <README>: the backticked line under "## Marker".
+marker_of_readme() { awk '/^## Marker/ { s = 1; next } s && /^`.*`$/ { print substr($0, 2, length($0) - 2); exit }' "$1"; }
 
 # hand-made candidates in a scratch EVAL_CANDIDATES_DIR
 SC="$ST/cands"
+for rn in kit stock baseline; do
+  mkdir -p "$ST/res-$rn/$rn"
+  printf -- '--- a/x\n+++ b/x\n' > "$ST/res-$rn/$rn/patch.diff"
+  cout="$(EVAL_CANDIDATES_DIR="$ST/res-$rn" bash "$COMPARE" --plan 2>&1)"; crc=$?
+  if [ "$crc" -eq 2 ] && printf '%s\n' "$cout" | grep -qF "candidate directory name '$rn' is reserved"; then ok "compare/reserved-name-$rn-exit-2"; else bad "compare/reserved-name-$rn-exit-2" "rc=$crc, output '$(printf '%s\n' "$cout" | head -1)'"; fi
+done
+mkdir -p "$ST/nopatch/nopatch"
+printf '## Marker\n\n`x`\n' > "$ST/nopatch/nopatch/README.md"
+cout="$(EVAL_CANDIDATES_DIR="$ST/nopatch" bash "$COMPARE" --plan 2>&1 >/dev/null)"
+if printf '%s\n' "$cout" | grep -qxF "compare.sh: skipping nopatch: no patch.diff"; then ok "compare/no-patch-diff-skip-line"; else bad "compare/no-patch-diff-skip-line" "stderr '$cout'"; fi
+
+# oversized SKILL.template.md: a patch that appends more than the budget
+mkdir -p "$ST/big/bigtmpl" "$ST/bigsrc"
+_tp=templates/skills/feature/SKILL.template.md
+cp "$KIT_SRC/$_tp" "$ST/bigsrc/orig.md"
+cp "$KIT_SRC/$_tp" "$ST/bigsrc/new.md"
+_i=0
+while [ "$_i" -lt 300 ]; do printf 'oversize padding line %s to push the template over the budget limit\n' "$_i" >> "$ST/bigsrc/new.md"; _i=$((_i + 1)); done
+(cd "$ST/bigsrc" && diff -u --label "a/$_tp" --label "b/$_tp" orig.md new.md > "$ST/big/bigtmpl/patch.diff")
+printf '## Marker\n\n`oversize padding line 1 `\n' > "$ST/big/bigtmpl/README.md"
+cout="$(EVAL_CANDIDATES_DIR="$ST/big" bash "$COMPARE" --check --cand bigtmpl 2>&1)"; crc=$?
+if [ "$crc" -eq 1 ] && printf '%s\n' "$cout" | grep -qE '^check bigtmpl: FAIL .*SKILL\.template\.md is [0-9]+ bytes, over 11264'; then ok "compare/oversized-template-fails"; else bad "compare/oversized-template-fails" "rc=$crc, output '$(printf '%s\n' "$cout" | tail -1)'"; fi
+
 mkdir -p "$SC/badpatch" "$SC/stockmark"
 printf -- '--- a/templates/no-such-file.md\n+++ b/templates/no-such-file.md\n@@ -1,1 +1,1 @@\n-nothing here\n+something else\n' > "$SC/badpatch/patch.diff"
 printf '## Marker\n\n`zzz-never-matches`\n' > "$SC/badpatch/README.md"
 cout="$(EVAL_CANDIDATES_DIR="$SC" bash "$COMPARE" --check --cand badpatch 2>&1)"; crc=$?
 if [ "$crc" -eq 3 ] && printf '%s\n' "$cout" | grep -q "badpatch"; then ok "compare/patch-not-applying-exit-3"; else bad "compare/patch-not-applying-exit-3" "rc=$crc, output '$(printf '%s\n' "$cout" | tail -1)'"; fi
-cout="$(EVAL_CANDIDATES_DIR="$SC" bash "$COMPARE" --plan --cand badpatch --tasks "$T01,t2,t3" --runs 2 --budget-usd 2.5 2>&1)"; crc=$?
+cout="$(EVAL_CANDIDATES_DIR="$SC" bash "$COMPARE" --plan --cand badpatch --tasks "$T01,t2,t3" --runs 2 --budget-usd 2.5 2>/dev/null)"; crc=$?
 want_plan="$(printf 'plan: 2 arms × 3 tasks × 2 runs = 12 runs; upper cost bound $30.00\narms: kit badpatch')"
 if [ "$crc" -eq 0 ] && [ "$cout" = "$want_plan" ]; then ok "compare/plan-line"; else bad "compare/plan-line" "rc=$crc, got '$(printf '%s\n' "$cout" | tr '\n' '|')'"; fi
 if [ -n "$first_cand" ]; then
@@ -365,10 +401,28 @@ if [ -n "$first_cand" ]; then
 
   CO="$ST/o/cmp"
   EVAL_CLI="bash $STUBCP" EVAL_TASKS_DIR="$TT" EVAL_STUB_MODE=noop EVAL_STUB_SOLUTION="$TT/$T01/solution" \
-    bash "$COMPARE" --cand "$first_cand" --tasks "$T01" --runs 1 --out "$CO" > "$ST/o/cmp.log" 2>&1
+    bash "$COMPARE" --cand "$first_cand" --tasks "$T01" --runs 1 --keep --out "$CO" > "$ST/o/cmp.log" 2>&1
   cmp_rc=$?
   expect_eq "compare/stub-run-labels" "$cmp_rc/$(jf "$CO/kit/results.jsonl" label)/$(jf "$CO/$first_cand/results.jsonl" label)" "0/\"kit\"/\"$first_cand\""
   if grep -qx "vs kit: $first_cand wins 0, losses 0, ties 1" "$ST/o/cmp.log"; then ok "compare/stub-run-vs-line"; else bad "compare/stub-run-vs-line" "no 'vs kit: $first_cand wins 0, losses 0, ties 1' line; tail '$(tail -3 "$ST/o/cmp.log" | tr '\n' '|')'"; fi
+
+  # the candidate arm ran on the patched kit: its marker is in that arm's kept scratch, not in the stock arm's
+  cmarker="$(marker_of_readme "$CANDS_DIR/$first_cand/README.md")"
+  kit_scr="$(sed -n 's/^scratch kept under: //p' "$ST/o/cmp.log" | sed -n 2p)"
+  cand_scr="$(sed -n 's/^scratch kept under: //p' "$ST/o/cmp.log" | sed -n 3p)"
+  if [ -n "$cmarker" ] && [ -n "$cand_scr" ] && grep -rqF -- "$cmarker" "$cand_scr" --include='*.md' 2>/dev/null \
+    && ! grep -rqF -- "$cmarker" "$kit_scr" --include='*.md' 2>/dev/null; then
+    ok "compare/candidate-arm-used-patched-kit"
+  else
+    bad "compare/candidate-arm-used-patched-kit" "marker '$cmarker' not only in candidate scratch '$cand_scr' (stock '$kit_scr')"
+  fi
+
+  # an empty --runs / --budget-usd reaches run.sh (exit 2) instead of being dropped; the arm line names the exit
+  for fl in --runs --budget-usd; do
+    cout="$(EVAL_CANDIDATES_DIR="$ST/nocands" EVAL_CLI="bash $STUBCP" EVAL_TASKS_DIR="$TT" EVAL_STUB_MODE=noop \
+      bash "$COMPARE" --tasks "$T01" "$fl" '' --out "$ST/o/cmpe$fl" 2>&1)"; crc=$?
+    if [ "$crc" -eq 2 ] && printf '%s\n' "$cout" | grep -qxF "compare.sh: arm 'kit': run.sh exited 2"; then ok "compare/empty$fl-passes-through"; else bad "compare/empty$fl-passes-through" "rc=$crc, output '$(printf '%s\n' "$cout" | tail -2 | tr '\n' '|')'"; fi
+  done
 
   CB="$ST/o/cmpb"
   EVAL_CLI="bash $STUBCP" EVAL_TASKS_DIR="$TT" EVAL_STUB_MODE=noop EVAL_STUB_SOLUTION="$TT/$T01/solution" \

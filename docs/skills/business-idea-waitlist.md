@@ -12,6 +12,11 @@ flowchart TD
     S3 --> S4["4. Read the results: analysis report with a decision"]
     S4 --> S5["5. Packages and price: three packages and price test"]
     S5 --> S6["6. Keep going or quit: dated check-in"]
+    Q -. "or start at your stage" .-> S2
+    Q -. "or start at your stage" .-> S3
+    Q -. "or start at your stage" .-> S4
+    Q -. "or start at your stage" .-> S5
+    Q -. "or start at your stage" .-> S6
 ```
 
 1. **Pick an idea.** The agent asks about your interests, limits and contacts, shortlists two or three of the seven templates, scores them on Passion, Problem, Profit, Precedent, Speed and Risk, and recommends one.

@@ -11,6 +11,8 @@ tests/agent-kit/evals/
   README.md          this contract
   answers.json       agent-kit answers used by the kit arm
   run.sh             runs one arm over the tasks and writes results.jsonl
+  compare.sh         compares candidate kits with the stock kit through run.sh
+  candidates/<name>/ patch.diff + README.md per candidate kit
   report.sh          turns one or more results.jsonl files into a markdown report
   selftest.sh        offline self-test (no network, no claude binary)
   lib/stub-cli.sh    stand-in for the claude CLI, used only by the self-test
@@ -225,7 +227,11 @@ When `EVAL_STUB_PROBE` (a file path) is set, the stub writes it with these lines
   - A candidate whose patch does not apply gives exit 3.
   - A candidate whose marker is also in the stock emit gives `check <name>: FAIL …`.
   - The `--plan` line and its arithmetic.
-  - Usage errors exit 2: an unknown flag, an unknown `--cand` name, and `--plan` together with `--check`.
+  - Usage errors exit 2 and print the reason text: an unknown flag, an unknown `--cand` name, `--plan` together with `--check`, an empty `--runs`, `--budget-usd` or `--tasks` (and `--tasks ,,`), and a budget too large for the plan arithmetic.
+  - A candidate directory named `kit`, `stock` or `baseline` exits 2; one without `patch.diff` prints the `skipping <name>: no patch.diff` line.
+  - A candidate whose `SKILL.template.md` is over the size limit gives `check <name>: FAIL …`.
+  - In a stub-CLI run with `--keep`, the candidate's marker is in the candidate arm's scratch tree and not in the stock arm's.
+  - An empty `--runs` or `--budget-usd` reaches `run.sh` (exit 2) and compare.sh prints the `run.sh exited 2` line.
   - `--with-baseline` adds a `baseline` row.
   - A stub-CLI run of `compare.sh --cand <one> --runs 1 --tasks 01-trivial-fix` writes rows labelled `kit` and the candidate, and prints a `vs kit:` line.
 
@@ -304,7 +310,7 @@ Locations:
 
 `--keep` is passed to every `run.sh` call and also keeps compare.sh's own `FIXTURE_TMPDIR` (the kit copies). `--out` and `--keep` are accepted and ignored under `--check` and `--plan`, except that `--check` with `--keep` keeps its scratch.
 
-An unknown `--cand` name is a name with no directory under `EVAL_CANDIDATES_DIR`, or a directory without `patch.diff`; both exit 2. The names `kit` and `baseline` are reserved: a candidate directory with either name exits 2 with a message.
+An unknown `--cand` name is a name with no directory under `EVAL_CANDIDATES_DIR`, or a directory without `patch.diff`; both exit 2. The names `kit`, `stock` and `baseline` are reserved: a candidate directory with any of them exits 2 with a message. A directory under `EVAL_CANDIDATES_DIR` without `patch.diff` prints `compare.sh: skipping <name>: no patch.diff` on stderr and is not a candidate.
 
 The answers file for every emit is `<evals dir>/answers.json`.
 
@@ -312,13 +318,14 @@ Exit codes:
 
 - 0: `--plan` printed, every `--check` passed, or every `run.sh` call exited 0.
 - 1: `--check` found at least one failing candidate (or the stock kit failed to emit), or, in a full run, `run.sh`'s own exit 1 passed through. After argument parsing, sourcing `fixture-root.sh` (or creating the run-level temp directory) can also fail with exit 1.
-- 2: usage error.
-- 3: a patch did not apply. The message names the candidate and nothing is run.
+- 2: usage error (including `--tasks` with no non-empty id and a `--budget-usd` too large for the plan arithmetic), or `run.sh`'s own exit 2.
+- 3: a patch did not apply. The message names the candidate and nothing is run. In a full run, `run.sh` can also exit 3.
+- Exit 2 or 3 in a full run can come from `run.sh` rather than from compare.sh itself; whenever `run.sh` exits non-zero, compare.sh prints `compare.sh: arm '<label>': run.sh exited <rc>` on stderr, which tells the two apart.
 - Otherwise (a full run): the first non-zero `run.sh` exit code, after the remaining arms still ran.
 
 ### compare.sh procedure
 
-0. Source `fixture-root.sh` with a run-level `FIXTURE_TMPDIR` under `mktemp -d`. All scratch lives inside it. It is removed at exit unless `--keep` is given.
+0. This step is skipped under `--plan`. Source `fixture-root.sh` with a run-level `FIXTURE_TMPDIR` under `mktemp -d`. All scratch lives inside it. It is removed at exit unless `--keep` is given.
 1. For each selected candidate, copy `skills/agent-kit/` to `<FIXTURE_TMPDIR>/kits/<name>/` and apply the patch there with `git apply -p1`. A failure prints a message naming the candidate, exits 3, and runs nothing.
 2. `--check`: emit the stock kit and each patched kit into scratch git repos with `answers.json`, calling `assert_fixture_repo` after each `git init`. Each candidate needs emit exit 0, the marker rule and the budget rule from "Candidates". Print `check <name>: ok` or `check <name>: FAIL <reason>` per candidate. Exit 0 when all are ok, otherwise 1. `run.sh` is never called.
 3. `--plan`: print one line, `plan: <arms> arms × <tasks> tasks × <runs> runs = <n> runs; upper cost bound $<n × budget, two decimals>` (for example `plan: 2 arms × 1 tasks × 2 runs = 4 runs; upper cost bound $20.00`), then one line `arms: <labels, space-separated>`. Exit 0. `run.sh` is never called.
@@ -331,6 +338,6 @@ Exit codes:
 
 Under `--check`, if the stock kit fails to emit, print `check stock: FAIL <reason>` and exit 1 without checking candidates.
 
-When no arm wrote a row, compare.sh prints `compare.sh: no results to report` on stderr and exits with the first non-zero `run.sh` exit code (or 1 when every `run.sh` exited 0). When the stock `kit` arm wrote no row but candidates did, compare.sh still runs `report.sh` and prints one stderr line saying the comparisons are not against the stock kit.
+When no arm wrote a row, compare.sh prints `compare.sh: no results to report` on stderr and exits with the first non-zero `run.sh` exit code (or 1 when every `run.sh` exited 0). When the stock `kit` arm wrote no row but candidates did, compare.sh still runs `report.sh` and prints one stderr line: `compare.sh: the stock kit arm wrote no results; the comparisons below are not against the stock kit`.
 
 Output layout: `<out>/kit/`, `<out>/<name>/` for each candidate and, with `--with-baseline`, `<out>/baseline/`, each holding what `run.sh --out` writes.
