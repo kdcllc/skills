@@ -167,6 +167,35 @@ class RenderAdoptersTests(unittest.TestCase):
                    'text ' + self.TABLE, '  ' + self.TOTALS):
             self.assertEqual(hooks.render_adopters(md, data), md)
 
+    def test_17_featured_rows_show_marker_and_found_shows_dash(self):
+        data = self._basic()
+        rows = hooks.render_adopters(self.TABLE, data).split('\n')
+        self.assertIn('| Featured |', rows[0])
+        for row, entry in zip(rows[2:], data['named']):
+            cell = row.split(' | ')[-2]
+            if entry['listingBasis'] == 'found':
+                self.assertEqual(cell, '\u2014')
+            else:
+                self.assertTrue(cell.startswith('Yes ('), row)
+        self.assertTrue(any(e['listingBasis'] == 'found' for e in data['named']))
+        self.assertIn('Yes (topic)', '\n'.join(rows))
+        self.assertIn('Yes (manifest flag)', '\n'.join(rows))
+
+    def test_18_totals_show_listed_and_featured_counts(self):
+        data = self._basic()
+        out = hooks.render_adopters(self.TOTALS, data)
+        self.assertIn('Listed: 4, featured: 3. Archived: 1.', out)
+
+    def test_19_schema_version_1_input_still_renders(self):
+        data = self._basic()
+        data['schemaVersion'] = 1
+        del data['totals']['featured']
+        data['named'] = [e for e in data['named'] if e['listingBasis'] != 'found']
+        data['totals']['named'] = len(data['named'])
+        out = self._render(data)
+        self.assertIn('Listed: 3, featured: 3. Archived: 1.', out)
+        self.assertIn('Yes (topic)', out)
+
 
 if __name__ == '__main__':
     unittest.main()

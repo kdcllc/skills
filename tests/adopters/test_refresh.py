@@ -104,7 +104,39 @@ class BasicFixtureTests(Case):
         self.assertNotIn('example-org/echo', self.names(document))
 
     def test_removal_issue_does_not_list_the_repo(self):
+        # a removal issue is no candidate source; only the opt-out file removes a repo
         self.assertNotIn('example-user/removal', self.names(self.document(BASIC)))
+
+    def test_validated_repo_without_opt_in_is_listed_as_found(self):
+        document = self.document(BASIC)
+        found = [e for e in document['named'] if e['listingBasis'] == 'found']
+        self.assertEqual([e['repo'] for e in found], ['example-org/delta'])
+        self.assertEqual(found[0]['url'], 'https://github.com/example-org/delta')
+        self.assertEqual(document['schemaVersion'], 2)
+        totals = document['totals']
+        self.assertEqual(totals['named'], totals['validatedPublicRepos'] - totals['archived'])
+
+    def test_featured_sort_before_found_even_with_fewer_stars(self):
+        named = self.document(BASIC)['named']
+        self.assertEqual([e['listingBasis'] for e in named],
+                         ['topic', 'manifest-flag', 'issue', 'found'])
+        self.assertGreater(named[-1]['stars'], named[0]['stars'])
+
+    def test_totals_featured_counts_opted_in_entries_after_named(self):
+        totals = self.document(BASIC)['totals']
+        self.assertEqual(totals['featured'], 3)
+        keys = list(totals)
+        self.assertEqual(keys[keys.index('named') + 1], 'featured')
+
+    def test_summary_line_reports_featured(self):
+        self.assertIn('featured 3', self.refresh(BASIC).stdout)
+
+    def test_schema_version_1_data_before_still_refreshes(self):
+        before = json.loads(read(BASIC, 'data-before.json'))
+        self.assertEqual(before['schemaVersion'], 1)
+        self.assertNotIn('featured', before['totals'])
+        self.assertEqual(self.refresh(BASIC).returncode, 0)
+        self.assertEqual(read(self.data), read(BASIC, 'expected.json'))
 
 
 class DropRuleTests(Case):
@@ -130,18 +162,22 @@ class DropRuleTests(Case):
 
 
 class ClassificationTests(Case):
-    def test_listing_basis_precedence_and_totals_only(self):
+    def test_listing_basis_precedence_and_found(self):
         document = self.document(self.edge('basis'))
         basis = {e['repo']: e['listingBasis'] for e in document['named']}
+        # the string "true" is not an opt-in; a pull request is not an issue
         self.assertEqual(basis, {'example-org/alpha': 'manifest-flag',
                                  'example-org/Bravo': 'topic',
-                                 'example-org/charlie': 'issue'})
-        # the string "true" is not an opt-in; a pull request is not an issue
+                                 'example-org/charlie': 'issue',
+                                 'example-org/string-flag': 'found'})
         self.assertEqual(document['totals']['validatedPublicRepos'], 4)
+        self.assertEqual(document['totals']['featured'], 3)
 
     def test_equal_stars_sort_by_repo_ignoring_case(self):
+        # featured first, then found; each group by repo, ignoring case, at equal stars
         self.assertEqual(self.names(self.document(self.edge('basis'))),
-                         ['example-org/alpha', 'example-org/Bravo', 'example-org/charlie'])
+                         ['example-org/alpha', 'example-org/Bravo', 'example-org/charlie',
+                          'example-org/string-flag'])
 
     def test_first_seen_follows_a_renamed_registry_entry(self):
         expected = json.loads(read(BASIC, 'data-before.json'))
@@ -215,10 +251,45 @@ class CheckTests(Case):
         return run('--check', path)
 
     def test_valid_files_pass(self):
+        # data-before.json is a valid schemaVersion 1 file, expected.json a version 2 file
         for name in ('expected.json', 'data-before.json'):
             with self.subTest(file=name):
                 result = run('--check', os.path.join(BASIC, name))
                 self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_v1_rules_still_apply_to_a_v1_file(self):
+        good = json.loads(read(BASIC, 'data-before.json'))
+        for name, mutate, expect in (
+            ('found basis', lambda d: d['named'][0].update(listingBasis='found'), 'listingBasis'),
+            ('featured total', lambda d: d['totals'].update(featured=1), 'keys must be exactly'),
+            ('v2 method', lambda d: d.update(method=json.loads(
+                read(BASIC, 'expected.json'))['method']), 'method'),
+        ):
+            with self.subTest(rule=name):
+                document = copy.deepcopy(good)
+                mutate(document)
+                result = self.check(document)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(expect, result.stdout)
+
+    def test_featured_first_holds_at_equal_stars(self):
+        document = json.loads(read(BASIC, 'expected.json'))
+        found = document['named'][-1]
+        featured = document['named'][0]
+        found.update(stars=featured['stars'], repo='a-org/aaa', url='https://github.com/a-org/aaa')
+        document['named'] = [found, featured] + document['named'][1:-1]
+        result = self.check(document)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('featured first', result.stdout)
+
+    def test_unknown_schema_version_is_rejected(self):
+        for version in (0, 3, True, '2'):
+            with self.subTest(version=version):
+                document = json.loads(read(BASIC, 'expected.json'))
+                document['schemaVersion'] = version
+                result = self.check(document)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn('schemaVersion', result.stdout)
 
     def test_one_broken_file_per_rule_fails(self):
         good = json.loads(read(BASIC, 'expected.json'))
@@ -238,9 +309,26 @@ class CheckTests(Case):
         def order(d):
             d['named'].reverse()
 
+        def featured_after_found(d):
+            d['named'].append(d['named'].pop(0))
+            d['named'].sort(key=lambda e: e['listingBasis'] != 'found')
+
+        def featured_total(d):
+            d['totals']['featured'] += 1
+
+        def featured_missing(d):
+            del d['totals']['featured']
+
+        def old_v1_method(d):
+            d['method'] = json.loads(read(BASIC, 'data-before.json'))['method']
+
         for mutate, expect in ((key_order, 'keys must be exactly'), (wrong_type, 'stars'),
                                (boolean_count, 'archived'), (basis, 'listingBasis'),
-                               (order, 'not sorted')):
+                               (order, 'not sorted'),
+                               (featured_after_found, 'featured first'),
+                               (featured_total, 'totals.featured'),
+                               (featured_missing, 'keys must be exactly'),
+                               (old_v1_method, 'method')):
             with self.subTest(rule=mutate.__name__):
                 document = copy.deepcopy(good)
                 mutate(document)
@@ -269,7 +357,7 @@ class CrossTaskContractTests(Case):
         manifest = base64.b64encode(json.dumps({
             'kit': 'agent-kit', 'kitVersion': '1.0.0', 'installedAt': DATE,
             'harnesses': ['codex'], 'primary': 'codex'}).encode()).decode()
-        for option, expected in zip(options, (['example-org/a'], [])):
+        for option, expected in zip(options, (['example-org/a'], ['example-org/a'])):
             with self.subTest(option=option):
                 body = '### %s\n\n%s\n\n### %s\n\nexample-org/a' % (
                     action_label, option, repo_label)
@@ -283,7 +371,11 @@ class CrossTaskContractTests(Case):
                         'status': 200, 'body': {'encoding': 'base64', 'content': manifest}},
                 }
                 self.write('responses.json', json.dumps(table))
-                self.assertEqual(self.names(self.document(self.tmp)), expected)
+                named = self.document(self.tmp)['named']
+                self.assertEqual([e['repo'] for e in named], expected)
+                # only "List my repository" is an opt-in; a removal issue leaves it found
+                self.assertEqual(named[0]['listingBasis'],
+                                 'issue' if option == 'List my repository' else 'found')
 
     def test_refresh_workflow_triggers_order_and_permissions(self):
         try:

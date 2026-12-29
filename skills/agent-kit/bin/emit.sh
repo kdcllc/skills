@@ -62,7 +62,8 @@
 #   harness (no telemetry hook). The spawn-depth warning is independent.
 #
 #   Optional flags.public_listing (boolean): absent ⇒ false; non-boolean ⇒ exit 3. Persists as
-#   options.public_listing when present; drives no template and no emitted file. When true, one
+#   options.public_listing when present; drives no template and no emitted file (the repository is
+#   featured on the Used by page once code search finds it). When true, one
 #   stderr `emit: note: public listing is on — …` line, after the summary line (or after the
 #   --dry-run action list); it is not a warning and is not counted in warnings W.
 #
@@ -118,7 +119,7 @@ usage: emit.sh [--answers F] [--upgrade] [--dry-run] [--force] [--check-answers]
   --check      run kit-guard check on --root (0 clean · 2 usage/no manifest · 4 modified/missing)
   answers flags.kit_guard (boolean; absent ⇒ false, non-boolean ⇒ exit 3): emits _kit/kit-guard.sh/.cmd + absent hook configs; hook warnings on stderr (see header)
   answers flags.hook_telemetry (boolean; absent ⇒ false, non-boolean ⇒ exit 3): emits _kit/hook-log.sh/.cmd + stop hooks in absent configs; hook warnings on stderr (see header)
-  answers flags.public_listing (boolean; absent ⇒ false, non-boolean ⇒ exit 3): make the repository eligible for the Used by page; one note on stderr when true (see header)
+  answers flags.public_listing (boolean; absent ⇒ false, non-boolean ⇒ exit 3): feature the repository on the Used by page; one note on stderr when true (see header)
 exit: 0 ok · 2 usage/sha256/unreadable · 3 answers invalid · 4 blocked · 5 verify · 6 template syntax
 EOF
 }
@@ -3563,7 +3564,7 @@ print_summary() {
 # A note, not a warning: never through record_warn_line, never counted in warnings W.
 print_public_listing_note() {
   flag_is public_listing || return 0
-  printf 'emit: note: public listing is on — this repository becomes eligible for the agent-kit Used by page (https://kdcllc.github.io/skills/used-by/) once it is public on GitHub with orchestration-kit.manifest.json committed and found by the weekly code search; a repository on the opt-out list is never listed\n' >&2
+  printf 'emit: note: public listing is on — this repository will be featured on the agent-kit Used by page (https://kdcllc.github.io/skills/used-by/) once it is public on GitHub with orchestration-kit.manifest.json committed and found by the weekly code search; a repository on the opt-out list is never listed\n' >&2
 }
 
 

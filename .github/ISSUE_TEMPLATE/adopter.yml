@@ -1,14 +1,15 @@
 name: "List or remove my repo (agent-kit Used by)"
-description: "Ask for your public repository to be listed on the agent-kit Used-by page, or removed from it."
+description: "Ask for your public repository to be featured on the agent-kit Used-by page, or removed from it."
 title: "adopter: "
 labels: ["adopter"]
 body:
   - type: markdown
     attributes:
       value: |
-        - The maintainer verifies ownership and applies `adopter-approved` before anything is listed.
+        - The maintainer verifies ownership and applies `adopter-approved` before anything is featured.
         - The repository must be public and commit `orchestration-kit.manifest.json`.
-        - Adding the `agent-kit` repository topic is an alternative that needs no issue.
+        - Every validated public repository is listed automatically; a listing request features it (shown first). Adding the `agent-kit` repository topic is an alternative that needs no issue.
+        - A removal takes the repository off the list and out of the totals.
         - A removal is honoured by adding the repository to `docs/data/adopters-optout.txt` within one weekly refresh.
         - The opt-out list is kept off the docs site but is visible in this public repository.
   - type: dropdown
@@ -32,7 +33,7 @@ body:
     attributes:
       label: Consent
       options:
-        - label: "I own or administer this repository. For a listing request, I agree to it being listed by name on the agent-kit Used-by page (repo name, description, star count, kit version and harnesses); for a removal request, I ask for it to be removed"
+        - label: "I own or administer this repository. For a listing request, I agree to it being featured by name on the agent-kit Used-by page (repo name, description, star count, kit version and harnesses); for a removal request, I ask for it to be removed"
           required: true
   - type: textarea
     id: notes
