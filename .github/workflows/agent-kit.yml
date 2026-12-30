@@ -89,3 +89,26 @@ jobs:
       - name: Loop harness under Git Bash
         if: ${{ !cancelled() }}
         run: bash tests/agent-kit/run-all.sh --only loop-harness
+
+  windows-memory-check:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Disable autocrlf before checkout
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v7
+
+      - name: Git identity for harness temp repos
+        run: |
+          git config --global user.email "ci@users.noreply.github.com"
+          git config --global user.name "agent-kit ci"
+
+      - name: memory.sh check under binary-mode and text-mode sha256 output
+        run: bash tests/agent-kit/templates/memory-check-sha256-binary.sh
+
+      - name: memory.sh check on the tracked store
+        if: ${{ !cancelled() }}
+        run: bash skills/agent-kit/templates/tools/memory.sh check --root .

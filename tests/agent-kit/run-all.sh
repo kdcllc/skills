@@ -254,6 +254,7 @@ QUICK_SUITES=(
   tests/agent-kit/templates/forge-adapter.sh
   tests/agent-kit/templates/invocation-flags.sh
   tests/agent-kit/templates/escalation-ladder.sh
+  tests/agent-kit/templates/memory-check-sha256-binary.sh
 )
 
 _build_default_suites() {
