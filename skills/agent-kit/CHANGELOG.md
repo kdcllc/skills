@@ -6,6 +6,12 @@ The kit version is `metadata.version` in [SKILL.md](SKILL.md); the emitter write
 
 ## [Unreleased]
 
+## [2.10.3] - 2026-12-30
+
+### Fixed
+
+- `memory.sh check` no longer fails on Windows Git Bash (`*1: syntax error`) when `sha256sum`/`shasum` print binary-mode `hash *name` (#54); emit's batched hashing accepts the same form instead of falling back per file.
+
 ## [2.10.2] - 2026-12-29
 
 ### Changed
