@@ -1373,7 +1373,15 @@ check_batch() { # <store>
     else
       ( cd "$bd" && xargs shasum -a 256 ) < "$names" > "$shaout"
     fi
-    while read -r h f; do
+    # Name is the text after the first space minus one leading ' ' (text mode) or '*' (binary mode,
+    # the Git Bash sha256sum default); sha256sum and shasum share this loop.
+    while IFS= read -r l || [ -n "$l" ]; do
+      [ -n "$l" ] || continue
+      h="${l%% *}"
+      f="${l#* }"
+      case "$f" in
+        ' '*|'*'*) f="${f:1}" ;;
+      esac
       V_SHA[$f]="$h"
     done < "$shaout"
 
