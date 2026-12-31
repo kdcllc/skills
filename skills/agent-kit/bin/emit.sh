@@ -819,11 +819,11 @@ sha256_emit_contents_batch() { # EMIT keys → NEWF path→hash (one $SHA256_CMD
       \\*) continue ;; # sha256sum escaped path prefix
     esac
     h="${line%% *}"
-    f="${line#*  }"
-    if ! map_get HBATCH "$f"; then
-      f="${line##* }"
-      map_get HBATCH "$f" || continue
-    fi
+    f="${line#* }"
+    case "$f" in # text mode ' <name>', binary mode '*<name>' (Git Bash default)
+      ' '*|'*'*) f="${f:1}" ;;
+    esac
+    map_get HBATCH "$f" || continue
     map_set NEWF "$MV" "$h"
   done <<EOF
 $out
